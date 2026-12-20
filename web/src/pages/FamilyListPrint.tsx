@@ -70,7 +70,8 @@ const DEFAULTS: Config = {
   columns: [col('sl'), col('familyNo'), col('name'), col('headPerson'), { id: uid(), source: 'blank', label: 'Amount', weight: 2.5 }],
 }
 
-const STORAGE = 'parishnext.familyList.v1'
+const STORAGE = 'matricula.familyList.v1'
+const OLD_STORAGE = 'parishnext.familyList.v1' // before the program was renamed
 /** Relative column widths (share of the page width). */
 const WIDTHS: [number, string][] = [[1, 'XS'], [1.5, 'S'], [2, 'S+'], [2.5, 'M'], [3, 'M+'], [4, 'L'], [5, 'XL'], [6, 'XXL']]
 const ROW_MM: Record<Config['rowHeight'], number> = { compact: 6, normal: 8, writing: 11 }
@@ -81,7 +82,7 @@ function wardLabel(f: { wardNo: number | null; wardName: string | null }) {
 
 function loadConfig(): Config {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE) ?? 'null') as Partial<Config> | null
+    const saved = JSON.parse(localStorage.getItem(STORAGE) ?? localStorage.getItem(OLD_STORAGE) ?? 'null') as Partial<Config> | null
     return saved ? { ...DEFAULTS, ...saved, columns: saved.columns?.length ? saved.columns : DEFAULTS.columns } : DEFAULTS
   } catch { return DEFAULTS }
 }

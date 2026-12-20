@@ -1,6 +1,6 @@
 # Technologies used
 
-Versions are the ones in the current build (see `api/ParishNext.Api.csproj` and `web/package.json`).
+Versions are the ones in the current build (see `api/Matricula.Api.csproj` and `web/package.json`).
 
 ## Overview
 
@@ -51,8 +51,8 @@ Also used, without a library:
 
 | Technology | Version | What it is used for |
 |---|---|---|
-| **.NET self-contained single-file publish** (`win-x64`, `win-x86`) | 10 | One `ParishNext.exe` that includes the .NET runtime, so parish PCs need nothing installed |
-| **Inno Setup** | 7 | Builds the one-file installer (`ParishNext-Setup-x.y.z-x64.exe`): imports the old data, creates the Windows service, firewall rule, shortcuts, upgrades in place |
+| **.NET self-contained single-file publish** (`win-x64`, `win-x86`) | 10 | One `Matricula.exe` that includes the .NET runtime, so parish PCs need nothing installed |
+| **Inno Setup** | 7 | Builds the one-file installer (`Matricula-Setup-x.y.z-x64.exe`): imports the old data, creates the Windows service, firewall rule, shortcuts, upgrades in place |
 | **PowerShell** | 5.1 | `deploy\build-release.ps1` (build + installer), `dev.ps1` (development server), `deploy\install-service.ps1` (manual install) |
 | **Python** (standard library only) | 3.13 | `deploy\installer\make-icon.py` draws the application icon; not needed on parish PCs |
 
@@ -68,7 +68,7 @@ Also used, without a library:
 
 | Topic | Approach |
 |---|---|
-| Database | SQLite file `C:\ProgramData\ParishNext\parishnext.db` (development: `api\App_Data`) |
+| Database | SQLite file `C:\ProgramData\Matricula\matricula.db` (development: `api\App_Data`) |
 | Backups | Daily automatic (last 30 kept) plus manual, download and restore; a safety copy is taken before every restore |
 | Passwords | Salted one-way hashes only; never stored or logged |
 | Access | Three levels (Vicar, Parish Secretary, Trustee) enforced on the server, not just hidden in the screens |
@@ -78,4 +78,4 @@ Also used, without a library:
 ## The old system (for reference)
 
 Apache HTTP Server 2.4 running about 85 compiled C CGI programs (`.exe`, source code lost), an HTML/jQuery/Bootstrap
-front-end, SQLite (`parish.sl3`) and a few Perl scripts. It is only read by the importer and is not part of ParishNext.
+front-end, SQLite (`parish.sl3`) and a few Perl scripts. It is only read by the importer and is not part of Matricula.

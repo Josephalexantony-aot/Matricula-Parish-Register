@@ -37,7 +37,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [qc])
 
   if (state.isLoading) return <Loading />
-  if (state.error || !state.data) return <Box sx={{ p: 4 }}><Alert severity="error">Cannot reach the ParishNext server. Is the service running?</Alert></Box>
+  if (state.error || !state.data) return <Box sx={{ p: 4 }}><Alert severity="error">Cannot reach the Matricula server. Is the Matricula service running?</Alert></Box>
 
   // Set the signed-in state directly from the server's answer (re-fetching after qc.clear() left the old screen
   // showing), and drop every other cached query so nothing from a previous user is shown.
@@ -82,7 +82,7 @@ function LoginScreen({ onDone }: { onDone: (user: User) => void }) {
   const [password, setPassword] = useState('')
   const login = useMutation({ mutationFn: () => api.post<User>('/auth/login', { userName, password }), onSuccess: onDone })
   return (
-    <Shell title="Parish Management" subtitle="Sign in to continue">
+    <Shell title="Matricula" subtitle="Parish records · sign in to continue">
       <Stack component="form" spacing={2} onSubmit={(e) => { e.preventDefault(); login.mutate() }}>
         {login.error && <Alert severity="error">{login.error.message}</Alert>}
         <TextField label="User name" value={userName} onChange={(e) => setUserName(e.target.value)} autoFocus autoComplete="username" />
@@ -100,7 +100,7 @@ function SetupScreen({ onDone }: { onDone: (user: User) => void }) {
   const mismatch = form.confirm.length > 0 && form.confirm !== form.password
   const bind = (k: keyof typeof form) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value })) })
   return (
-    <Shell title="Welcome" subtitle="First-time setup: create the Vicar's account — it has full access and can add the parish secretary and others later.">
+    <Shell title="Welcome to Matricula" subtitle="First-time setup: create the Vicar's account — it has full access and can add the parish secretary and others later.">
       <Stack component="form" spacing={2} onSubmit={(e) => { e.preventDefault(); if (!mismatch) setup.mutate() }}>
         {setup.error && !Object.keys(errs).length && <Alert severity="error">{setup.error.message}</Alert>}
         <TextField label="Your name" {...bind('displayName')} autoFocus helperText="e.g. Fr. Joseph (Vicar)" />

@@ -1,7 +1,7 @@
 """
-Draws the ParishNext app icon (gold gradient tile with a white Latin cross, as in the sidebar) without any
+Draws the Matricula app icon (gold gradient tile with a white Latin cross, as in the sidebar) without any
 image library, and writes:
-  deploy/installer/ParishNext.ico   – installer, shortcuts, Apps list (16–256 px)
+  deploy/installer/Matricula.ico   – installer, shortcuts, Apps list (16–256 px)
   web/public/favicon.ico            – browser tab
   web/public/icon-192.png           – larger browser/app icon
 Run:  python -I deploy/installer/make-icon.py
@@ -94,7 +94,7 @@ def ico(images):
 if __name__ == '__main__':
     pngs = {s: png(s, render(s)) for s in (16, 24, 32, 48, 64, 128, 192, 256)}
     app_ico = ico([(s, pngs[s]) for s in (16, 24, 32, 48, 64, 128, 256)])
-    with open(os.path.join(ROOT, 'deploy', 'installer', 'ParishNext.ico'), 'wb') as f:
+    with open(os.path.join(ROOT, 'deploy', 'installer', 'Matricula.ico'), 'wb') as f:
         f.write(app_ico)
     with open(os.path.join(ROOT, 'web', 'public', 'favicon.ico'), 'wb') as f:
         f.write(ico([(s, pngs[s]) for s in (16, 32, 48)]))

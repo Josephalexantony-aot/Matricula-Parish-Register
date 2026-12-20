@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using static ParishNext.Api.Modules.FieldType;
+using Matricula.Api.Data;
+using static Matricula.Api.Modules.FieldType;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 public static partial class Catalog
 {

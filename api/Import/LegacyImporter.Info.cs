@@ -1,9 +1,9 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
-using ParishNext.Api.Data;
-using ParishNext.Api.Modules;
+using Matricula.Api.Data;
+using Matricula.Api.Modules;
 
-namespace ParishNext.Api.Import;
+namespace Matricula.Api.Import;
 
 // Informations, Activities, Administration, Accounts (legacy spec 03) and attachments of every module.
 public partial class LegacyImporter

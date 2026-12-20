@@ -1,4 +1,4 @@
-namespace ParishNext.Api.Data;
+namespace Matricula.Api.Data;
 
 /// <summary>Single-row table: details of the parish this install belongs to (used on certificates).</summary>
 public class ParishSettings

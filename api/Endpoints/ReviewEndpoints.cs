@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using ParishNext.Api.Modules;
-using ParishNext.Api.Security;
+using Matricula.Api.Data;
+using Matricula.Api.Modules;
+using Matricula.Api.Security;
 
-namespace ParishNext.Api.Endpoints;
+namespace Matricula.Api.Endpoints;
 
 /// <summary>Data-quality checks for administrators. Nothing is changed automatically: the screen links to the records to fix.</summary>
 public static class ReviewEndpoints
@@ -30,10 +30,12 @@ public static class ReviewEndpoints
                 {
                     var column = entity.FindProperty(char.ToUpperInvariant(f.Key[0]) + f.Key[1..])?.GetColumnName();
                     if (column is null) continue;
-                    // Identifiers come from the EF model, never from user input.
+                    // Identifiers come from the EF model, never from user input (nothing here is user-supplied).
+#pragma warning disable EF1002
                     var rows = await db.Database
                         .SqlQueryRaw<DupRow>($"SELECT \"{column}\" AS \"PersonId\", COUNT(*) AS \"Entries\" FROM \"{table}\" WHERE \"{column}\" IS NOT NULL GROUP BY \"{column}\" HAVING COUNT(*) > 1")
                         .ToListAsync();
+#pragma warning restore EF1002
                     if (rows.Count == 0) continue;
                     var ids = rows.Select(r => r.PersonId).ToList();
                     var people = await db.Parishioners.AsNoTracking().Where(p => ids.Contains(p.Id))

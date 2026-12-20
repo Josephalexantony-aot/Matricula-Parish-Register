@@ -1,4 +1,4 @@
-# ParishNext — proof of concept
+# Matricula — parish records
 
 A replacement for the old PARISH INFO system (Apache + compiled C CGI programs), installed separately in each parish.
 This proof of concept covers one complete flow on real data:
@@ -6,6 +6,8 @@ This proof of concept covers one complete flow on real data:
 **Families → Family → Parishioner → Baptism record (view / edit) → Issue baptism certificate → Print (A4)**
 
 plus the certificate log, parish settings, and the import from the old database with a review report.
+
+Technologies and versions: **[docs/tech.md](docs/tech.md)**. Installing: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 ## Stack
 
@@ -15,7 +17,7 @@ plus the certificate log, parish settings, and the import from the old database 
 | Database | SQLite via EF Core; schema upgrades via EF Core migrations (applied automatically at start) |
 | Frontend | React 19 + TypeScript + MUI, built into the backend's `wwwroot` (one program to install) |
 | Certificates | HTML print templates printed by the browser (renders Malayalam correctly) |
-| Packaging | One self-contained `ParishNext.exe` (no .NET install needed on the parish PC) |
+| Packaging | One self-contained `Matricula.exe` (no .NET install needed on the parish PC) |
 
 ## Layout
 
@@ -41,7 +43,7 @@ Requires the .NET 10 SDK and Node 20+. The development copy is completely separa
 | | Installed | Development |
 |---|---|---|
 | Address | http://localhost:8585 | http://localhost:5185 (live web app: 5173) |
-| Data | `C:\ProgramData\ParishNext\parishnext.db` | `api\App_Data\parishnext.db` |
+| Data | `C:\ProgramData\Matricula\matricula.db` | `api\App_Data\matricula.db` |
 
 ```powershell
 .\dev.ps1          # backend + built screens on http://localhost:5185
@@ -66,7 +68,7 @@ See **[docs/INSTALL.md](docs/INSTALL.md)** — building the installer (`deploy\b
 installing in a parish, where data lives, upgrades, backups and troubleshooting.
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.0.0   # → deploy\output\ParishNext-Setup-1.0.0-x64.exe
+.\deploy\build-release.ps1 -Version 1.1.0   # → deploy\output\Matricula-Setup-1.1.0-x64.exe
 ```
 
 ## Import rules (old → new)

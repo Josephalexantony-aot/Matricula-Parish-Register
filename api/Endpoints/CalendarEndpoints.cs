@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using ParishNext.Api.Modules;
+using Matricula.Api.Data;
+using Matricula.Api.Modules;
 
-namespace ParishNext.Api.Endpoints;
+namespace Matricula.Api.Endpoints;
 
 /// <summary>
 /// "Parish Today" / calendar: generated per request (the legacy app needed a stored row per day).

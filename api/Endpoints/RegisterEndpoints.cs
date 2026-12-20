@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using ParishNext.Api.Modules;
+using Matricula.Api.Data;
+using Matricula.Api.Modules;
 
-namespace ParishNext.Api.Endpoints;
+namespace Matricula.Api.Endpoints;
 
 /// <summary>
 /// Register helpers around the generic module API (docs/build/registers.md):

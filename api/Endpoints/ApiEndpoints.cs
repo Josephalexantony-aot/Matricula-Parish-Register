@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using ParishNext.Api.Modules;
-using ParishNext.Api.Security;
+using Matricula.Api.Data;
+using Matricula.Api.Modules;
+using Matricula.Api.Security;
 
-namespace ParishNext.Api.Endpoints;
+namespace Matricula.Api.Endpoints;
 
 public record SettingsInput(
     string ParishName, string? ChurchName, string? Place, string? Address, string? Forane, string? Diocese, string? Rite,

@@ -4,10 +4,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>ParishNext.Api</RootNamespace>
-    <AssemblyName>ParishNext</AssemblyName>
+    <RootNamespace>Matricula.Api</RootNamespace>
+    <AssemblyName>Matricula</AssemblyName>
     <!-- Release version; the build script can override it: -p:Version=1.2.0 -->
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 

@@ -1,4 +1,4 @@
-namespace ParishNext.Api.Data;
+namespace Matricula.Api.Data;
 
 public static class Roles
 {

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace ParishNext.Api.Data;
+namespace Matricula.Api.Data;
 
 /// <summary>
 /// A photo or scanned document attached to any module record (module key + record id).

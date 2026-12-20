@@ -24,7 +24,7 @@ export default function CertificatePrint() {
   const Template = templates[c.typeKey]
   let problem: string | null = null
   if (!Template)
-    problem = `“${c.certificateType}” is a certificate type of the old system that has no printed layout in ParishNext. The entry is kept in the certificate list for reference only.`
+    problem = `“${c.certificateType}” is a certificate type of the old system that has no printed layout in Matricula. The entry is kept in the certificate list for reference only.`
   else if (!b.source)
     problem = `The ${b.type?.source ? `${b.type.source.replace(/s$/, '')} record` : 'record'} this ${c.certificateType} was issued from could not be found${c.legacyId ? ' (it was not found when the old data was imported, or has since been deleted)' : ' (it may have been deleted)'}. Issue a new certificate from the register entry instead.`
 

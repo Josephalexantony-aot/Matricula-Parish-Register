@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 /// <summary>
 /// Ward feast days: a day and month that repeat every year, stored as text in one form ("20 January").

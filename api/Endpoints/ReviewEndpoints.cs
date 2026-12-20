@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using ParishNext.Api.Modules;
-using ParishNext.Api.Security;
+using Matricula.Api.Data;
+using Matricula.Api.Modules;
+using Matricula.Api.Security;
 
-namespace ParishNext.Api.Endpoints;
+namespace Matricula.Api.Endpoints;
 
 /// <summary>Data-quality checks for administrators. Nothing is changed automatically: the screen links to the records to fix.</summary>
 public static class ReviewEndpoints

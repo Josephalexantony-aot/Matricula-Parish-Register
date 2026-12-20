@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
-using ParishNext.Api.Certificates;
-using ParishNext.Api.Data;
+using Matricula.Api.Certificates;
+using Matricula.Api.Data;
 
-namespace ParishNext.Api.Import;
+namespace Matricula.Api.Import;
 
 // Legacy certificate_issue → CertificateIssue (docs/legacy/02-registers-certificates.md §3, §4.1; docs/build/certificates.md).
 // Each row is mapped to a certificate type key and linked to the record it was issued from, so it can be reprinted.

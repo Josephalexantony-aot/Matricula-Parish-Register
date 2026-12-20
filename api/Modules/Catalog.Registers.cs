@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using static ParishNext.Api.Modules.FieldType;
+using Matricula.Api.Data;
+using static Matricula.Api.Modules.FieldType;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 // Sacrament registers (docs/legacy/02-registers-certificates.md §2, rules from §5; developer note: docs/build/registers.md).
 // Legacy had no required fields and no side effects: register saves never change parishioners or families.

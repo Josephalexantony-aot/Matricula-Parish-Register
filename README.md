@@ -7,6 +7,8 @@ This proof of concept covers one complete flow on real data:
 
 plus the certificate log, parish settings, and the import from the old database with a review report.
 
+Technologies and versions: **[docs/tech.md](docs/tech.md)**. Installing: **[docs/INSTALL.md](docs/INSTALL.md)**.
+
 ## Stack
 
 | Part | Technology |

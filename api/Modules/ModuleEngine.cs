@@ -3,9 +3,9 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
+using Matricula.Api.Data;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 public record ListQuery(string? Q, int Page, int PageSize, string? Sort, bool? Desc, Dictionary<string, string> Filters);
 

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace ParishNext.Api.Data;
+namespace Matricula.Api.Data;
 
 // Parish and institution modules beyond families/parishioners (spec docs/legacy/01-parish-core.md §6-§16).
 // Links to other records are plain Guid? columns shown as Reference fields (no navigation properties).

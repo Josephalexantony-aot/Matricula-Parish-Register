@@ -3,13 +3,13 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Security;
-using ParishNext.Api.Services;
+using Matricula.Api.Security;
+using Matricula.Api.Services;
 using Microsoft.Extensions.Hosting.WindowsServices;
-using ParishNext.Api.Data;
-using ParishNext.Api.Endpoints;
-using ParishNext.Api.Import;
-using ParishNext.Api.Modules;
+using Matricula.Api.Data;
+using Matricula.Api.Endpoints;
+using Matricula.Api.Import;
+using Matricula.Api.Modules;
 
 // When installed as a Windows service the working directory is System32, so anchor paths to the exe folder.
 var contentRoot = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : Directory.GetCurrentDirectory();
@@ -18,7 +18,7 @@ if (args.Length > 0 && args[0].Equals("import", StringComparison.OrdinalIgnoreCa
     return await RunImportAsync(args, contentRoot);
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = contentRoot });
-builder.Host.UseWindowsService(o => o.ServiceName = "ParishNext");
+builder.Host.UseWindowsService(o => o.ServiceName = "Matricula");
 
 var dbPath = DbSetup.ResolveDbPath(builder.Configuration, contentRoot);
 builder.Services.AddHttpContextAccessor();
@@ -33,7 +33,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
-        o.Cookie.Name = "parishnext_auth";
+        o.Cookie.Name = "matricula_auth";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Strict; // blocks cross-site requests (CSRF) for this cookie-based API
         o.ExpireTimeSpan = TimeSpan.FromHours(10);
@@ -78,12 +78,12 @@ await app.RunAsync();
 return 0;
 
 // ------------------------------------------------------------------------------------------
-// ParishNext import <path-to-old-parish.sl3> [--db <new-db-path>]
+// Matricula import <path-to-old-parish.sl3> [--db <new-db-path>]
 static async Task<int> RunImportAsync(string[] args, string contentRoot)
 {
     if (args.Length < 2)
     {
-        Console.Error.WriteLine("Usage: ParishNext import <path-to-old parish.sl3> [--db <new database path>]");
+        Console.Error.WriteLine("Usage: Matricula import <path-to-old parish.sl3> [--db <new database path>]");
         return 2;
     }
     var source = args[1];

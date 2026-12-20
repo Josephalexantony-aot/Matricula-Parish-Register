@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace ParishNext.Api.Data;
+namespace Matricula.Api.Data;
 
 // Sacrament registers (spec: docs/legacy/02-registers-certificates.md §2).
 // Links to the parish directory are plain Guid? columns (no navigation properties) — except the

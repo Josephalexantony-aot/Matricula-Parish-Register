@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using static ParishNext.Api.Modules.FieldType;
+using Matricula.Api.Data;
+using static Matricula.Api.Modules.FieldType;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 /// <summary>
 /// Accounts: a simple parish cash book (legacy spec 03 §8.5). The old system had no working accounts,

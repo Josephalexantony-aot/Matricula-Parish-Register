@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-namespace ParishNext.Api.Security;
+namespace Matricula.Api.Security;
 
 /// <summary>The signed-in user for the current request (null outside requests, e.g. import or background jobs).</summary>
 public class CurrentUser(IHttpContextAccessor http)

@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 
-namespace ParishNext.Api.Services;
+namespace Matricula.Api.Services;
 
 public record BackupInfo(string Name, long SizeBytes, DateTime CreatedAt, string Kind);
 
@@ -15,7 +15,8 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
     private const int KeepAutomatic = 30;
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    [GeneratedRegex(@"^parishnext-(auto|manual|before-restore)-\d{8}-\d{6}\.db$")]
+    // Backups made before the program was renamed to Matricula are named parishnext-… and stay usable.
+    [GeneratedRegex(@"^(?:matricula|parishnext)-(auto|manual|before-restore)-\d{8}-\d{6}\.db$")]
     private static partial Regex ValidName();
 
     public static bool IsValidName(string name) => ValidName().IsMatch(name);
@@ -26,7 +27,7 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
     public IReadOnlyList<BackupInfo> List()
     {
         if (!Directory.Exists(Folder)) return [];
-        return new DirectoryInfo(Folder).GetFiles("parishnext-*.db")
+        return new DirectoryInfo(Folder).GetFiles("*.db")
             .Where(f => IsValidName(f.Name))
             .OrderByDescending(f => f.Name[^18..])
             .Select(f => new BackupInfo(f.Name, f.Length, f.CreationTimeUtc, f.Name.Split('-')[1] switch { "auto" => "Automatic", "manual" => "Manual", _ => "Before restore" }))
@@ -39,7 +40,7 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
         try
         {
             Directory.CreateDirectory(Folder);
-            var name = $"parishnext-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.db";
+            var name = $"matricula-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.db";
             var target = Path.Combine(Folder, name);
             await using (var conn = new SqliteConnection($"Data Source={dbPath}"))
             {
@@ -59,7 +60,7 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
 
     public DateTime? LastAutomatic() => List().Where(b => b.Kind == "Automatic").Select(b => (DateTime?)b.CreatedAt).FirstOrDefault();
 
-    /// <summary>Checks that a file is a ParishNext database before it is allowed to replace the live one.</summary>
+    /// <summary>Checks that a file is a Matricula database before it is allowed to replace the live one.</summary>
     public static string? Validate(string file)
     {
         try
@@ -68,7 +69,7 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
             conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('Families','Parishioners','__EFMigrationsHistory')";
-            return Convert.ToInt64(cmd.ExecuteScalar()) == 3 ? null : "This file is not a ParishNext backup.";
+            return Convert.ToInt64(cmd.ExecuteScalar()) == 3 ? null : "This file is not a Matricula backup.";
         }
         catch (SqliteException) { return "This file is not a valid database."; }
     }

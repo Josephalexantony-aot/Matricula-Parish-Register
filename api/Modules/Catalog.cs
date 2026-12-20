@@ -1,7 +1,7 @@
-using ParishNext.Api.Data;
-using static ParishNext.Api.Modules.FieldType;
+using Matricula.Api.Data;
+using static Matricula.Api.Modules.FieldType;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 /// <summary>All modules of the application. Each area lives in its own partial file (Catalog.*.cs).</summary>
 public static partial class Catalog

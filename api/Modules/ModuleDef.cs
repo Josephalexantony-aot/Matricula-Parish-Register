@@ -1,6 +1,6 @@
-using ParishNext.Api.Data;
+using Matricula.Api.Data;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 public enum FieldType
 {

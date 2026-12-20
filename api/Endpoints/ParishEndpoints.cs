@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using ParishNext.Api.Security;
+using Matricula.Api.Data;
+using Matricula.Api.Security;
 
-namespace ParishNext.Api.Endpoints;
+namespace Matricula.Api.Endpoints;
 
 /// <summary>Rich family / parishioner views used by the custom Families and Parishioner screens.</summary>
 public static class ParishEndpoints

@@ -1,4 +1,4 @@
-namespace ParishNext.Api.Certificates;
+namespace Matricula.Api.Certificates;
 
 /// <param name="Key">Stable key stored on each issued certificate.</param>
 /// <param name="Name">Name shown in the app.</param>

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace ParishNext.Api.Data.Migrations
+namespace Matricula.Api.Data.Migrations
 {
     /// <inheritdoc />
     public partial class AllModules : Migration

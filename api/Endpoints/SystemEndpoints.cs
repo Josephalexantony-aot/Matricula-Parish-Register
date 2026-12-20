@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
-using ParishNext.Api.Security;
-using ParishNext.Api.Services;
+using Matricula.Api.Data;
+using Matricula.Api.Security;
+using Matricula.Api.Services;
 
-namespace ParishNext.Api.Endpoints;
+namespace Matricula.Api.Endpoints;
 
 public static class SystemEndpoints
 {
@@ -39,7 +39,7 @@ public static class SystemEndpoints
         // …or from an uploaded file (e.g. a backup copied to a USB drive).
         b.MapPost("/restore-upload", async (BackupService s, IServiceProvider sp, IFormFile file) =>
         {
-            var temp = Path.Combine(Path.GetTempPath(), $"parishnext-upload-{Guid.NewGuid():N}.db");
+            var temp = Path.Combine(Path.GetTempPath(), $"matricula-upload-{Guid.NewGuid():N}.db");
             try
             {
                 await using (var fs = File.Create(temp)) await file.CopyToAsync(fs);

@@ -1,4 +1,4 @@
-namespace ParishNext.Api.Data;
+namespace Matricula.Api.Data;
 
 // Every record gets a globally unique Id (safe to merge parish databases centrally later)
 // and keeps the id it had in the old system (LegacyId) for traceability.

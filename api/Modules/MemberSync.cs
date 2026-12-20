@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
+using Matricula.Api.Data;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 /// <summary>
 /// Keeps a member's record consistent with a NEW register entry linked to them.

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using ParishNext.Api.Data;
+using Matricula.Api.Data;
 
-namespace ParishNext.Api.Endpoints;
+namespace Matricula.Api.Endpoints;
 
 public static class ReportEndpoints
 {

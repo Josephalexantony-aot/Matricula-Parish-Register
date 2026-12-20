@@ -1,7 +1,7 @@
-using ParishNext.Api.Data;
-using static ParishNext.Api.Modules.FieldType;
+using Matricula.Api.Data;
+using static Matricula.Api.Modules.FieldType;
 
-namespace ParishNext.Api.Modules;
+namespace Matricula.Api.Modules;
 
 // Parish menu: religious members, ward units, foranes, parishioner relations (spec 01-parish-core §6, §7, §12, §17).
 public static partial class Catalog

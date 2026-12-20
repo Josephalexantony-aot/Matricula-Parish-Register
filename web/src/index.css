@@ -1,0 +1,78 @@
+html, body, #root { min-height: 100%; }
+body { margin: 0; }
+a { color: inherit; }
+.row-link { cursor: pointer; }
+
+/* ---------------------------------------------------------------- ambient mesh background */
+.mesh-bg {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: #f7f3ec;
+  background-image:
+    radial-gradient(48% 52% at 6% 4%, rgba(246, 214, 160, 0.85) 0%, rgba(246, 214, 160, 0) 70%),   /* champagne gold */
+    radial-gradient(44% 48% at 96% 6%, rgba(160, 205, 255, 0.80) 0%, rgba(160, 205, 255, 0) 70%),  /* sky blue */
+    radial-gradient(52% 56% at 94% 96%, rgba(205, 185, 255, 0.80) 0%, rgba(205, 185, 255, 0) 70%), /* lavender */
+    radial-gradient(40% 40% at 30% 90%, rgba(255, 236, 214, 0.70) 0%, rgba(255, 236, 214, 0) 70%); /* cream */
+  transition: background-color .3s ease;
+}
+.dark .mesh-bg {
+  background-color: #0a0f1f;
+  background-image:
+    radial-gradient(42% 46% at 8% 6%, rgba(214, 150, 50, 0.22) 0%, rgba(214, 150, 50, 0) 70%),    /* amber glow */
+    radial-gradient(48% 52% at 92% 10%, rgba(80, 70, 200, 0.30) 0%, rgba(80, 70, 200, 0) 70%),   /* indigo */
+    radial-gradient(50% 54% at 86% 94%, rgba(30, 140, 140, 0.24) 0%, rgba(30, 140, 140, 0) 70%), /* muted teal */
+    linear-gradient(160deg, #0d1428 0%, #0a0f1f 55%, #0b1226 100%);
+}
+
+/* Two soft glows drifting slowly behind the glass. Only transform is animated (cheap on old PCs: no blur filters). */
+.mesh-bg { overflow: hidden; }
+.mesh-bg::before,
+.mesh-bg::after {
+  content: '';
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  will-change: transform;
+  pointer-events: none;
+}
+.mesh-bg::before {
+  top: -25vmax; left: -20vmax;
+  background: radial-gradient(circle, rgba(246, 197, 107, 0.45) 0%, rgba(246, 197, 107, 0) 65%);
+  animation: glow-drift-a 34s ease-in-out infinite alternate;
+}
+.mesh-bg::after {
+  bottom: -30vmax; right: -20vmax;
+  background: radial-gradient(circle, rgba(170, 150, 255, 0.40) 0%, rgba(170, 150, 255, 0) 65%);
+  animation: glow-drift-b 42s ease-in-out infinite alternate;
+}
+.dark .mesh-bg::before { background: radial-gradient(circle, rgba(214, 150, 50, 0.20) 0%, rgba(214, 150, 50, 0) 65%); }
+.dark .mesh-bg::after { background: radial-gradient(circle, rgba(30, 160, 160, 0.22) 0%, rgba(30, 160, 160, 0) 65%); }
+
+@keyframes glow-drift-a {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(28vw, 18vh) scale(1.15); }
+  100% { transform: translate(12vw, 42vh) scale(0.95); }
+}
+@keyframes glow-drift-b {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(-30vw, -20vh) scale(1.12); }
+  100% { transform: translate(-10vw, -45vh) scale(1); }
+}
+
+/* Respect "reduce motion" in Windows (Settings → Accessibility → Visual effects → Animation effects). */
+@media (prefers-reduced-motion: reduce) {
+  .mesh-bg::before, .mesh-bg::after { animation: none; }
+}
+
+/* Slim scrollbars that sit nicely on glass. */
+* { scrollbar-width: thin; scrollbar-color: rgba(120, 110, 170, 0.35) transparent; }
+.dark * { scrollbar-color: rgba(255, 255, 255, 0.18) transparent; }
+
+/* ---------------------------------------------------------------- printing: certificates only, plain A4 */
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  .no-print, .mesh-bg { display: none !important; }
+  body { background: #fff !important; }
+  .print-root { padding: 0 !important; margin: 0 !important; background: #fff !important; }
+  .certificate-sheet { box-shadow: none !important; margin: 0 !important; border: none !important; }
+}

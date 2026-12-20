@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Card, MenuItem, Tooltip, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material'
+import { api, qs, type CertificateRow, type Paged } from '../api'
+import { ErrorBox, Loading, PageHeader, SearchBox } from '../components/common'
+import { fmtDate } from '../format'
+import { useDebounced, useListState } from '../hooks'
+
+const PAGE_SIZE = 25
+
+/** Certificates from the old system that could not be matched to a record cannot be reprinted. */
+export const canReprint = (c: Pick<CertificateRow, 'sourceId' | 'typeKey'>) => !!c.sourceId && c.typeKey !== 'legacy'
+
+export default function Certificates() {
+  const { q, page, set } = useListState()
+  const [text, setText] = useState(q)
+  const [type, setType] = useState('')
+  const debounced = useDebounced(text)
+  useEffect(() => { if (debounced !== q) set({ q: debounced }) }, [debounced]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const list = useQuery({
+    queryKey: ['certificates', q, type, page],
+    queryFn: () => api.get<Paged<CertificateRow> & { types: { key: string; name: string }[] }>(`/certificates${qs({ q, type, page, pageSize: PAGE_SIZE })}`),
+    placeholderData: keepPreviousData,
+  })
+
+  return (
+    <>
+      <PageHeader title="Certificates" subtitle="Every certificate issued, newest first. Certificates are issued from the register entry, member or family they are about; click one to reprint it." />
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
+        <SearchBox value={text} onChange={setText} placeholder="Search by name, house, certificate no. or original no…" />
+        <TextField select label="Type" value={type} onChange={(e) => { setType(e.target.value); set({ page: 1 }) }} sx={{ minWidth: 260 }}>
+          <MenuItem value="">All types</MenuItem>
+          {list.data?.types.map((t) => <MenuItem key={t.key} value={t.key}>{t.name}</MenuItem>)}
+        </TextField>
+      </Stack>
+      {list.isLoading ? <Loading /> : list.error ? <ErrorBox error={list.error} /> : (
+        <Card>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>No.</TableCell><TableCell>Certificate</TableCell><TableCell>Name</TableCell><TableCell>House</TableCell>
+                <TableCell>Issued</TableCell><TableCell>Signed by</TableCell><TableCell>Received by</TableCell><TableCell />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {list.data!.items.map((c) => {
+                const printable = canReprint(c)
+                return (
+                  <TableRow key={c.id} hover className={printable ? 'row-link' : undefined}
+                    onClick={() => printable && window.open(`/certificates/${c.id}/print`, '_blank')}>
+                    <TableCell>{c.serialNo}{c.originalNo != null && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>orig. {c.originalNo}</Typography>}</TableCell>
+                    <TableCell>{c.certificateType}</TableCell>
+                    <TableCell>{c.name}</TableCell>
+                    <TableCell>{c.houseName}</TableCell>
+                    <TableCell>{fmtDate(c.issueDate)}</TableCell>
+                    <TableCell>{c.signedBy}</TableCell>
+                    <TableCell>{c.receivedBy}</TableCell>
+                    <TableCell>
+                      {c.imported && (
+                        <Tooltip title={printable
+                          ? 'Issued by the old system and brought across in the import. Reprints show the original certificate number.'
+                          : 'Issued by the old system, but the register entry it was issued from was not found in the old data, so it cannot be reprinted. Issue a new certificate from the register entry instead.'}>
+                          <Typography variant="caption" color={printable ? 'text.secondary' : 'warning.main'} sx={{ whiteSpace: 'nowrap', cursor: 'help' }}>
+                            {printable ? 'From old system' : 'Old system · cannot reprint'}
+                          </Typography>
+                        </Tooltip>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+              {list.data!.items.length === 0 && (
+                <TableRow><TableCell colSpan={8}><Typography color="text.secondary" sx={{ py: 2 }}>No certificates found.</Typography></TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+          <TablePagination component="div" count={list.data!.total} page={page - 1} rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[]}
+            onPageChange={(_, p) => set({ page: p + 1 })} />
+        </Card>
+      )}
+    </>
+  )
+}

@@ -1,0 +1,219 @@
+import { Fragment, type ReactNode } from 'react'
+import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { Attachments } from '../components/attachments'
+import { DeleteRecordButton } from '../components/deleteRecord'
+import {
+  Box, Breadcrumbs, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Table, TableBody,
+  TableCell, TableHead, TableRow, Typography,
+} from '@mui/material'
+import EditIcon from '@mui/icons-material/EditOutlined'
+import PersonAddIcon from '@mui/icons-material/PersonAddOutlined'
+import { useAuth } from '../auth'
+import { api, type FamilyDetail, type LinkedRegisterEntry } from '../api'
+import { ErrorBox, Loading, PageHeader } from '../components/common'
+import { FieldValue } from '../components/fields'
+import { IssueCertificateButton } from '../components/certificates'
+import { age, fmtDate, genderLabel } from '../format'
+import { useModule, type FieldDef, type RecordData } from '../meta'
+
+const MAL_FONT = '"Nirmala UI", "Noto Sans Malayalam", "Segoe UI", sans-serif'
+
+/** Labels for person/family statuses (includes the statuses added for legacy parity). */
+export const STATUS_LABELS: Record<string, string> = {
+  Active: 'Current',
+  TempTransferred: 'Temporarily transferred',
+  ToTransfer: 'To be transferred',
+  TransferredOut: 'Transferred',
+  MarriedOut: 'Married out',
+  Deceased: 'Deceased',
+}
+
+export function StatusTag({ status }: { status: string }) {
+  if (!status || status === 'Active') return null
+  return <Chip size="small" variant="outlined" color={status === 'Deceased' ? 'default' : 'warning'} label={STATUS_LABELS[status] ?? status} />
+}
+
+/** Read-only view of a record's fields, grouped by the module's sections. */
+export function FieldSections({ fields, record, skip = [] }: { fields: FieldDef[]; record: RecordData; skip?: string[] }) {
+  const groups: { title: string | null; fields: FieldDef[] }[] = []
+  for (const f of fields) {
+    if (f.section || groups.length === 0) groups.push({ title: f.section, fields: [] })
+    if (!skip.includes(f.key)) groups[groups.length - 1].fields.push(f)
+  }
+  return (
+    <>
+      {groups.filter((g) => g.fields.length > 0).map((g, i) => (
+        <Fragment key={i}>
+          {i > 0 && <Divider sx={{ my: 2 }} />}
+          {g.title && <Typography variant="overline" color="text.secondary">{g.title}</Typography>}
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' } }}>
+            {g.fields.map((f) => (
+              <Box key={f.key} sx={f.wide || f.type === 'LongText' ? { gridColumn: '1 / -1' } : undefined}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{f.label}</Typography>
+                <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap' }}>
+                  {f.type === 'Select' && typeof record[f.key] === 'string' && STATUS_LABELS[record[f.key] as string] && f.key === 'status'
+                    ? STATUS_LABELS[record[f.key] as string]
+                    : <FieldValue field={f} record={record} />}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
+/** Register entries linked to a person or family; tolerates the endpoint being absent. */
+export function useLinkedRegisters(url: string) {
+  return useQuery({
+    queryKey: ['linked-registers', url],
+    queryFn: async () => {
+      try { return await api.get<LinkedRegisterEntry[]>(url) ?? [] } catch { return null }
+    },
+    retry: false,
+  })
+}
+
+export function RegisterList({ entries, empty }: { entries: LinkedRegisterEntry[]; empty: ReactNode }) {
+  if (entries.length === 0) return <Typography variant="body2" color="text.secondary">{empty}</Typography>
+  return (
+    <List dense disablePadding>
+      {entries.map((e) => (
+        <ListItemButton key={`${e.module}-${e.id}`} component={RouterLink} to={`/m/${e.module}/${e.id}`}>
+          <ListItemText
+            primary={`${e.moduleTitle}: ${e.title}`}
+            secondary={[fmtDate(e.date), e.role].filter(Boolean).join(' · ') || undefined} />
+        </ListItemButton>
+      ))}
+    </List>
+  )
+}
+
+export default function FamilyDetailPage() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const { canEdit } = useAuth()
+  const { module } = useModule('families')
+  const detail = useQuery({ queryKey: ['family', id], queryFn: () => api.get<FamilyDetail>(`/families/${id}`) })
+  const rec = useQuery({ queryKey: ['m', 'families', id], queryFn: () => api.get<RecordData>(`/m/families/${id}`) })
+  const registers = useLinkedRegisters(`/families/${id}/registers`)
+  if (detail.isLoading || rec.isLoading) return <Loading />
+  if (detail.error || !detail.data) return <ErrorBox error={detail.error} />
+  const f = detail.data
+  const r = rec.data
+  const here = encodeURIComponent(`/families/${f.id}`)
+  const current = f.members.filter((m) => m.status === 'Active').length
+
+  return (
+    <>
+      <Breadcrumbs sx={{ mb: 1 }}>
+        <Link component={RouterLink} to="/families" underline="hover" color="inherit">Families</Link>
+        <Typography color="text.primary">{f.name}</Typography>
+      </Breadcrumbs>
+      <PageHeader
+        title={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><span>{f.name}</span><StatusTag status={f.status} /></Stack>}
+        subtitle={
+          <>
+            {[f.familyNo && `Athmasthithi No. ${f.familyNo}`,
+              (f.registerBookNo || f.registerPageNo) && `Book ${f.registerBookNo ?? '–'} / Page ${f.registerPageNo ?? '–'}`,
+              f.ward && `Ward ${f.ward.wardNo} · ${f.ward.name}`,
+              f.headPerson && `Head: ${f.headPerson}`].filter(Boolean).join('   ·   ')}
+            {f.nameMalayalam && <span style={{ fontFamily: MAL_FONT, marginLeft: 12 }}>{f.nameMalayalam}</span>}
+          </>
+        }
+        actions={canEdit && (
+          <>
+            {module && r && <IssueCertificateButton types={module.certificates} record={r} />}
+            <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/families/${f.id}/edit?returnTo=${here}`}>Edit family</Button>
+            <Button variant="contained" startIcon={<PersonAddIcon />} component={RouterLink}
+              to={`/m/parishioners/new?familyId=${f.id}&familyIdTitle=${encodeURIComponent(f.name)}&returnTo=${here}`}>Add member</Button>
+            <DeleteRecordButton moduleKey="families" id={f.id} title={f.name} afterDelete="/families" />
+          </>
+        )}
+      />
+
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' }, mb: 3 }}>
+        <Card>
+          <CardContent>
+            {module && r ? <FieldSections fields={module.fields} record={r} /> : rec.error ? <ErrorBox error={rec.error} /> : <Loading />}
+          </CardContent>
+        </Card>
+        <Stack spacing={3}>
+          <Card>
+            <CardContent>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Sacraments & registers</Typography>
+              {registers.isLoading ? <Loading /> : (
+                <RegisterList entries={registers.data ?? []}
+                  empty={registers.data === null ? 'Register links are not available.' : 'No register entries are linked to this family.'} />
+              )}
+            </CardContent>
+          </Card>
+          {canEdit && (
+            <Card>
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Family actions</Typography>
+                <Stack spacing={1}>
+                  <Button variant="outlined" component={RouterLink} to={`/m/transfers/new?fromFamily=${f.id}&returnTo=${here}`}>Transfer family</Button>
+                  <Button variant="outlined" component={RouterLink} to={`/m/tombs/new?fromFamily=${f.id}&returnTo=${here}`}>Family tomb</Button>
+                </Stack>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                  Families are never deleted. To move a member to another family, open the member and choose the new family.
+                </Typography>
+              </CardContent>
+            </Card>
+          )}
+        </Stack>
+      </Box>
+
+      <Typography variant="h6" sx={{ mb: 1 }}>Members ({current} current{f.members.length > current ? `, ${f.members.length - current} former` : ''})</Typography>
+      <Card sx={{ overflowX: 'auto' }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Name</TableCell><TableCell>Relation</TableCell><TableCell>Gender</TableCell>
+              <TableCell>Date of birth</TableCell><TableCell>Age</TableCell><TableCell>Baptism</TableCell>
+              <TableCell>Holy Communion</TableCell><TableCell>Confirmation</TableCell><TableCell>Marriage</TableCell>
+              <TableCell>Mobile</TableCell><TableCell>Baptism record</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {f.members.map((m) => (
+              <TableRow key={m.id} hover className="row-link" onClick={() => nav(`/parishioners/${m.id}`)} sx={{ opacity: m.status === 'Active' ? 1 : 0.6 }}>
+                <TableCell>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Link component={RouterLink} to={`/parishioners/${m.id}`} onClick={(e) => e.stopPropagation()}>{m.name}</Link>
+                    {m.baptismalName && m.baptismalName !== m.name && <Typography variant="body2" color="text.secondary">({m.baptismalName})</Typography>}
+                    {m.isFamilyHead && <Chip size="small" color="primary" variant="outlined" label="Head" />}
+                    {m.needsAttention && <Chip size="small" color="error" label="UOR" />}
+                    <StatusTag status={m.status} />
+                  </Stack>
+                </TableCell>
+                <TableCell>{m.familyPosition}</TableCell>
+                <TableCell>{genderLabel(m.gender)}</TableCell>
+                <TableCell>{fmtDate(m.dateOfBirth)}</TableCell>
+                <TableCell>{m.status === 'Deceased' ? '' : age(m.dateOfBirth)}</TableCell>
+                <TableCell>{fmtDate(m.baptismDate)}</TableCell>
+                <TableCell>{fmtDate(m.holyCommunionDate)}</TableCell>
+                <TableCell>{fmtDate(m.confirmationDate)}</TableCell>
+                <TableCell>{fmtDate(m.marriageDate)}</TableCell>
+                <TableCell>{m.mobile}</TableCell>
+                <TableCell>
+                  {m.baptismRecordId
+                    ? <Chip size="small" color="primary" variant="outlined" label="View" clickable
+                        onClick={(e) => { e.stopPropagation(); nav(`/m/baptisms/${m.baptismRecordId}`) }} />
+                    : <Typography variant="body2" color="text.disabled">—</Typography>}
+                </TableCell>
+              </TableRow>
+            ))}
+            {f.members.length === 0 && (
+              <TableRow><TableCell colSpan={11}><Typography color="text.secondary" sx={{ py: 2 }}>No members recorded yet.</Typography></TableCell></TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+      <Box sx={{ mt: 2.5 }}><Attachments module="families" recordId={f.id} /></Box>
+    </>
+  )
+}

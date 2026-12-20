@@ -1,0 +1,20 @@
+Parish Records is installed and running.
+
+Open it at http://localhost:8585 (a shortcut was added to the Start menu).
+
+FIRST STEPS
+1. Create the Vicar's account (the first screen asks for it).
+2. Open Parish settings and fill in the parish name, place, diocese and vicar - they are printed on every certificate.
+3. If the old records were imported, check System > Import report and System > Data review together with the parish staff.
+4. Add accounts for the parish secretary and others under System > Users.
+
+IF THE OLD PARISH INFO PROGRAM IS ON THIS COMPUTER
+After checking the imported records, stop using it, so that all new entries go into Parish Records.
+An administrator can turn it off in PowerShell (Run as administrator):
+    Stop-Service Apache2.4; Set-Service Apache2.4 -StartupType Disabled
+Its data in \database\parish.sl3 is left untouched as an archive.
+
+YOUR DATA
+All records are in C:\ProgramData\ParishNext\parishnext.db.
+A backup is made automatically every day (System > Backups). Copy a backup to a USB drive regularly.
+Uninstalling the program does NOT delete this data.

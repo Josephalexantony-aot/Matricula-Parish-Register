@@ -1,0 +1,25 @@
+# Build output
+bin/
+obj/
+publish/
+web/node_modules/
+web/dist/
+api/wwwroot/
+
+# Parish data must never be committed: databases, import reports (contain personal data)
+App_Data/
+*.db
+*.db-shm
+*.db-wal
+*.sl3
+import-report-*.json
+
+# Editor / OS
+.vs/
+.vscode/
+*.user
+.DS_Store
+Thumbs.db
+
+# Installers built by deploy/build-release.ps1
+deploy/output/

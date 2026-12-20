@@ -1,0 +1,23 @@
+import { Certificate, Certified, PartyTable, Rows, dt, v } from './layout'
+import { partyRows } from './couple'
+import type { TemplateProps } from './types'
+
+/** CERTIFICATE OF MARRIAGE for civil purposes (spec §4.12, legacy cert 90): no dates of birth/baptism. Source: marriages. */
+export default function MarriageCivil({ b, s }: TemplateProps) {
+  return (
+    <Certificate b={b} title="CERTIFICATE OF MARRIAGE">
+      <Rows rows={[['Registration No.', v(s, 'registrationNo')]]} />
+      <PartyTable rows={partyRows(s, { dates: false })} />
+      <Rows
+        rows={[
+          ['Date of Marriage', dt(s.dateOfMarriage)],
+          ['Place of Marriage', v(s, 'placeOfMarriage')],
+          ['Minister', v(s, 'blessedBy')],
+          ['Witnesses 1', v(s, 'witness1')],
+          ['Witnesses 2', v(s, 'witness2')],
+        ]}
+      />
+      <Certified register="Marriage" />
+    </Certificate>
+  )
+}

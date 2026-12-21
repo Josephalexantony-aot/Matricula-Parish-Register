@@ -68,8 +68,24 @@ See **[docs/INSTALL.md](docs/INSTALL.md)** — building the installer (`deploy\b
 installing in a parish, where data lives, upgrades, backups and troubleshooting.
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.2.1   # → deploy\output\Matricula-Setup-1.2.1-x64.exe
+.\deploy\build-release.ps1 -Version 1.3.0   # → deploy\output\Matricula-Setup-1.3.0-x64.exe
 ```
+
+## Send to phone (QR code)
+
+On a certificate page, **Send to phone** shows a QR code; a phone on the same Wi-Fi scans it and downloads the PDF straight from the
+parish PC (no internet; one download within 10 minutes). Requirements: the installer's *office network* option, the phone on the
+same Wi-Fi, and the PC's Wi-Fi set to **Private** in Windows. If the phone keeps loading, the Wi-Fi is probably **Public**
+(the installer's firewall rule covers Private/Domain only). Fix it either way, once per PC:
+
+- **Settings:** *Settings → Network & internet → Wi-Fi → click the network name → Network profile type → Private network.*
+- **PowerShell (as Administrator):**
+  ```powershell
+  Set-NetConnectionProfile -InterfaceAlias 'Wi-Fi' -NetworkCategory Private   # list adapters with: Get-NetConnectionProfile
+  ```
+
+Full steps and other checks: [docs/INSTALL.md](docs/INSTALL.md#sending-a-certificate-to-a-phone). For development, `.\dev.ps1` listens on the
+office network too, so a real phone can be used on `http://<this PC's IP>:5185`.
 
 ## Import rules (old → new)
 

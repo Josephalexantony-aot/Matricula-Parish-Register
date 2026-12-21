@@ -78,10 +78,10 @@ export default function Dashboard() {
       </Box>
 
       {/* Bottom row */}
-      <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: '1fr 1.2fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr', lg: '1fr 1fr 1.2fr' } }}>
         <WardPopulation stats={data} loading={isLoading} />
-        <RecentEntries stats={data} loading={isLoading} />
         <QuickActions />
+        <RecentEntries stats={data} loading={isLoading} />
       </Box>
     </>
   )

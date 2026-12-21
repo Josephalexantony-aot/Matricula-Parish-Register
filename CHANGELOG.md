@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to Matricula (parish records) are listed here, newest first.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH`.
+**Keep this file up to date:** add a line under *Unreleased* with every change, and move it under a new version heading when the installer is built.
+
+## [Unreleased]
+
+## [1.4.0] - 2026-12-21
+
+### Added
+- **Reports page redesigned.** Glass tiles with icons for families, members, religious members, deceased and transfers; a tile for each of the nine registers with a size bar and "without a date" warnings; a highlighted date-range selector (All time, This year, Last year, This month, or your own dates).
+- **Charts on Reports:** sacraments by year for the last 10 years (hover for numbers, click a name to hide or show it), members by age group (ring chart) and a gender split. Drawn by the app itself (no chart library). New endpoint `GET /api/reports/insights`.
+- `CHANGELOG.md` (this file).
+
+### Changed
+- **Dashboard:** *Quick Actions* is now in the middle column and *Recent Sacramental Registrations* on the right.
+
+## [1.3.0] - 2026-12-21
+
+### Added
+- **Issue Certificate page:** choose any of the 18 certificates, find the person or family (searches the name and house only, paged), then issue. The dashboard action opens it, with a soft glow; the Certificate Center links to it.
+- **Certificate page:** *Save PDF*, *Share…* and **Send to phone**. Send to phone shows a QR code; a phone on the same Wi-Fi downloads the PDF from the parish PC (held in memory, valid 10 minutes, one download plus a 90-second retry window, no internet). Needs the installer's *office network* option and the PC's Wi-Fi set to *Private* in Windows (see `docs/INSTALL.md`).
+- **Download list** (CSV for Excel) on the Certificates page, following the current search and type.
+- **Church-season look:** Advent, Gaudete, Christmas, Lent, Holy Week, Good Friday, Easter and Pentecost change the colours, add gentle ornaments, Advent candles and a greeting; choose Automatic, Off or preview any season; greeting fonts (Script, Handwritten, Classic, Plain). Colour themes and grayscale. Dark mode is unchanged.
+- **Registers** and **Reports** pages with the old system's names and counts.
+- **Family tree** for each family (head, spouse, children, grandchildren and their spouses).
+- **Print family list by ward** with user-chosen columns, blank columns to write in, and CSV download.
+- Delete on every module, refused with a reason while other records still use the record.
+- Roles renamed to **Vicar**, **Parish Secretary** and **Trustee (view only)**.
+- Ward feast days (with suggested dates) on the calendar.
+
+### Changed
+- **Search in every list:** each word typed must match, in any order; entries matching by their own name are listed first; `%` and `_` are ordinary characters. Applies to the registers, families, certificate log and activity log.
+- A new register entry fills in the member's empty dates and details (never overwrites); reprinted old certificates keep their original number.
+
+### Fixed
+- Header buttons no longer wrap onto two lines; "Print family list" no longer hides behind "New ward".
+- Registration signs you in; Sign out returns to the sign-in page.
+
+## [1.2.1] and earlier
+
+- **1.2.x:** family tree; colour themes and grayscale; button sizes.
+- **1.1.0:** the product was renamed from *ParishNext* to **Matricula** (program, service, data folder `C:\ProgramData\Matricula`); installing over ParishNext keeps the data and leaves the old folder as a backup.
+- **1.0.x:** the first complete rebuild of the old PARISH INFO system as a per-parish install: families, members, nine registers, 18 certificate types, calendar, accounts, backups, import of the old `parish.sl3`, installer and desktop icon, background animation.
+
+[Unreleased]: https://github.com/Josephalexantony-aot/Matricula-Parish-Register/compare/main...HEAD

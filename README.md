@@ -7,7 +7,7 @@ This proof of concept covers one complete flow on real data:
 
 plus the certificate log, parish settings, and the import from the old database with a review report.
 
-Technologies and versions: **[docs/tech.md](docs/tech.md)**. Installing: **[docs/INSTALL.md](docs/INSTALL.md)**.
+Technologies and versions: **[docs/tech.md](docs/tech.md)**. Installing: **[docs/INSTALL.md](docs/INSTALL.md)**. What changed in each version: **[CHANGELOG.md](CHANGELOG.md)**.
 
 ## Stack
 
@@ -68,7 +68,7 @@ See **[docs/INSTALL.md](docs/INSTALL.md)** — building the installer (`deploy\b
 installing in a parish, where data lives, upgrades, backups and troubleshooting.
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.3.0   # → deploy\output\Matricula-Setup-1.3.0-x64.exe
+.\deploy\build-release.ps1 -Version 1.4.0   # → deploy\output\Matricula-Setup-1.4.0-x64.exe
 ```
 
 ## Send to phone (QR code)

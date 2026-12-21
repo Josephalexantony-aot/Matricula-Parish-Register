@@ -99,6 +99,10 @@ export function SendToPhoneDialog({ makePdf, fileName, onClose }: { makePdf: () 
             <Alert severity="info" sx={{ width: '100%' }}>
               The phone must be on the <b>same Wi-Fi</b> as this PC. The link works for one download, then the file is removed from this PC. The connection is not encrypted, so use the parish's own Wi-Fi, not a public one.
             </Alert>
+            <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+              Phone keeps loading and nothing downloads? Check it is on the same Wi-Fi (not mobile data), and that this PC's Wi-Fi is set to
+              <b> Private</b> in Windows (<i>Settings → Network &amp; internet → Wi-Fi → the network → Private network</i>): Windows blocks phones on a <i>Public</i> network.
+            </Typography>
           </Stack>
         )}
         {phase === 'downloaded' && (

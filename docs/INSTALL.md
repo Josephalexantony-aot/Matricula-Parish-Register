@@ -76,10 +76,38 @@ from the parish PC. No internet is used. It needs:
 
 - the **LAN option** above (otherwise the dialog says the PC is not open to other devices);
 - the phone on the **same Wi-Fi** as the PC (not mobile data, and not a "guest" network that isolates devices);
-- the PC's Wi-Fi set to **Private** in Windows (*Settings → Network & internet → Wi-Fi → the network → Private network*).
-  The installer's firewall rule covers Private and Domain networks only, so on a network Windows calls *Public* phones are blocked.
+- the PC's Wi-Fi set to **Private** in Windows (see below).
 
 The link works for one download within 10 minutes; the file is held in memory only. The connection is plain HTTP, so use the parish's own Wi-Fi.
+
+#### If the phone keeps loading and nothing downloads
+
+The installer's firewall rule covers **Private and Domain** networks only. Windows often marks a Wi-Fi network as **Public**
+(the default for a new network), and then it silently drops the phone's request, so the phone just sits there loading.
+The fix is to set the PC's Wi-Fi to **Private**. Either way works; it is done once per PC.
+
+*Method 1 — Windows settings (no commands):*
+
+1. Open **Settings → Network & internet → Wi-Fi**.
+2. Click the **name of the connected network** (the properties page opens).
+3. Under *Network profile type*, choose **Private network**.
+4. Scan the QR code again.
+
+*Method 2 — PowerShell (as Administrator):*
+
+1. Right-click the Start button → **Terminal (Admin)** or **Windows PowerShell (Admin)**.
+2. Run (replace `Wi-Fi` if your adapter has another name; `Get-NetConnectionProfile` lists them):
+
+   ```powershell
+   Get-NetConnectionProfile                                              # check: NetworkCategory should read Public
+   Set-NetConnectionProfile -InterfaceAlias 'Wi-Fi' -NetworkCategory Private
+   Get-NetConnectionProfile                                              # check again: it should now read Private
+   ```
+3. Scan the QR code again.
+
+If it still does not connect: confirm the phone is on the same Wi-Fi (not mobile data), that the router does not isolate devices
+(*"client isolation"* / *"AP isolation"*), and that the LAN option was ticked when installing (`Get-NetTCPConnection -LocalPort 8585` should show `0.0.0.0`).
+Only set a network to *Private* when it is the parish's own trusted Wi-Fi.
 
 ---
 
@@ -145,6 +173,7 @@ The link works for one download within 10 minutes; the file is held in memory on
 | Browser says the site can't be reached | *Services* → **Matricula (parish records)** is *Running*; start it, or restart the PC |
 | Service will not start | Something else uses port 8585 (`Get-NetTCPConnection -LocalPort 8585`) |
 | Other PCs cannot connect | LAN option was not ticked (re-run the installer and tick it), the network is set to *Public*, or the IP changed |
+| *Send to phone* shows the QR code but the phone keeps loading | The PC's Wi-Fi is set to *Public* in Windows: set it to *Private* (two methods in *Sending a certificate to a phone*), and check the phone is on the same Wi-Fi |
 | Certificates show a blank heading | *Parish settings* not filled in |
 | Printed certificates start too high/low on letterhead paper | *Parish settings → Certificate printing → blank space at the top* |
 

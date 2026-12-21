@@ -6,21 +6,22 @@ import {
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
 import {
-  Bell, CalendarDays, CopyCheck, ChevronDown, ChevronRight, Cross, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
-  MapPinned, Moon, Plus, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, Droplets, type LucideIcon,
+  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, Cross, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
+  MapPinned, Moon, Plus, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, type LucideIcon,
 } from 'lucide-react'
 import { api, qs, type Settings } from './api'
 import { AuthGate, useAuth } from './auth'
 import { listPath, useMeta } from './meta'
 import { SERIF, gradient, glassSx, type Accent } from './theme'
 import { IconBadge, menuIcon, moduleIcon } from './components/ui'
-import { seasonLabel } from './liturgy'
 import { roleLabel } from './roles'
+import { AppearanceButton, SeasonDecor, useAppearance } from './appearance'
 import { todayIso } from './format'
 import Dashboard from './pages/Dashboard'
 import Families from './pages/Families'
 import FamilyDetailPage from './pages/FamilyDetail'
 import ParishionerDetailPage from './pages/ParishionerDetail'
+import IssueCertificatePage from './pages/IssueCertificate'
 import Certificates from './pages/Certificates'
 import CertificatePrint from './pages/CertificatePrint'
 import SettingsPage from './pages/Settings'
@@ -32,6 +33,9 @@ import SearchPage from './pages/Search'
 import ReviewPage from './pages/Review'
 import WardsPage from './pages/Wards'
 import FamilyListPrint from './pages/FamilyListPrint'
+import FamilyTreePage from './pages/FamilyTree'
+import RegistersPage from './pages/Registers'
+import ReportsPage from './pages/Reports'
 import { AuditLogPage, BackupsPage, ChangePasswordDialog, UsersPage } from './pages/Admin'
 
 const SIDEBAR = 284
@@ -48,6 +52,7 @@ export default function App() {
       <ModeClass />
       <Notifier />
       <div className="mesh-bg" />
+      <SeasonDecor />
       <AuthGate><Shell /></AuthGate>
     </>
   )
@@ -96,9 +101,12 @@ function Shell() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/registers" element={<RegistersPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
             <Route path="/families" element={<Families />} />
             <Route path="/reports/family-list" element={<FamilyListPrint />} />
             <Route path="/families/:id" element={<FamilyDetailPage />} />
+            <Route path="/families/:id/tree" element={<FamilyTreePage />} />
             <Route path="/parishioners" element={<ModuleList moduleKey="parishioners" />} />
             <Route path="/parishioners/:id" element={<ParishionerDetailPage />} />
             <Route path="/m/wards" element={<WardsPage />} />
@@ -106,6 +114,7 @@ function Shell() {
             <Route path="/m/:module/new" element={<ModuleRecord mode="new" />} />
             <Route path="/m/:module/:id" element={<CustomRedirect />} />
             <Route path="/m/:module/:id/edit" element={<ModuleRecord mode="edit" />} />
+            <Route path="/issue" element={<IssueCertificatePage />} />
             <Route path="/certificates" element={<Certificates />} />
             <Route path="/baptisms" element={<Navigate to="/m/baptisms" replace />} />
             <Route path="/baptisms/:id" element={<OldBaptismRedirect />} />
@@ -137,7 +146,7 @@ function NavLink({ to, label, sub, icon, accent, active, dense }: {
         background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.78)',
         boxShadow: t.palette.mode === 'dark'
           ? 'inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px rgba(255,255,255,0.10), 0 8px 24px -8px rgba(120,130,255,0.45)'
-          : 'inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,0.9), 0 8px 22px -8px rgba(79,70,229,0.35)',
+          : 'inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,0.9), 0 8px 22px -8px rgba(var(--accent-rgb),0.35)',
       }),
     })}>
       {icon ? <IconBadge icon={icon} accent={accent} size={dense ? 26 : 32} /> : <Box sx={{ width: 26 }} />}
@@ -162,8 +171,12 @@ function Sidebar() {
   const { setMode } = useColorScheme()
 
   const active = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/'))
-  const primaryKeys = new Set(['wards', 'families', 'parishioners', 'baptisms'])
+  const primaryKeys = new Set(['wards', 'families', 'parishioners'])
+  // The sacrament registers are reached from the Registers page (like the old system), not from a long menu group.
+  const registerKeys = new Set((meta.data?.modules ?? []).filter((m) => m.menu === 'Registers').map((m) => m.key))
+  const onRegisters = active('/registers') || [...registerKeys].some((k) => active(`/m/${k}`))
   const groups = (meta.data?.menus ?? [])
+    .filter((menu) => menu !== 'Registers')
     .map((menu) => ({ menu, modules: meta.data!.modules.filter((m) => m.menu === menu && !m.hiddenInMenu && !primaryKeys.has(m.key)) }))
     .filter((g) => g.modules.length > 0)
   const parishName = settings.data?.parishName || 'Parish Records'
@@ -192,8 +205,9 @@ function Sidebar() {
         <NavLink to="/m/wards" label="Wards & Zones" sub={wards.data ? `${wards.data.total} wards` : undefined} icon={MapPinned} accent="teal" active={active('/m/wards')} />
         <NavLink to="/families" label="Families & Households" icon={Home} accent="gold" active={active('/families')} />
         <NavLink to="/parishioners" label="Members" icon={Users} accent="blue" active={active('/parishioners')} />
-        <NavLink to="/m/baptisms" label="Baptism Register" icon={Droplets} accent="purple" active={active('/m/baptisms')} />
+        <NavLink to="/registers" label="Registers" sub={registerKeys.size ? `${registerKeys.size} registers` : undefined} icon={BookOpen} accent="purple" active={onRegisters} />
         <NavLink to="/certificates" label="Certificate Center" icon={ScrollText} accent="coral" active={active('/certificates')} />
+        <NavLink to="/reports" label="Reports" icon={BarChart3} accent="teal" active={active('/reports')} />
         <NavLink to="/calendar" label="Calendar" icon={CalendarDays} accent="gold" active={active('/calendar')} />
         {isAdmin && <NavLink to="/settings" label="Parish Settings" icon={SettingsIcon} accent="teal" active={active('/settings')} />}
 
@@ -257,7 +271,7 @@ function Sidebar() {
           </Tooltip>
           <Tooltip title={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
             <IconButton onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')} sx={(t) => ({
-              width: 38, height: 38, borderRadius: '12px', color: mode === 'dark' ? '#f3c97a' : '#4f46e5',
+              width: 38, height: 38, borderRadius: '12px', color: mode === 'dark' ? '#f3c97a' : 'rgb(var(--accent-rgb))',
               background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.9)',
               boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.4)',
             })}>
@@ -286,6 +300,9 @@ function Header() {
   const { canEdit } = useAuth()
   const meta = useMeta()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
+  const { season, effective, setRite } = useAppearance()
+  // the parish's rite names the seasons (Great Fast, Subara …)
+  useEffect(() => { if (settings.data) setRite(settings.data.rite ?? null) }, [settings.data?.rite]) // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayIso()
   const cal = useQuery({
     queryKey: ['calendar', today, today],
@@ -331,7 +348,7 @@ function Header() {
           background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.75)',
           border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.95)'}`,
           boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.04)',
-          '&:focus-within': { boxShadow: `0 0 0 3px ${t.palette.mode === 'dark' ? 'rgba(142,162,255,0.25)' : 'rgba(79,70,229,0.18)'}` },
+          '&:focus-within': { boxShadow: `0 0 0 3px ${t.palette.mode === 'dark' ? 'rgba(142,162,255,0.25)' : 'rgba(var(--accent-rgb),0.18)'}` },
         })}>
         <Search size={18} style={{ opacity: 0.6 }} />
         <InputBase inputRef={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search families, members, wards, certificates…" sx={{ flex: 1, fontSize: 14 }} />
@@ -362,6 +379,7 @@ function Header() {
           <Badge badgeContent={todayItems.length} color="error" max={99}><Bell size={19} /></Badge>
         </IconButton>
       </Tooltip>
+      <AppearanceButton buttonSx={(t: { palette: { mode: 'light' | 'dark' } }) => ({ ...pill(t), width: 42, height: 42, display: 'inline-flex', justifyContent: 'center', px: 0 })} />
       <Popover open={!!bell} anchorEl={bell} onClose={() => setBell(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
         <Box sx={{ p: 2, width: 340, maxHeight: 420, overflowY: 'auto' }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Today in the parish</Typography>
@@ -381,10 +399,22 @@ function Header() {
       </Popover>
 
       <Box sx={pill}><CalendarDays size={16} />{date}</Box>
-      <Box sx={(t) => ({ ...pill(t), color: t.palette.mode === 'dark' ? '#c9b6ff' : '#5a3dc9' })}>
-        <Box sx={{ width: 8, height: 8, borderRadius: 99, background: gradient('purple') }} />
-        Season: {seasonLabel(settings.data?.rite)}
-      </Box>
+      <Tooltip title={season.greeting ?? `${season.name}`}>
+        <Box sx={(t) => ({ ...pill(t), color: t.palette.mode === 'dark' ? '#c9b6ff' : `rgb(${effective.rgb})` })}>
+          <Box sx={{ width: 8, height: 8, borderRadius: 99, background: t => t.palette.mode === 'dark' ? gradient('purple') : `rgb(${effective.rgb})` }} />
+          {season.name}{season.detail ? ` · ${season.detail}` : ''}
+          {season.candles > 0 && (
+            <Box component="span" aria-label={`${season.candles} Advent candles lit`} sx={{ display: 'inline-flex', gap: '3px', ml: 0.5 }}>
+              {[1, 2, 3, 4].map((n) => (
+                <Box key={n} component="span" sx={{ width: 6, height: 11, borderRadius: '3px 3px 1px 1px', position: 'relative',
+                  background: n === 3 ? '#e58db0' : '#8a63c4', opacity: n <= season.candles ? 1 : 0.25 }}>
+                  {n <= season.candles && <Box component="span" sx={{ position: 'absolute', left: '50%', top: -5, transform: 'translateX(-50%)', width: 4, height: 5, borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%', background: '#f6b93b', boxShadow: '0 0 6px 1px rgba(246,185,59,0.7)' }} />}
+                </Box>
+              ))}
+            </Box>
+          )}
+        </Box>
+      </Tooltip>
     </Box>
   )
 }

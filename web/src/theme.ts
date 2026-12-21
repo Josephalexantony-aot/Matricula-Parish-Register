@@ -37,11 +37,13 @@ export function glassSx(mode: 'light' | 'dark', strong = false) {
   }
 }
 
-export const theme = createTheme({
+/** The glass theme. `primary` is the light-mode accent (buttons, links); dark mode keeps its own accent. */
+export function createAppTheme(primary = '#4f46e5') {
+  return createTheme({
   colorSchemes: {
     light: {
       palette: {
-        primary: { main: '#4f46e5', contrastText: '#fff' },
+        primary: { main: primary, contrastText: '#fff' },
         secondary: { main: '#c98a1e' },
         success: { main: '#0f9f6e' },
         background: { default: '#f7f3ec', paper: glass.light.bgStrong },
@@ -115,10 +117,10 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: 12, transition: 'all .18s ease' },
+        root: { borderRadius: 12, transition: 'all .18s ease', whiteSpace: 'nowrap', flexShrink: 0 },
         contained: {
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 14px rgba(79,70,229,0.25)',
-          '&:hover': { transform: 'translateY(-1px)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.25), 0 8px 20px rgba(79,70,229,0.32)' },
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 14px rgba(var(--accent-rgb), 0.25)',
+          '&:hover': { transform: 'translateY(-1px)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.25), 0 8px 20px rgba(var(--accent-rgb), 0.32)' },
         },
         outlined: ({ theme: t }) => ({
           background: 'rgba(255,255,255,0.35)', borderColor: 'rgba(255,255,255,0.7)',
@@ -147,3 +149,6 @@ export const theme = createTheme({
     MuiTooltip: { styleOverrides: { tooltip: { borderRadius: 8, fontSize: 12 } } },
   },
 })
+}
+
+export const theme = createAppTheme()

@@ -10,7 +10,7 @@ namespace Matricula.Api.Endpoints;
 
 public static class ModuleEndpoints
 {
-    private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase) { "q", "page", "pageSize", "sort", "desc" };
+    private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase) { "q", "page", "pageSize", "sort", "desc", "nameOnly" };
 
     public static void MapModules(this WebApplication app)
     {
@@ -41,11 +41,11 @@ public static class ModuleEndpoints
 
         var m = app.MapGroup("/api/m/{module}");
 
-        m.MapGet("", async (string module, ModuleRegistry reg, ParishDbContext db, HttpRequest req, string? q, int page = 1, int pageSize = 25, string? sort = null, bool? desc = null) =>
+        m.MapGet("", async (string module, ModuleRegistry reg, ParishDbContext db, HttpRequest req, string? q, int page = 1, int pageSize = 25, string? sort = null, bool? desc = null, bool nameOnly = false) =>
         {
             if (!reg.TryGet(module, out var h)) return Results.NotFound();
             var filters = req.Query.Where(kv => !Reserved.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value.ToString());
-            return Results.Ok(await h.ListAsync(db, new ListQuery(q, page, pageSize, sort, desc, filters)));
+            return Results.Ok(await h.ListAsync(db, new ListQuery(q, page, pageSize, sort, desc, filters, nameOnly)));
         });
 
         m.MapGet("/lookup", async (string module, ModuleRegistry reg, ParishDbContext db, string? q, int take = 20) =>

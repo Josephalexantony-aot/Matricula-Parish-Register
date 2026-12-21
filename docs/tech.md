@@ -46,6 +46,7 @@ Built into the backend (no extra packages):
 Also used, without a library:
 - **Printing:** certificates and family lists are HTML laid out for A4 and printed by the browser (renders Malayalam correctly); lists can also be downloaded as CSV for Excel.
 - **Background animation and glass effects:** plain CSS (`backdrop-filter`, gradients, keyframes), switched off when the PC's "reduce motion" setting is on.
+- **Colour themes and grayscale (light mode only):** six themes (Champagne, Ocean, Rose, Forest, Sunset, Lavender) switch the background gradient and accent colour through CSS variables; *Grayscale* is a CSS `filter: grayscale(1)` on the page (not applied when printing). Dark mode is never changed by them. The choice is kept per browser (`web/src/appearance.tsx`).
 
 ## Packaging and installation
 

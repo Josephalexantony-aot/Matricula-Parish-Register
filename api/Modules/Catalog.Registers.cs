@@ -70,7 +70,7 @@ public static partial class Catalog
 
     private static void AddInitiations(ModuleRegistry r) => r.Add<InitiationRecord>(new ModuleDef
     {
-        Key = "initiations", Title = "Christian Initiation register", Singular = "Christian Initiation record", Menu = "Registers", AllowDelete = true, Order = 110, Icon = "initiation",
+        Key = "initiations", Title = "Christian Initiation Register", Singular = "Christian Initiation record", Menu = "Registers", AllowDelete = true, Order = 110, Icon = "initiation",
         Description = "Combined register of baptism, first communion and confirmation (Syro-Malabar format).",
         TitleField = "title", SubtitleField = "houseName", DefaultSort = "dateOfBaptism",
         Fields =
@@ -138,7 +138,7 @@ public static partial class Catalog
 
     private static void AddBaptisms(ModuleRegistry r) => r.Add<BaptismRecord>(new ModuleDef
     {
-        Key = "baptisms", Title = "Baptism register", Singular = "Baptism record", Menu = "Registers", AllowDelete = true, Order = 120, Icon = "water",
+        Key = "baptisms", Title = "Baptism Register", Singular = "Baptism record", Menu = "Registers", AllowDelete = true, Order = 120, Icon = "water",
         TitleField = "baptismName", SubtitleField = "houseName", DefaultSort = "dateOfBaptism",
         Fields =
         [
@@ -172,7 +172,7 @@ public static partial class Catalog
 
     private static void AddCommunions(ModuleRegistry r) => r.Add<HolyCommunionRecord>(new ModuleDef
     {
-        Key = "communions", Title = "Holy Communion register", Singular = "Holy Communion record", Menu = "Registers", AllowDelete = true, Order = 130, Icon = "communion",
+        Key = "communions", Title = "Holy Communion Register", Singular = "Holy Communion record", Menu = "Registers", AllowDelete = true, Order = 130, Icon = "communion",
         TitleField = "title", SubtitleField = "houseName", DefaultSort = "dateOfCommunion",
         Fields =
         [
@@ -205,7 +205,7 @@ public static partial class Catalog
 
     private static void AddConfirmations(ModuleRegistry r) => r.Add<ConfirmationRecord>(new ModuleDef
     {
-        Key = "confirmations", Title = "Confirmation register", Singular = "Confirmation record", Menu = "Registers", AllowDelete = true, Order = 140, Icon = "confirmation",
+        Key = "confirmations", Title = "Confirmation Register", Singular = "Confirmation record", Menu = "Registers", AllowDelete = true, Order = 140, Icon = "confirmation",
         TitleField = "title", SubtitleField = "houseName", DefaultSort = "dateOfConfirmation",
         Fields =
         [
@@ -242,7 +242,7 @@ public static partial class Catalog
 
     private static void AddBetrothals(ModuleRegistry r) => r.Add<BetrothalRecord>(new ModuleDef
     {
-        Key = "betrothals", Title = "Betrothal register", Singular = "Betrothal record", Menu = "Registers", AllowDelete = true, Order = 150, Icon = "rings",
+        Key = "betrothals", Title = "Betrothal Register", Singular = "Betrothal record", Menu = "Registers", AllowDelete = true, Order = 150, Icon = "rings",
         Description = "Betrothals, including one-sided NOC (Form A) entries where only one party is filled in.",
         TitleField = "title", DefaultSort = "dateOfBetrothal",
         Fields =
@@ -278,7 +278,7 @@ public static partial class Catalog
 
     private static void AddMarriages(ModuleRegistry r) => r.Add<MarriageRecord>(new ModuleDef
     {
-        Key = "marriages", Title = "Marriage register", Singular = "Marriage record", Menu = "Registers", AllowDelete = true, Order = 160, Icon = "marriage",
+        Key = "marriages", Title = "Marriage Register", Singular = "Marriage record", Menu = "Registers", AllowDelete = true, Order = 160, Icon = "marriage",
         TitleField = "title", SubtitleField = "placeOfMarriage", DefaultSort = "dateOfMarriage",
         Fields =
         [
@@ -315,7 +315,7 @@ public static partial class Catalog
 
     private static void AddDeaths(ModuleRegistry r) => r.Add<DeathRecord>(new ModuleDef
     {
-        Key = "deaths", Title = "Death register", Singular = "Death record", Menu = "Registers", AllowDelete = true, Order = 170, Icon = "cross",
+        Key = "deaths", Title = "Death Register", Singular = "Death record", Menu = "Registers", AllowDelete = true, Order = 170, Icon = "cross",
         TitleField = "title", SubtitleField = "houseName", DefaultSort = "dateOfDeath",
         Fields =
         [
@@ -352,7 +352,7 @@ public static partial class Catalog
 
     private static void AddTombs(ModuleRegistry r) => r.Add<FamilyTombRecord>(new ModuleDef
     {
-        Key = "tombs", Title = "Family Tomb register", Singular = "Family tomb", Menu = "Registers", AllowDelete = true, Order = 180, Icon = "tomb",
+        Key = "tombs", Title = "Family Tomb Register", Singular = "Family tomb", Menu = "Registers", AllowDelete = true, Order = 180, Icon = "tomb",
         TitleField = "familyName", SubtitleField = "tombNo", DefaultSort = "registrationDate",
         Fields =
         [
@@ -378,7 +378,7 @@ public static partial class Catalog
 
     private static void AddTransfers(ModuleRegistry r) => r.Add<TransferRecord>(new ModuleDef
     {
-        Key = "transfers", Title = "Transfer register", Singular = "Transfer record", Menu = "Registers", AllowDelete = true, Order = 190, Icon = "transfer",
+        Key = "transfers", Title = "Transfer Register", Singular = "Transfer record", Menu = "Registers", AllowDelete = true, Order = 190, Icon = "transfer",
         Description = "Families leaving the parish. Saving an entry does not change the family's or members' status.",
         TitleField = "familyName", SubtitleField = "headOfFamily", DefaultSort = "dateOfTransfer",
         Fields =

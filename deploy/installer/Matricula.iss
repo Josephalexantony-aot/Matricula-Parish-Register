@@ -1,19 +1,19 @@
-; Inno Setup script for Matricula (parish records).
+﻿; Inno Setup script for Matricula (parish records).
 ; Build with deploy\build-release.ps1 (it publishes the app first), or:
-;   ISCC.exe /DAppVersion=1.1.0 /DArch=x64 deploy\installer\Matricula.iss
+;   ISCC.exe /DAppVersion=1.3.0 /DArch=x64 deploy\installer\Matricula.iss
 ;
 ; What the installer does:
-;   • installs the program to C:\Program Files\Matricula (data lives separately in C:\ProgramData\Matricula)
-;   • first install only: optionally imports the old PARISH INFO database (\database\parish.sl3) — read-only, never changed
-;   • runs Matricula as a Windows service that starts with Windows and restarts if it stops
-;   • optionally opens port 8585 so other office computers can use it
-;   • upgrades in place: stops the service, replaces the program, restarts (the database upgrades itself on start)
-;   • UPGRADE FROM "ParishNext" (the name before 1.1.0): COPIES the records to the new location, switches the service,
+;   â€¢ installs the program to C:\Program Files\Matricula (data lives separately in C:\ProgramData\Matricula)
+;   â€¢ first install only: optionally imports the old PARISH INFO database (\database\parish.sl3) â€” read-only, never changed
+;   â€¢ runs Matricula as a Windows service that starts with Windows and restarts if it stops
+;   â€¢ optionally opens port 8585 so other office computers can use it
+;   â€¢ upgrades in place: stops the service, replaces the program, restarts (the database upgrades itself on start)
+;   â€¢ UPGRADE FROM "ParishNext" (the name before 1.1.0): COPIES the records to the new location, switches the service,
 ;     and removes the old program only after the copy succeeded. The old data folder is left untouched as a backup.
-;   • uninstall removes the program and service but KEEPS the data folder
+;   â€¢ uninstall removes the program and service but KEEPS the data folder
 
 #ifndef AppVersion
-  #define AppVersion "1.1.0"
+  #define AppVersion "1.3.0"
 #endif
 #ifndef Arch
   #define Arch "x64"
@@ -203,7 +203,7 @@ begin
   if (OldDbPage = nil) or (Trim(OldDbPage.Values[0]) = '') or not IsFirstInstall then Exit;
   src := OldDbPage.Values[0];
   log := DataDir + '\import-' + GetDateTimeString('yyyymmdd-hhnnss', '-', '-') + '.log';
-  WizardForm.StatusLabel.Caption := 'Importing the records from the old system (this can take a minute)…';
+  WizardForm.StatusLabel.Caption := 'Importing the records from the old system (this can take a minute)â€¦';
   code := Run(ExpandConstant('{cmd}'), '/C ""' + ExpandConstant('{app}\Matricula.exe') + '" import "' + src + '" > "' + log + '" 2>&1"');
   if code <> 0 then
     MsgBox('Importing the old records did not finish (code ' + IntToStr(code) + ').' + #13#10 +
@@ -254,7 +254,7 @@ begin
       { The records could not be copied: leave everything of the old version as it was, and run it again. }
       MsgBox('The records of the previous version (ParishNext) could not be copied to the new location.' + #13#10 +
              'Nothing was changed: the previous version keeps running with all its records.' + #13#10#13#10 +
-             'Please send the setup log (in your Temp folder, "Setup Log ….txt") to whoever supports this system.', mbError, MB_OK);
+             'Please send the setup log (in your Temp folder, "Setup Log â€¦.txt") to whoever supports this system.', mbError, MB_OK);
       if ServiceExists('{#OldName}') then Run(ExpandConstant('{sys}\sc.exe'), 'start {#OldName}');
       Exit;
     end;

@@ -7,7 +7,8 @@ using Matricula.Api.Data;
 
 namespace Matricula.Api.Modules;
 
-public record ListQuery(string? Q, int Page, int PageSize, string? Sort, bool? Desc, Dictionary<string, string> Filters);
+/// <param name="NameOnly">Search only the record's own name (title and subtitle, e.g. the person and house) — not parents, godparents, places and the like.</param>
+public record ListQuery(string? Q, int Page, int PageSize, string? Sort, bool? Desc, Dictionary<string, string> Filters, bool NameOnly = false);
 
 public interface IModuleHandler
 {
@@ -33,13 +34,13 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
     public async Task<object> ListAsync(ParishDbContext db, ListQuery q)
     {
         var query = db.Set<T>().AsNoTracking().AsQueryable();
-        query = ApplySearch(query, q.Q);
+        query = ApplySearch(query, q.Q, q.NameOnly);
         query = ApplyFilters(query, q.Filters);
         var total = await query.CountAsync();
 
         var sortKey = q.Sort is not null && (_props.ContainsKey(q.Sort) || q.Sort is "createdAt" or "updatedAt") ? q.Sort : Def.DefaultSort;
         var desc = q.Desc ?? (q.Sort is null ? Def.DefaultSortDesc : false);
-        query = OrderBy(query, sortKey, desc);
+        query = OrderBy(query, sortKey, desc, q.Sort is null ? NameMatchRank(q.Q) : null);
 
         var pageSize = Math.Clamp(q.PageSize, 1, 200);
         var rows = await query.Skip((Math.Max(q.Page, 1) - 1) * pageSize).Take(pageSize).ToListAsync();
@@ -49,25 +50,68 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         return new { total, page = q.Page, pageSize, items };
     }
 
-    private IQueryable<T> ApplySearch(IQueryable<T> query, string? text)
+    /// <summary>
+    /// Every word typed must be found (in any searchable field), so "Rosamma Thomas" finds her whatever the word order, and
+    /// each extra word narrows the list. Letter case is ignored; % and _ are ordinary characters.
+    /// </summary>
+    /// <summary>The string fields holding the record's own name (see <see cref="SearchText.OwnNameFields"/>), else its title and subtitle.</summary>
+    private string[] OwnNameKeys() =>
+        (SearchText.OwnNameFields.TryGetValue(Def.Key, out var k) ? k : new[] { Def.TitleField, Def.SubtitleField }.Where(x => x is not null).Cast<string>().ToArray())
+        .Where(x => _props.TryGetValue(x, out var pi) && pi.PropertyType == typeof(string)).ToArray();
+
+    private IQueryable<T> ApplySearch(IQueryable<T> query, string? text, bool nameOnly = false)
     {
-        if (string.IsNullOrWhiteSpace(text)) return query;
-        var term = text.Trim();
+        var tokens = SearchText.Tokens(text);
+        if (tokens.Length == 0) return query;
         var p = Expression.Parameter(typeof(T), "x");
-        Expression? any = null;
-        var like = typeof(DbFunctionsExtensions).GetMethod(nameof(DbFunctionsExtensions.Like), [typeof(DbFunctions), typeof(string), typeof(string)])!;
-        foreach (var f in Def.Fields.Where(f => f.Search))
+        var like = typeof(DbFunctionsExtensions).GetMethod(nameof(DbFunctionsExtensions.Like), [typeof(DbFunctions), typeof(string), typeof(string), typeof(string)])!;
+        var ownNames = OwnNameKeys();
+        Expression? all = null;
+        foreach (var term in tokens)
         {
-            var prop = Expression.Property(p, _props[f.Key]);
-            Expression? test = null;
-            var baseType = Nullable.GetUnderlyingType(prop.Type) ?? prop.Type;
-            if (prop.Type == typeof(string))
-                test = Expression.Call(like, Expression.Constant(EF.Functions), Expression.Coalesce(prop, Expression.Constant("")), Expression.Constant($"%{term}%"));
-            else if ((baseType == typeof(int) || baseType == typeof(long)) && long.TryParse(term, out var n))
-                test = Expression.Equal(prop, Expression.Convert(Expression.Constant(System.Convert.ChangeType(n, baseType)), prop.Type));
-            if (test is not null) any = any is null ? test : Expression.OrElse(any, test);
+            Expression? any = null;
+            foreach (var f in Def.Fields.Where(f => f.Search && (!nameOnly || ownNames.Contains(f.Key) || f.Key == "registrationNo" || _props[f.Key].PropertyType != typeof(string))))
+            {
+                var prop = Expression.Property(p, _props[f.Key]);
+                Expression? test = null;
+                var baseType = Nullable.GetUnderlyingType(prop.Type) ?? prop.Type;
+                if (prop.Type == typeof(string))
+                    test = Expression.Call(like, Expression.Constant(EF.Functions), Expression.Coalesce(prop, Expression.Constant("")),
+                        Expression.Constant(SearchText.Pattern(term)), Expression.Constant(SearchText.Escape));
+                else if ((baseType == typeof(int) || baseType == typeof(long)) && long.TryParse(term, out var n))
+                    test = Expression.Equal(prop, Expression.Convert(Expression.Constant(System.Convert.ChangeType(n, baseType)), prop.Type));
+                if (test is not null) any = any is null ? test : Expression.OrElse(any, test);
+            }
+            if (any is null) return query;               // nothing searchable
+            all = all is null ? any : Expression.AndAlso(all, any);
         }
-        return any is null ? query : query.Where(Expression.Lambda<Func<T, bool>>(any, p));
+        return query.Where(Expression.Lambda<Func<T, bool>>(all!, p));
+    }
+
+    /// <summary>
+    /// 0 for rows whose own name (title, or the title's subtitle such as the father's name) contains every word typed;
+    /// 1 for rows that only matched through another field (a parent, a godparent, a place…). Used to list real name matches first.
+    /// </summary>
+    private Expression<Func<T, int>>? NameMatchRank(string? text)
+    {
+        var tokens = SearchText.Tokens(text);
+        if (tokens.Length == 0) return null;
+        var like = typeof(DbFunctionsExtensions).GetMethod(nameof(DbFunctionsExtensions.Like), [typeof(DbFunctions), typeof(string), typeof(string), typeof(string)])!;
+        var p = Expression.Parameter(typeof(T), "x");
+        Expression? all = null;
+        foreach (var term in tokens)
+        {
+            Expression? any = null;
+            foreach (var key in OwnNameKeys())
+            {
+                var test = Expression.Call(like, Expression.Constant(EF.Functions), Expression.Coalesce(Expression.Property(p, _props[key]), Expression.Constant("")),
+                    Expression.Constant(SearchText.Pattern(term)), Expression.Constant(SearchText.Escape));
+                any = any is null ? test : Expression.OrElse(any, test);
+            }
+            if (any is null) return null;
+            all = all is null ? any : Expression.AndAlso(all, any);
+        }
+        return Expression.Lambda<Func<T, int>>(Expression.Condition(all!, Expression.Constant(0), Expression.Constant(1)), p);
     }
 
     /// <summary>Filters: exact match on a field ("ward=…"), or ranges with "dateOfBirthFrom" / "dateOfBirthTo".</summary>
@@ -97,14 +141,17 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         return query;
     }
 
-    private static IQueryable<T> OrderBy(IQueryable<T> query, string key, bool desc)
+    private static IQueryable<T> OrderBy(IQueryable<T> query, string key, bool desc, Expression<Func<T, int>>? first = null)
     {
         var p = Expression.Parameter(typeof(T), "x");
         var prop = Expression.Property(p, Pascal(key));
         var lambda = Expression.Lambda(prop, p);
-        var method = typeof(Queryable).GetMethods().First(m => m.Name == (desc ? "OrderByDescending" : "OrderBy") && m.GetParameters().Length == 2)
+        // With a search, rows matching by name come first (rank 0), then the chosen order applies within each group.
+        var name = first is null ? (desc ? "OrderByDescending" : "OrderBy") : (desc ? "ThenByDescending" : "ThenBy");
+        var method = typeof(Queryable).GetMethods().First(m => m.Name == name && m.GetParameters().Length == 2)
             .MakeGenericMethod(typeof(T), prop.Type);
-        var ordered = (IOrderedQueryable<T>)method.Invoke(null, [query, lambda])!;
+        IQueryable<T> source = first is null ? query : query.OrderBy(first);
+        var ordered = (IOrderedQueryable<T>)method.Invoke(null, [source, lambda])!;
         return ordered.ThenBy(x => x.Id);
     }
 
@@ -150,7 +197,7 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
     public async Task<object> LookupAsync(ParishDbContext db, string? q, int take = 20)
     {
         var query = ApplySearch(db.Set<T>().AsNoTracking(), q);
-        var rows = await OrderBy(query, Def.TitleField, false).Take(Math.Clamp(take, 1, 500)).ToListAsync();
+        var rows = await OrderBy(query, Def.TitleField, false, NameMatchRank(q)).Take(Math.Clamp(take, 1, 500)).ToListAsync();
         return rows.Select(r => new { id = r.Id, title = Title(r), subtitle = Def.SubtitleField is null ? null : _props[Def.SubtitleField].GetValue(r)?.ToString() });
     }
 

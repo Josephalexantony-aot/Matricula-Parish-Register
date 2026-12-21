@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Matricula.Api.Data;
+using Matricula.Api.Modules;
 using Matricula.Api.Security;
 
 namespace Matricula.Api.Endpoints;
@@ -18,22 +19,29 @@ public static class ParishEndpoints
             else if (string.IsNullOrWhiteSpace(status) && !includeInactive) query = query.Where(f => f.Status == FamilyStatus.Active);
             if (isDalitFamily is not null) query = query.Where(f => f.IsDalitFamily == isDalitFamily);
             if (wardId is not null) query = query.Where(f => f.WardId == wardId);
-            if (!string.IsNullOrWhiteSpace(q))
+            var words = SearchText.Tokens(q);
+            // Every word typed must match (family name, Malayalam name, head, place, number, or a member's name), in any order.
+            foreach (var w in words)
             {
-                var term = q.Trim();
-                var like = $"%{term}%";
-                var isNo = int.TryParse(term, out var no);
+                var like = SearchText.Pattern(w);
+                var isNo = int.TryParse(w, out var no);
                 query = query.Where(f =>
                     (isNo && f.FamilyNo == no) ||
-                    EF.Functions.Like(f.Name, like) ||
-                    EF.Functions.Like(f.NameMalayalam ?? "", like) ||
-                    EF.Functions.Like(f.HeadPerson ?? "", like) ||
-                    EF.Functions.Like(f.Place ?? "", like) ||
-                    f.Members.Any(m => EF.Functions.Like(m.Name, like)));
+                    EF.Functions.Like(f.Name, like, SearchText.Escape) ||
+                    EF.Functions.Like(f.NameMalayalam ?? "", like, SearchText.Escape) ||
+                    EF.Functions.Like(f.HeadPerson ?? "", like, SearchText.Escape) ||
+                    EF.Functions.Like(f.Place ?? "", like, SearchText.Escape) ||
+                    f.Members.Any(m => EF.Functions.Like(m.Name, like, SearchText.Escape)));
             }
             var total = await query.CountAsync();
-            var items = await query
-                .OrderBy(f => f.Ward!.WardNo).ThenBy(f => f.FamilyNo).ThenBy(f => f.Name)
+            // With a search, families whose own name, head or place matches come before those found only through a member's name.
+            var first = words.Length > 0 ? SearchText.Pattern(words[0]) : null;
+            var ordered = first is null
+                ? query.OrderBy(f => f.Ward!.WardNo)
+                : query.OrderBy(f => EF.Functions.Like(f.Name, first, SearchText.Escape) || EF.Functions.Like(f.NameMalayalam ?? "", first, SearchText.Escape)
+                                     || EF.Functions.Like(f.HeadPerson ?? "", first, SearchText.Escape) || EF.Functions.Like(f.Place ?? "", first, SearchText.Escape) ? 0 : 1)
+                       .ThenBy(f => f.Ward!.WardNo);
+            var items = await ordered.ThenBy(f => f.FamilyNo).ThenBy(f => f.Name)
                 .Skip((Math.Max(page, 1) - 1) * pageSize).Take(Math.Clamp(pageSize, 1, 100))
                 .Select(f => new
                 {
@@ -71,6 +79,21 @@ public static class ParishEndpoints
         });
 
         // ------------------------------------------------------------ parishioners
+        // Everything needed to draw one family's tree: the family's head-parent fields and every member with the
+        // typed parent / spouse names. The tree itself is worked out in the browser (web/src/familyTree.ts).
+        api.MapGet("/families/{id:guid}/tree-data", async (ParishDbContext db, Guid id) =>
+        {
+            var family = await db.Families.AsNoTracking().Where(x => x.Id == id)
+                .Select(x => new { x.Id, x.Name, x.NameMalayalam, x.FamilyNo, x.HeadPerson, x.HeadFatherName, x.HeadMotherName, x.Status, ward = x.Ward == null ? null : x.Ward.Name })
+                .FirstOrDefaultAsync();
+            if (family is null) return Results.NotFound();
+            var members = await db.Parishioners.AsNoTracking().Where(p => p.FamilyId == id)
+                .OrderBy(p => p.SortOrder).ThenBy(p => p.DateOfBirth)
+                .Select(p => new { p.Id, p.Name, p.BaptismalName, p.NameMalayalam, p.Gender, p.FamilyPosition, p.IsFamilyHead, p.SortOrder, p.DateOfBirth, p.FatherName, p.MotherName, p.SpouseName, p.Status, p.MarriageDate })
+                .ToListAsync();
+            return Results.Ok(new { family, members });
+        });
+
         api.MapGet("/parishioners/{id:guid}", async (ParishDbContext db, Guid id) =>
         {
             var p = await db.Parishioners.AsNoTracking()

@@ -1,4 +1,4 @@
-# Matricula — parish records
+﻿# Matricula — parish records
 
 A replacement for the old PARISH INFO system (Apache + compiled C CGI programs), installed separately in each parish.
 This proof of concept covers one complete flow on real data:
@@ -68,7 +68,7 @@ See **[docs/INSTALL.md](docs/INSTALL.md)** — building the installer (`deploy\b
 installing in a parish, where data lives, upgrades, backups and troubleshooting.
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.1.0   # → deploy\output\Matricula-Setup-1.1.0-x64.exe
+.\deploy\build-release.ps1 -Version 1.2.1   # → deploy\output\Matricula-Setup-1.2.1-x64.exe
 ```
 
 ## Import rules (old → new)

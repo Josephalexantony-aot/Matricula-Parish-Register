@@ -1,4 +1,4 @@
-# Building and installing Matricula
+﻿# Building and installing Matricula
 
 For whoever prepares releases and installs the system in parishes.
 
@@ -21,15 +21,15 @@ The parish PCs need **none** of these.
 In PowerShell, from the `parish-next` folder:
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.1.0
+.\deploy\build-release.ps1 -Version 1.2.1
 ```
 
 It runs three steps: web screens → self-contained program (`publish\x64\`) → installer.
-Result: **`deploy\output\Matricula-Setup-1.1.0-x64.exe`** (about 40 MB). That single file is what you take to a parish.
+Result: **`deploy\output\Matricula-Setup-1.2.1-x64.exe`** (about 40 MB). That single file is what you take to a parish.
 
 - Raise the version for every release (`1.0.1`, `1.1.0`…). Installing a higher version over an older one is an upgrade.
-- 32-bit Windows 10/11 PCs: `.\deploy\build-release.ps1 -Version 1.1.0 -Arch x86`.
-- If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File .\deploy\build-release.ps1 -Version 1.1.0`.
+- 32-bit Windows 10/11 PCs: `.\deploy\build-release.ps1 -Version 1.2.1 -Arch x86`.
+- If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File .\deploy\build-release.ps1 -Version 1.2.1`.
 - The build never includes a database, import reports or development settings — those stay on the build PC.
 
 ---
@@ -47,7 +47,7 @@ Result: **`deploy\output\Matricula-Setup-1.1.0-x64.exe`** (about 40 MB). That si
 ### Steps
 
 1. **Back up the old data first:** copy `C:\database\parish.sl3` (or whichever drive holds `\database`) to the USB drive.
-2. Run **`Matricula-Setup-1.1.0-x64.exe`** (right-click → *Run as administrator* if asked).
+2. Run **`Matricula-Setup-1.2.1-x64.exe`** (right-click → *Run as administrator* if asked).
 3. **Old records page:** the installer finds `\database\parish.sl3` on any drive automatically. Keep it to import, browse to another copy, or clear the box for a parish starting fresh.
    The old file is only read — never changed — and the old program keeps working.
 4. **Options:**
@@ -68,6 +68,18 @@ Result: **`deploy\output\Matricula-Setup-1.1.0-x64.exe`** (about 40 MB). That si
 
 If the LAN option was ticked, other PCs open `http://<name-or-IP-of-the-parish-PC>:8585` in Edge or Chrome
 (find the IP with `ipconfig` on the parish PC). Give the parish PC a fixed IP in the router so the address does not change.
+
+### Sending a certificate to a phone
+
+*Send to phone* (on the certificate page) shows a QR code; a phone on the same Wi-Fi scans it and downloads the PDF straight
+from the parish PC. No internet is used. It needs:
+
+- the **LAN option** above (otherwise the dialog says the PC is not open to other devices);
+- the phone on the **same Wi-Fi** as the PC (not mobile data, and not a "guest" network that isolates devices);
+- the PC's Wi-Fi set to **Private** in Windows (*Settings → Network & internet → Wi-Fi → the network → Private network*).
+  The installer's firewall rule covers Private and Domain networks only, so on a network Windows calls *Public* phones are blocked.
+
+The link works for one download within 10 minutes; the file is held in memory only. The connection is plain HTTP, so use the parish's own Wi-Fi.
 
 ---
 

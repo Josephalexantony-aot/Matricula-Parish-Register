@@ -22,12 +22,15 @@ public static class CertificateEndpoints
         {
             var query = db.Certificates.AsNoTracking();
             if (!string.IsNullOrWhiteSpace(type)) query = query.Where(x => x.TypeKey == type);
-            if (!string.IsNullOrWhiteSpace(q))
+            // Every word typed must match the name or the house name; a number also matches the certificate number or original number.
+            var words = SearchText.Tokens(q);
+            foreach (var w in words)
             {
-                var like = $"%{q.Trim()}%";
-                var isNo = int.TryParse(q.Trim(), out var no);
-                var isLong = long.TryParse(q.Trim(), out var legacyNo);
-                query = query.Where(x => (isNo && x.SerialNo == no) || (isLong && x.LegacyId == legacyNo) || EF.Functions.Like(x.Name, like) || EF.Functions.Like(x.HouseName ?? "", like));
+                var like = SearchText.Pattern(w);
+                var isNo = int.TryParse(w, out var no);
+                var isLong = long.TryParse(w, out var legacyNo);
+                query = query.Where(x => (isNo && x.SerialNo == no) || (isLong && x.LegacyId == legacyNo)
+                    || EF.Functions.Like(x.Name, like, SearchText.Escape) || EF.Functions.Like(x.HouseName ?? "", like, SearchText.Escape));
             }
             var total = await query.CountAsync();
             var items = await query.OrderByDescending(x => x.SerialNo)

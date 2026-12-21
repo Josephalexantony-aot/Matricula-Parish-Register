@@ -4,14 +4,24 @@ a { color: inherit; }
 .row-link { cursor: pointer; }
 
 /* ---------------------------------------------------------------- ambient mesh background */
+/* Light-mode colours come from variables so a colour theme can swap them (see appearance.tsx).
+   Values are "r, g, b" triples; the defaults are the original champagne / sky / lavender look. */
+:root {
+  --m-base: #f7f3ec;
+  --m1: 246, 214, 160; --m2: 160, 205, 255; --m3: 205, 185, 255; --m4: 255, 236, 214;
+  --g-a: 246, 197, 107; --g-b: 170, 150, 255;
+  --accent-rgb: 79, 70, 229;
+}
+html.dark { --accent-rgb: 79, 70, 229 !important; }   /* dark mode keeps its own look whatever theme is chosen */
+
 .mesh-bg {
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background-color: #f7f3ec;
+  background-color: var(--m-base);
   background-image:
-    radial-gradient(48% 52% at 6% 4%, rgba(246, 214, 160, 0.85) 0%, rgba(246, 214, 160, 0) 70%),   /* champagne gold */
-    radial-gradient(44% 48% at 96% 6%, rgba(160, 205, 255, 0.80) 0%, rgba(160, 205, 255, 0) 70%),  /* sky blue */
-    radial-gradient(52% 56% at 94% 96%, rgba(205, 185, 255, 0.80) 0%, rgba(205, 185, 255, 0) 70%), /* lavender */
-    radial-gradient(40% 40% at 30% 90%, rgba(255, 236, 214, 0.70) 0%, rgba(255, 236, 214, 0) 70%); /* cream */
+    radial-gradient(48% 52% at 6% 4%, rgba(var(--m1), 0.85) 0%, rgba(var(--m1), 0) 70%),
+    radial-gradient(44% 48% at 96% 6%, rgba(var(--m2), 0.80) 0%, rgba(var(--m2), 0) 70%),
+    radial-gradient(52% 56% at 94% 96%, rgba(var(--m3), 0.80) 0%, rgba(var(--m3), 0) 70%),
+    radial-gradient(40% 40% at 30% 90%, rgba(var(--m4), 0.70) 0%, rgba(var(--m4), 0) 70%);
   transition: background-color .3s ease;
 }
 .dark .mesh-bg {
@@ -37,12 +47,12 @@ a { color: inherit; }
 }
 .mesh-bg::before {
   top: -25vmax; left: -20vmax;
-  background: radial-gradient(circle, rgba(246, 197, 107, 0.45) 0%, rgba(246, 197, 107, 0) 65%);
+  background: radial-gradient(circle, rgba(var(--g-a), 0.45) 0%, rgba(var(--g-a), 0) 65%);
   animation: glow-drift-a 34s ease-in-out infinite alternate;
 }
 .mesh-bg::after {
   bottom: -30vmax; right: -20vmax;
-  background: radial-gradient(circle, rgba(170, 150, 255, 0.40) 0%, rgba(170, 150, 255, 0) 65%);
+  background: radial-gradient(circle, rgba(var(--g-b), 0.40) 0%, rgba(var(--g-b), 0) 65%);
   animation: glow-drift-b 42s ease-in-out infinite alternate;
 }
 .dark .mesh-bg::before { background: radial-gradient(circle, rgba(214, 150, 50, 0.20) 0%, rgba(214, 150, 50, 0) 65%); }
@@ -76,3 +86,75 @@ a { color: inherit; }
   .print-root { padding: 0 !important; margin: 0 !important; background: #fff !important; }
   .certificate-sheet { box-shadow: none !important; margin: 0 !important; border: none !important; }
 }
+
+/* ---------------------------------------------------------------- family tree (pages/FamilyTree.tsx) */
+.ftree { --ft-line: rgba(100, 90, 150, 0.55); --ft-card: rgba(255, 255, 255, 0.78); --ft-border: rgba(255, 255, 255, 0.95);
+  --ft-text: #1d1b2e; --ft-sub: #5d5a72; --ft-m: #4f7cff; --ft-f: #e0577a; --ft-gold: #d9962b; width: max-content; min-width: 100%; padding: 6px 4px 12px; }
+.dark .ftree { --ft-line: rgba(255, 255, 255, 0.38); --ft-card: rgba(255, 255, 255, 0.07); --ft-border: rgba(255, 255, 255, 0.14);
+  --ft-text: #eef0fa; --ft-sub: #a7aec8; }
+.ftree ul { display: flex; justify-content: center; position: relative; margin: 0; padding: 22px 0 0 0; list-style: none; }
+.ftree > ul { padding-top: 0; }
+.ftree li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 22px 8px 0 8px; list-style: none; }
+.ftree > ul > li { padding-top: 0; }
+.ftree li::before, .ftree li::after { content: ''; position: absolute; top: 0; right: 50%; width: 50%; height: 22px; border-top: 2px solid var(--ft-line); }
+.ftree li::after { right: auto; left: 50%; border-left: 2px solid var(--ft-line); }
+.ftree > ul > li::before, .ftree > ul > li::after { display: none; }
+.ftree li:only-child::before { display: none; }
+.ftree li:only-child::after { border-top: 0; }
+.ftree li:first-child::before, .ftree li:last-child::after { border-top: 0; }
+.ftree li:last-child::before { border-right: 2px solid var(--ft-line); border-radius: 0 8px 0 0; }
+.ftree li:first-child::after { border-radius: 8px 0 0 0; }
+.ftree li:only-child:not(:first-child)::after { display: none; }
+.ftree ul ul::before { content: ''; position: absolute; top: 0; left: 50%; height: 22px; border-left: 2px solid var(--ft-line); }
+.ftree .ft-unit { display: flex; align-items: center; gap: 0; }
+.ftree .ft-couple { width: 22px; height: 2px; background: var(--ft-line); flex-shrink: 0; position: relative; }
+.ftree .ft-couple.guessed { background: none; border-top: 2px dashed var(--ft-line); height: 0; }
+
+.ftree .fp { all: unset; box-sizing: border-box; cursor: pointer; width: 152px; min-height: 64px; padding: 7px 10px 7px 12px; border-radius: 12px; text-align: left;
+  background: var(--ft-card); border: 1px solid var(--ft-border); border-left: 4px solid var(--ft-m); color: var(--ft-text);
+  box-shadow: 0 4px 14px -6px rgba(60, 50, 110, 0.25); display: flex; flex-direction: column; gap: 1px; transition: transform .15s ease, box-shadow .15s ease; }
+.ftree .fp:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -6px rgba(60, 50, 110, 0.35); }
+.ftree .fp:focus-visible { outline: 2px solid var(--ft-m); outline-offset: 2px; }
+.ftree .fp-F { border-left-color: var(--ft-f); }
+.ftree .fp-head { box-shadow: 0 0 0 2px var(--ft-gold), 0 6px 18px -6px rgba(217, 150, 43, 0.5); }
+.ftree .fp-gone { opacity: 0.55; }
+.ftree .fp-name { font-weight: 700; font-size: 13px; line-height: 1.25; word-break: break-word; }
+.ftree .fp-ml { font-size: 12px; color: var(--ft-sub); font-family: "Nirmala UI", "Noto Sans Malayalam", sans-serif; }
+.ftree .fp-sub { font-size: 11.5px; color: var(--ft-sub); }
+.ftree .fp-meta { font-size: 11px; color: var(--ft-sub); }
+.ftree .fp-tag { align-self: flex-start; margin-top: 2px; font-size: 10px; font-weight: 700; padding: 0 6px; border-radius: 99px; background: rgba(120, 110, 170, 0.16); }
+
+/* printing a tree: white paper, dark lines, landscape; the app itself is hidden */
+.ftree-print { display: none; }
+@media print {
+  .ftree-print { display: block !important; color: #111; background: #fff; }
+  .ftree-print .ftree { --ft-line: #555; --ft-card: #fff; --ft-border: #bbb; --ft-text: #111; --ft-sub: #444; }
+  .ftree-print .fp { box-shadow: none !important; transition: none; }
+}
+
+/* Grayscale option: removes every colour (light mode only; dark mode is left as it is). Printouts keep their colours. */
+html[data-gray="on"]:not(.dark) { filter: grayscale(1); }
+@media print { html[data-gray="on"] { filter: none !important; } }
+
+/* ---------------------------------------------------------------- seasonal decorations (appearance.tsx › SeasonDecor) */
+.season-decor { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.season-decor span { position: absolute; display: block; will-change: transform; animation-timing-function: linear; animation-iteration-count: infinite; }
+.season-decor.fall span { top: -4%; animation-name: decor-fall; }
+.season-decor.rise span { bottom: -4%; animation-name: decor-rise; }
+.season-decor.twinkle span { top: var(--y); animation-name: decor-twinkle; animation-timing-function: ease-in-out; }
+@keyframes decor-fall { from { transform: translate3d(0, -6vh, 0) rotate(0deg); } to { transform: translate3d(var(--dx), 108vh, 0) rotate(160deg); } }
+@keyframes decor-rise { from { transform: translate3d(0, 6vh, 0) scale(0.7); } 50% { transform: translate3d(calc(var(--dx) * 0.5), -50vh, 0) scale(1); } to { transform: translate3d(var(--dx), -108vh, 0) scale(0.7); } }
+@keyframes decor-twinkle { 0%, 100% { transform: scale(0.7); opacity: 0; } 50% { transform: scale(1.1); opacity: 0.75; } }
+.dark .season-decor { display: none; }                      /* dark mode keeps its own look */
+@media print { .season-decor { display: none !important; } }
+/* "Reduce motion": no animation, just a still scatter of ornaments */
+@media (prefers-reduced-motion: reduce) {
+  .season-decor span { animation: none !important; top: var(--y) !important; bottom: auto !important; }
+}
+
+/* Dashboard "Issue Certificate": soft golden light that gently breathes */
+@keyframes issue-glow {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 0 0 rgba(224,170,60,0), 0 0 6px 0 rgba(224,170,60,0.25); }
+  50%      { box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 0 4px rgba(224,170,60,0.22), 0 0 22px 3px rgba(224,170,60,0.55); }
+}
+@media (prefers-reduced-motion: reduce) { .issue-glow-btn { animation: none !important; } }

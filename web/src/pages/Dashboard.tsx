@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { api, qs } from '../api'
 import { useAuth } from '../auth'
+import { WISH_FONTS, useAppearance } from '../appearance'
 import { ErrorBox } from '../components/common'
 import { IconBadge, Pill, SectionTitle, moduleIcon } from '../components/ui'
 import { fmtDateLong, todayIso } from '../format'
@@ -34,6 +35,8 @@ const BAR_ACCENTS: Accent[] = ['blue', 'gold', 'teal', 'coral', 'purple']
 
 export default function Dashboard() {
   const { isAdmin } = useAuth()
+  const { season, effective, wishFont } = useAppearance()
+  const wf = WISH_FONTS.find((f) => f.key === wishFont) ?? WISH_FONTS[0]
   const { data, isLoading, error } = useQuery({ queryKey: ['stats'], queryFn: () => api.get<DashboardStats>('/stats') })
   if (error) return <ErrorBox error={error} />
 
@@ -42,6 +45,15 @@ export default function Dashboard() {
       <Box sx={{ mb: 3 }}>
         <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 34, lineHeight: 1.1 }}>{greeting()}</Typography>
         <Typography color="text.secondary">Here is what is happening in the parish today.</Typography>
+        {season.greeting && (
+          <Typography sx={{
+            mt: 0.5, fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.8, md: wf.size }, lineHeight: 1.25,
+            fontStyle: wf.key === 'classic' ? 'italic' : 'normal', textShadow: '0 1px 0 rgba(255,255,255,0.5)',
+            color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
+          }}>
+            {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
+          </Typography>
+        )}
       </Box>
 
       {data && !data.settingsComplete && (
@@ -190,10 +202,10 @@ function QuickActions() {
   const events = upcoming.filter((u) => u.kind === 'event' || u.kind === 'feast')
   const shown = (events.length ? events : upcoming).slice(0, 4)
 
-  const actions: { label: string; icon: LucideIcon; accent: Accent; to: string; edit?: boolean }[] = [
+  const actions: { label: string; icon: LucideIcon; accent: Accent; to: string; edit?: boolean; important?: boolean }[] = [
     { label: 'New Family', icon: Home, accent: 'gold', to: '/m/families/new', edit: true },
     { label: 'Record Baptism', icon: Droplets, accent: 'blue', to: '/m/baptisms/new', edit: true },
-    { label: 'Issue Certificate', icon: ScrollText, accent: 'purple', to: '/m/baptisms' },
+    { label: 'Issue Certificate', icon: ScrollText, accent: 'purple', to: '/issue', edit: true, important: true },
     { label: 'Ward Lists & Reports', icon: MapPinned, accent: 'teal', to: '/reports/family-list' },
   ]
   return (
@@ -201,12 +213,14 @@ function QuickActions() {
       <SectionTitle>Quick Actions</SectionTitle>
       <Box sx={{ display: 'grid', gap: 1 }}>
         {actions.filter((a) => !a.edit || canEdit).map((a) => (
-          <ButtonBase key={a.label} onClick={() => nav(a.to)} sx={(t) => ({
+          <ButtonBase key={a.label} className={a.important ? 'issue-glow-btn' : undefined} onClick={() => nav(a.to)} sx={(t) => ({
             display: 'flex', alignItems: 'center', gap: 1.5, px: 1.25, py: 1, borderRadius: 999, justifyContent: 'flex-start',
             background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.65)',
             border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.95)'}`,
             boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)', transition: 'all .18s ease',
             '&:hover': { transform: 'translateX(3px)', background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.9)' },
+            // The most important action: a slow, soft golden glow that draws the eye without distracting.
+            ...(a.important ? { borderColor: 'rgba(224,170,60,0.75)', animation: 'issue-glow 2.8s ease-in-out infinite' } : {}),
           })}>
             <IconBadge icon={a.icon} accent={a.accent} size={30} />
             <Typography variant="body2" sx={{ fontWeight: 650, flex: 1, textAlign: 'left' }}>{a.label}</Typography>

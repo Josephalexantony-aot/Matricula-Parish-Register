@@ -28,6 +28,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(sp => new BackupService(dbPath, sp.GetRequiredService<ILogger<BackupService>>()));
 builder.Services.AddHostedService<DailyBackupJob>();
 builder.Services.AddSingleton(Catalog.Build());
+builder.Services.AddSingleton<PhoneShareStore>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -64,6 +65,7 @@ app.MapApi();
 app.MapSystem();
 app.MapModules();
 app.MapCertificates();
+app.MapPhoneShare();
 app.MapRegisters();
 app.MapAttachments();
 app.MapCalendar();

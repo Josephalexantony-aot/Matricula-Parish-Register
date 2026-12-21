@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -7,24 +7,44 @@ import { CssBaseline, ThemeProvider } from '@mui/material'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource/cormorant-garamond/600.css'
 import '@fontsource/cormorant-garamond/700.css'
+// Fonts for the seasonal wishes (script, handwritten and classic English; matching Malayalam faces).
+import '@fontsource/great-vibes/400.css'
+import '@fontsource/dancing-script/600.css'
+import '@fontsource/playfair-display/600-italic.css'
+import '@fontsource/chilanka/400.css'
+import '@fontsource/manjari/400.css'
 import App from './App'
-import { theme } from './theme'
+import { createAppTheme } from './theme'
+import { AppearanceProvider, useAppearance } from './appearance'
 import './index.css'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 30_000 } },
 })
 
+/** The Material theme follows the accent of the colour theme or church season in force (light mode); dark mode keeps its own accent. */
+function Themed({ children }: { children: React.ReactNode }) {
+  const { effective } = useAppearance()
+  const theme = useMemo(() => createAppTheme(effective.primary), [effective.primary])
+  return (
+    // Light/dark choice is remembered per browser; defaults to the system setting.
+    <ThemeProvider theme={theme} defaultMode="system">
+      <CssBaseline enableColorScheme />
+      {children}
+    </ThemeProvider>
+  )
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      {/* Light/dark choice is remembered per browser; defaults to the system setting. */}
-      <ThemeProvider theme={theme} defaultMode="system">
-        <CssBaseline enableColorScheme />
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </ThemeProvider>
+      <AppearanceProvider>
+        <Themed>
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </Themed>
+      </AppearanceProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

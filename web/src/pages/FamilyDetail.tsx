@@ -9,6 +9,7 @@ import {
 } from '@mui/material'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import PersonAddIcon from '@mui/icons-material/PersonAddOutlined'
+import { Network } from 'lucide-react'
 import { useAuth } from '../auth'
 import { api, type FamilyDetail, type LinkedRegisterEntry } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
@@ -123,13 +124,16 @@ export default function FamilyDetailPage() {
             {f.nameMalayalam && <span style={{ fontFamily: MAL_FONT, marginLeft: 12 }}>{f.nameMalayalam}</span>}
           </>
         }
-        actions={canEdit && (
+        actions={(
           <>
+            <Button variant="outlined" startIcon={<Network size={18} />} component={RouterLink} to={`/families/${f.id}/tree`}>Family tree</Button>
+            {canEdit && <>
             {module && r && <IssueCertificateButton types={module.certificates} record={r} />}
             <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/families/${f.id}/edit?returnTo=${here}`}>Edit family</Button>
             <Button variant="contained" startIcon={<PersonAddIcon />} component={RouterLink}
               to={`/m/parishioners/new?familyId=${f.id}&familyIdTitle=${encodeURIComponent(f.name)}&returnTo=${here}`}>Add member</Button>
             <DeleteRecordButton moduleKey="families" id={f.id} title={f.name} afterDelete="/families" />
+            </>}
           </>
         )}
       />

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Matricula.Api.Data;
+using Matricula.Api.Modules;
 using Matricula.Api.Security;
 using Matricula.Api.Services;
 
@@ -58,10 +59,10 @@ public static class SystemEndpoints
             var query = db.AuditLog.AsNoTracking();
             if (entityId is not null) query = query.Where(a => a.EntityId == entityId);
             if (!string.IsNullOrWhiteSpace(action)) query = query.Where(a => a.Action == action);
-            if (!string.IsNullOrWhiteSpace(q))
+            foreach (var w in SearchText.Tokens(q))   // every word typed must match
             {
-                var like = $"%{q.Trim()}%";
-                query = query.Where(a => EF.Functions.Like(a.Summary ?? "", like) || EF.Functions.Like(a.UserName ?? "", like) || EF.Functions.Like(a.Entity ?? "", like));
+                var like = SearchText.Pattern(w);
+                query = query.Where(a => EF.Functions.Like(a.Summary ?? "", like, SearchText.Escape) || EF.Functions.Like(a.UserName ?? "", like, SearchText.Escape) || EF.Functions.Like(a.Entity ?? "", like, SearchText.Escape));
             }
             var total = await query.CountAsync();
             var items = await query.OrderByDescending(a => a.Id)

@@ -24,7 +24,7 @@ if (Get-NetTCPConnection -LocalPort 5185 -State Listen -ErrorAction SilentlyCont
     '-NoExit', '-Command',
     "`$host.UI.RawUI.WindowTitle = 'Matricula DEV backend :5185'; `$env:DOTNET_ROOT = '$dotnetDir'; `$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; & '$dotnet' run"
   )
-  Write-Host 'Backend starting:  http://localhost:5185   (development data: api\App_Data)' -ForegroundColor Green
+  Write-Host 'Backend starting:  http://localhost:5185   (also open to phones on the same Wi-Fi; development data: api\App_Data)' -ForegroundColor Green
 }
 
 if ($Web) {

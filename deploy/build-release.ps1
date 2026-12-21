@@ -1,4 +1,4 @@
-<#
+﻿<#
   Builds a release of Matricula and (if Inno Setup is installed) the installer.
 
     .\deploy\build-release.ps1 -Version 1.0.0            # 64-bit Windows (most PCs)
@@ -11,7 +11,7 @@
   Needs on the build PC: Node.js 20+, the .NET 10 SDK, and Inno Setup 6 or 7 (https://jrsoftware.org/isinfo.php) for the installer.
 #>
 param(
-  [string] $Version = '1.1.0',
+  [string] $Version = '1.3.0',
   [ValidateSet('x64', 'x86')] [string] $Arch = 'x64',
   [switch] $SkipInstaller,
   # Delete and re-download all web packages first (slow; normally not needed).

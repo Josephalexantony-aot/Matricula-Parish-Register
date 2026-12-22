@@ -7,6 +7,7 @@ import { api, qs } from '../api'
 import { useAuth } from '../auth'
 import { WISH_FONTS, useAppearance } from '../appearance'
 import { CdmsBanner } from '../components/Identity'
+import { QuickRecordButton, bigButtonSx } from '../components/QuickRecord'
 import { ErrorBox } from '../components/common'
 import { IconBadge, Pill, SectionTitle, moduleIcon } from '../components/ui'
 import { fmtDateLong, todayIso } from '../format'
@@ -34,7 +35,7 @@ interface CalendarItem { kind: string; title: string; subtitle?: string | null; 
 const BAR_ACCENTS: Accent[] = ['blue', 'gold', 'teal', 'coral', 'purple']
 
 export default function Dashboard() {
-  const { isAdmin } = useAuth()
+  const { isAdmin, canEdit } = useAuth()
   const { season, effective, wishFont } = useAppearance()
   const wf = WISH_FONTS.find((f) => f.key === wishFont) ?? WISH_FONTS[0]
   const { data, isLoading, error } = useQuery({ queryKey: ['stats'], queryFn: () => api.get<DashboardStats>('/stats') })
@@ -42,8 +43,21 @@ export default function Dashboard() {
 
   return (
     <>
-      {/* Masthead: the application's identity, centred, with no card around it */}
-      <Box sx={{ mt: { xs: 1, md: 2 }, mb: { xs: 4, md: 5 } }}>
+      {/* Masthead: the application's identity, centred, with no card around it; the two big buttons sit in its top corners */}
+      <Box sx={{ position: 'relative', mt: { xs: 0.5, md: 1 }, mb: { xs: 4, md: 5 } }}>
+        <Box sx={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: { xs: 2.5, md: 0 },
+          position: { xs: 'static', md: 'absolute' }, top: 0, left: 0, right: 0, zIndex: 2,
+        }}>
+          <QuickRecordButton />
+          {canEdit && (
+            <Button component={RouterLink} to="/issue" className="attn-blink" startIcon={<ScrollText size={19} />}
+              sx={{ ...bigButtonSx, ml: 'auto', color: '#fff', background: gradient('purple'),
+                '&:hover': { ...bigButtonSx['&:hover'], background: gradient('purple') } }}>
+              Issue Certificate
+            </Button>
+          )}
+        </Box>
         <CdmsBanner />
         {season.greeting && (
           <Typography sx={{

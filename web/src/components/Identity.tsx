@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material'
 import { Monitor } from 'lucide-react'
+import { SERIF } from '../theme'
 
 /** The application's identity: the name shown on the dashboard, the sign-in screen and the sidebar. */
 export const IDENTITY = {
@@ -61,7 +62,7 @@ export function CdmsIdentity({ size }: { size: Size }) {
           })}>{IDENTITY.full}</Typography>
         )}
         <Typography component="div" sx={(t) => ({
-          fontSize: s.product, fontWeight: compact ? 700 : 300, letterSpacing: compact ? '0.18em' : '0.1em', lineHeight: 1.15, mt: compact ? 0.25 : 0.75,
+          fontFamily: SERIF, fontSize: compact ? s.product + 1.5 : s.product + 4, fontWeight: compact ? 700 : 600, letterSpacing: compact ? '0.2em' : '0.16em', lineHeight: 1.1, mt: compact ? 0.25 : 0.75,
           color: t.palette.mode === 'dark' ? '#e3b7b1' : '#b2605d',
         })}>{IDENTITY.product}</Typography>
       </Box>
@@ -122,7 +123,7 @@ export function CdmsBanner() {
         </Box>
 
         <Typography component="div" sx={(t) => ({
-          fontSize: { xs: 20, md: 30 }, fontWeight: 300, letterSpacing: '0.34em', lineHeight: 1.1, pl: '0.34em',
+          fontFamily: SERIF, fontSize: { xs: 28, md: 42 }, fontWeight: 600, letterSpacing: '0.3em', lineHeight: 1.05, pl: '0.3em',
           color: t.palette.mode === 'dark' ? '#e3b7b1' : '#b2605d',
         })}>{IDENTITY.product}</Typography>
       </Box>

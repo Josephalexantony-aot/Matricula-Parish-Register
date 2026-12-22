@@ -7,13 +7,13 @@ import {
 import { useColorScheme } from '@mui/material/styles'
 import {
   BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
-  MapPinned, Moon, Plus, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, type LucideIcon,
+  MapPinned, Moon, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, type LucideIcon,
 } from 'lucide-react'
 import { api, qs, type Settings } from './api'
 import { AuthGate, useAuth } from './auth'
 import { listPath, useMeta } from './meta'
 import { SERIF, gradient, glassSx, type Accent } from './theme'
-import { IconBadge, menuIcon, moduleIcon } from './components/ui'
+import { IconBadge, menuIcon } from './components/ui'
 import { roleLabel } from './roles'
 import { AppearanceButton, SeasonDecor, useAppearance } from './appearance'
 import { CdmsIdentity } from './components/Identity'
@@ -292,8 +292,6 @@ interface CalendarItem { kind: string; title: string; subtitle?: string | null; 
 
 function Header() {
   const nav = useNavigate()
-  const { canEdit } = useAuth()
-  const meta = useMeta()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const { season, effective, setRite } = useAppearance()
   // the parish's rite names the seasons (Great Fast, Subara …)
@@ -307,7 +305,6 @@ function Header() {
   const todayItems = cal.data?.days.flatMap((d) => d.items) ?? []
   const [q, setQ] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const [quick, setQuick] = useState<HTMLElement | null>(null)
   const [bell, setBell] = useState<HTMLElement | null>(null)
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
@@ -319,11 +316,6 @@ function Header() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const quickItems: [string, string][] = [
-    ['families', 'New family'], ['parishioners', 'New member'], ['baptisms', 'Record baptism'], ['communions', 'Record First Holy Communion'],
-    ['confirmations', 'Record confirmation'], ['marriages', 'Record marriage'], ['deaths', 'Record death'], ['collections', 'New receipt'],
-  ]
-  const available = quickItems.filter(([k]) => meta.data?.modules.some((m) => m.key === k && m.canCreate))
   const date = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
   const pill = (t: { palette: { mode: 'light' | 'dark' } }) => ({
     display: { xs: 'none', lg: 'inline-flex' }, alignItems: 'center', gap: 0.75, px: 1.5, height: 40, borderRadius: 999, fontSize: 13, fontWeight: 600,
@@ -351,23 +343,6 @@ function Header() {
           {isMac ? '⌘ K' : 'Ctrl K'}
         </Box>
       </Box>
-
-      {canEdit && available.length > 0 && (
-        <Button onClick={(e) => setQuick(e.currentTarget)} startIcon={<Plus size={18} />}
-          sx={{ height: 42, px: 2.25, borderRadius: 999, color: '#3b2604', background: gradient('gold'), fontWeight: 700,
-            boxShadow: '0 8px 20px -6px rgba(217,150,43,0.6), inset 0 1px 0 rgba(255,255,255,0.55)',
-            '&:hover': { background: gradient('gold'), transform: 'translateY(-1px)', boxShadow: '0 12px 26px -8px rgba(217,150,43,0.7), inset 0 1px 0 rgba(255,255,255,0.55)' } }}>
-          Quick Record
-        </Button>
-      )}
-      <Menu anchorEl={quick} open={!!quick} onClose={() => setQuick(null)}>
-        {available.map(([k, label]) => (
-          <MenuItem key={k} onClick={() => { setQuick(null); nav(`/m/${k}/new`) }}>
-            {(() => { const [I, a] = moduleIcon[k] ?? [Plus, 'blue' as Accent]; return <Box sx={{ mr: 1.5 }}><IconBadge icon={I} accent={a} size={26} /></Box> })()}
-            {label}
-          </MenuItem>
-        ))}
-      </Menu>
 
       <Tooltip title="Parish today">
         <IconButton onClick={(e) => setBell(e.currentTarget)} sx={(t) => ({ ...pill(t), width: 42, height: 42, display: 'inline-flex', justifyContent: 'center', px: 0 })}>

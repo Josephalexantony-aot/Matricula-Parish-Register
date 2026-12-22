@@ -1,9 +1,8 @@
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Box, Button, ButtonBase, Card, Link, Skeleton, Typography } from '@mui/material'
+import { Alert, Box, Button, ButtonBase, Card, Link, Skeleton, Stack, Typography } from '@mui/material'
 import {
-  AlertTriangle, BarChart3, CalendarClock, ChevronRight, Droplets, Home, MapPinned, ScrollText, Users, type LucideIcon,
-} from 'lucide-react'
+  AlertTriangle, BarChart3, CalendarClock, ChevronRight, Droplets, Home, MapPinned, ScrollText, Users, type LucideIcon, MapPin, Landmark, UserRound, Phone } from 'lucide-react'
 import { api, qs, type Settings } from '../api'
 import { useAuth } from '../auth'
 import { WISH_FONTS, useAppearance } from '../appearance'
@@ -40,27 +39,35 @@ export default function Dashboard() {
   const wf = WISH_FONTS.find((f) => f.key === wishFont) ?? WISH_FONTS[0]
   const { data, isLoading, error } = useQuery({ queryKey: ['stats'], queryFn: () => api.get<DashboardStats>('/stats') })
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
+  const parishPlace = [settings.data?.parishName && settings.data.parishName !== settings.data.churchName ? settings.data.parishName : null, settings.data?.place].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')
   if (error) return <ErrorBox error={error} />
 
   return (
     <>
-      {/* Identity: the application name first, then the parish and today's greeting */}
-      <Card sx={{ mb: 3, p: { xs: 2.5, md: 3.5 }, display: 'grid', gap: { xs: 2.5, lg: 4 }, gridTemplateColumns: { xs: '1fr', lg: '1.3fr 1fr' }, alignItems: 'center', overflow: 'hidden' }}>
+      {/* Identity: the application name first, then the parish it is running for */}
+      <Card sx={{
+        mb: 3, p: { xs: 2.5, md: 3.5 }, pt: { xs: 3, md: 4 }, display: 'grid', gap: { xs: 3, lg: 4.5 }, gridTemplateColumns: { xs: '1fr', lg: '1.25fr 1fr' }, alignItems: 'center',
+        position: 'relative', overflow: 'hidden',
+        '&::before': { content: '""', position: 'absolute', left: 0, right: 0, top: 0, height: 5, background: 'linear-gradient(90deg, #0b63d6, #55b4ff 55%, #f0792f)' },
+      }}>
         <CdmsIdentity size="hero" />
-        <Box sx={{ borderLeft: { lg: '1px solid' }, borderTop: { xs: '1px solid', lg: 'none' }, borderColor: 'divider', pl: { lg: 4 }, pt: { xs: 2.5, lg: 0 } }}>
-          <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 32, lineHeight: 1.1 }}>{greeting()}</Typography>
-          {(settings.data?.parishName || settings.data?.churchName) && (
-            <Typography sx={{ fontWeight: 700, fontSize: 17, mt: 0.75 }}>
-              {[settings.data?.churchName, settings.data?.parishName && settings.data?.parishName !== settings.data?.churchName ? settings.data?.parishName : settings.data?.place].filter(Boolean).join(' · ')}
-            </Typography>
-          )}
-          {(settings.data?.forane || settings.data?.diocese) && (
-            <Typography variant="body2" color="text.secondary">{[settings.data?.forane && `${settings.data.forane} Forane`, settings.data?.diocese].filter(Boolean).join(' · ')}</Typography>
-          )}
-          <Typography color="text.secondary" sx={{ mt: 1 }}>Here is what is happening in the parish today.</Typography>
+        <Box sx={{ borderLeft: { lg: '1px solid' }, borderTop: { xs: '1px solid', lg: 'none' }, borderColor: 'divider', pl: { lg: 4.5 }, pt: { xs: 2.5, lg: 0 } }}>
+          <Typography component="div" sx={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.2em', color: 'text.secondary' }}>PARISH</Typography>
+          <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: { xs: 30, md: 34 }, lineHeight: 1.08, mt: 0.25 }}>
+            {settings.data?.churchName || settings.data?.parishName || 'Parish details not set'}
+          </Typography>
+          <Stack spacing={1} sx={{ mt: 2 }}>
+            {parishPlace && <InfoRow icon={MapPin} text={parishPlace} />}
+            {(settings.data?.forane || settings.data?.diocese) && (
+              <InfoRow icon={Landmark} text={[settings.data?.forane && `${settings.data.forane} Forane`, settings.data?.diocese && (/^diocese/i.test(settings.data.diocese) ? settings.data.diocese : `Diocese of ${settings.data.diocese}`)].filter(Boolean).join(' · ')} />
+            )}
+            {settings.data?.vicarName && <InfoRow icon={UserRound} text={`Vicar: ${settings.data.vicarName}`} />}
+            {settings.data?.phone && <InfoRow icon={Phone} text={settings.data.phone} />}
+          </Stack>
           {season.greeting && (
             <Typography sx={{
-              mt: 0.5, fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.8, md: wf.size }, lineHeight: 1.25,
+              mt: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'divider',
+              fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.7, md: wf.size * 0.72 }, lineHeight: 1.25,
               fontStyle: wf.key === 'classic' ? 'italic' : 'normal', textShadow: '0 1px 0 rgba(255,255,255,0.5)',
               color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
             }}>
@@ -101,10 +108,6 @@ export default function Dashboard() {
   )
 }
 
-function greeting() {
-  const h = new Date().getHours()
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
-}
 
 function Kpi({ icon, accent, label, value, sub, to, loading }: {
   icon: LucideIcon; accent: Accent; label: string; value?: number; sub?: string | false | undefined; to: string; loading: boolean
@@ -267,5 +270,17 @@ function QuickActions() {
         ))}
       </Box>
     </Card>
+  )
+}
+
+/** One line of the parish profile: a small tinted icon and the text. */
+function InfoRow({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+  return (
+    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+      <Box sx={(t) => ({ width: 28, height: 28, borderRadius: '9px', display: 'grid', placeItems: 'center', flexShrink: 0, color: t.palette.mode === 'dark' ? '#8cc8ff' : '#0b63d6', background: t.palette.mode === 'dark' ? 'rgba(74,152,245,0.16)' : 'rgba(11,99,214,0.09)' })}>
+        <Icon size={15} strokeWidth={2.2} />
+      </Box>
+      <Typography sx={{ fontSize: 14.5, fontWeight: 600 }}>{text}</Typography>
+    </Stack>
   )
 }

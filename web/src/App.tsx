@@ -180,7 +180,7 @@ function Sidebar() {
     .filter((menu) => menu !== 'Registers')
     .map((menu) => ({ menu, modules: meta.data!.modules.filter((m) => m.menu === menu && !m.hiddenInMenu && !primaryKeys.has(m.key)) }))
     .filter((g) => g.modules.length > 0)
-  const parishName = settings.data?.parishName || 'Parish Records'
+  const parishName = settings.data?.churchName || settings.data?.parishName || 'Parish'
   const initials = user.displayName.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !/^(rev|dr|fr|sr)\.?$/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'U'
 
   return (

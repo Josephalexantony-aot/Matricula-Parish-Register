@@ -7,7 +7,7 @@ import { api, qs } from '../api'
 import { useAuth } from '../auth'
 import { WISH_FONTS, useAppearance } from '../appearance'
 import { CdmsBanner } from '../components/Identity'
-import { QuickRecordButton, bigButtonSx } from '../components/QuickRecord'
+import { CTA, CtaIcon, QuickRecordButton, bigButtonSx } from '../components/QuickRecord'
 import { ErrorBox } from '../components/common'
 import { IconBadge, Pill, SectionTitle, moduleIcon } from '../components/ui'
 import { fmtDateLong, todayIso } from '../format'
@@ -51,9 +51,8 @@ export default function Dashboard() {
         }}>
           <QuickRecordButton />
           {canEdit && (
-            <Button component={RouterLink} to="/issue" className="attn-blink" startIcon={<ScrollText size={19} />}
-              sx={{ ...bigButtonSx, ml: 'auto', color: '#fff', background: gradient('purple'),
-                '&:hover': { ...bigButtonSx['&:hover'], background: gradient('purple') } }}>
+            <Button component={RouterLink} to="/issue" className="attn-blink" sx={{ ...bigButtonSx(CTA.issue), ml: 'auto' }}>
+              <CtaIcon icon={ScrollText} />
               Issue Certificate
             </Button>
           )}

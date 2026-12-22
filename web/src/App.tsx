@@ -5,7 +5,7 @@ import {
   Alert, Avatar, Badge, Box, Snackbar, Button, ButtonBase, Collapse, Divider, IconButton, InputBase, Menu, MenuItem, Popover, Tooltip, Typography,
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
-import {
+import { X,
   BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
   MapPinned, Moon, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, type LucideIcon,
 } from 'lucide-react'
@@ -306,7 +306,6 @@ function Header() {
   const [q, setQ] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const [bell, setBell] = useState<HTMLElement | null>(null)
-  const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -338,10 +337,13 @@ function Header() {
           '&:focus-within': { boxShadow: `0 0 0 3px ${t.palette.mode === 'dark' ? 'rgba(142,162,255,0.25)' : 'rgba(var(--accent-rgb),0.18)'}` },
         })}>
         <Search size={18} style={{ opacity: 0.6 }} />
-        <InputBase inputRef={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search families, members, wards, certificates…" sx={{ flex: 1, fontSize: 14 }} />
-        <Box sx={{ fontSize: 11, fontWeight: 700, px: 0.9, py: 0.3, borderRadius: '7px', color: 'text.secondary', border: 1, borderColor: 'divider', whiteSpace: 'nowrap' }}>
-          {isMac ? '⌘ K' : 'Ctrl K'}
-        </Box>
+        <InputBase inputRef={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search families, members, wards, certificates…" sx={{ flex: 1, fontSize: 14 }}
+          onKeyDown={(e) => { if (e.key === 'Escape') setQ('') }} />
+        {q && (
+          <IconButton size="small" aria-label="Clear the search" onClick={() => { setQ(''); input.current?.focus() }} sx={{ mr: -0.5, opacity: 0.7, '&:hover': { opacity: 1 } }}>
+            <X size={17} />
+          </IconButton>
+        )}
       </Box>
 
       <Tooltip title="Parish today">

@@ -34,6 +34,16 @@ interface CalendarItem { kind: string; title: string; subtitle?: string | null; 
 
 const BAR_ACCENTS: Accent[] = ['blue', 'gold', 'teal', 'coral', 'purple']
 
+/** Light, muted bar colours that belong together (each a soft same-direction gradient), instead of strong rainbow colours. */
+const SOFT_BARS = [
+  'linear-gradient(90deg, #b7cdf2, #8fb0e8)', 'linear-gradient(90deg, #b2dde8, #8cc7d9)', 'linear-gradient(90deg, #c3c9f3, #a2aaea)',
+  'linear-gradient(90deg, #b6e1d2, #93cfba)', 'linear-gradient(90deg, #d2c8f0, #b9aae6)',
+]
+const SOFT_BARS_DARK = [
+  'linear-gradient(90deg, #5d82c4, #7da0de)', 'linear-gradient(90deg, #4f9eb4, #70b9cd)', 'linear-gradient(90deg, #707fd0, #8f9de6)',
+  'linear-gradient(90deg, #58a690, #78c0aa)', 'linear-gradient(90deg, #8978c8, #a595dc)',
+]
+
 export default function Dashboard() {
   const { isAdmin, canEdit } = useAuth()
   const { season, effective, wishFont } = useAppearance()
@@ -51,7 +61,7 @@ export default function Dashboard() {
         }}>
           <QuickRecordButton />
           {canEdit && (
-            <Button component={RouterLink} to="/issue" className="attn-blink" sx={{ ...bigButtonSx(CTA.issue), ml: 'auto' }}>
+            <Button component={RouterLink} to="/issue" className="cta-wave" sx={{ ...bigButtonSx(CTA.issue), ml: 'auto' }}>
               <CtaIcon icon={ScrollText} />
               Issue Certificate
             </Button>
@@ -138,11 +148,12 @@ function WardPopulation({ stats, loading }: { stats?: DashboardStats; loading: b
               <Typography variant="body2" sx={{ fontWeight: 650 }}>Ward {w.wardNo} · {w.name}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>{w.families} families</Typography>
             </Box>
-            <Box sx={(t) => ({ height: 10, borderRadius: 99, background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(60,50,110,0.07)', overflow: 'hidden' })}>
-              <Box sx={{
-                height: '100%', width: `${(w.families / max) * 100}%`, borderRadius: 99, background: gradient(BAR_ACCENTS[i % 5], 90),
-                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.55), 0 0 12px -2px rgba(120,120,255,0.35)', transition: 'width .6s ease',
-              }} />
+            {/* soft pastel bars from one harmonious range (blue, sky, periwinkle, mint, lavender): thin, flat, no glow */}
+            <Box sx={(t) => ({ height: 7, borderRadius: 99, background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(60,70,110,0.07)', overflow: 'hidden' })}>
+              <Box sx={(t) => ({
+                height: '100%', width: `${(w.families / max) * 100}%`, borderRadius: 99, transition: 'width .6s ease',
+                background: t.palette.mode === 'dark' ? SOFT_BARS_DARK[i % SOFT_BARS_DARK.length] : SOFT_BARS[i % SOFT_BARS.length],
+              })} />
             </Box>
           </ButtonBase>
         ))}

@@ -1,11 +1,17 @@
 # Changelog
 
-All notable changes to Matricula (parish records) are listed here, newest first.
+All notable changes to CDMS Parish Info (formerly called Matricula during development) are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH`.
 **Keep this file up to date:** add a line under *Unreleased* with every change, and move it under a new version heading when the installer is built.
 
 ## [Unreleased]
 
+### Changed
+- **The application is now called CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**, its official name; "Matricula" was a working name and no longer appears on screen. Renamed in the browser tab, the sign-in and first-run screens, the sidebar, messages, the installer (Apps list, Start menu and desktop shortcut "CDMS Parish Info", the Windows service's display name, the setup file `CDMS-Setup-x.y.z-x64.exe`), the program's file properties and all documents.
+- **Internal names are unchanged on purpose** so installed copies upgrade in place and nobody's data has to move: the program file `Matricula.exe`, the Windows service name `Matricula` (`Start-Service Matricula`), the data folder `C:\ProgramData\Matricula` and the database `matricula.db`. The installer removes the old "Matricula" Start-menu and desktop shortcuts when it upgrades.
+- **Dashboard:** the top of the page now shows the application's identity first (a blue screen badge, "DIOCESE OF KOTHAMANGALAM", a large "CDMS", "CENTRALIZED DATA MANAGEMENT SYSTEM", "PARISH INFO"), with the parish, the greeting and the season wish beside it. The sidebar and the sign-in screens carry the same identity. There is no logo file: it is set in text and colour.
+
+### Added
 ### Added
 - **`docs/PARISH-INSTALLATION-GUIDE.md`:** a separate, step-by-step guide for installing Matricula in each parish (what to bring, the installer's pages, the first sign-in, checking the imported records, printing a test certificate, the first backup, other office PCs, *Send to phone*, stopping the old system, upgrading, a printable checklist, troubleshooting).
 - Developer notes `docs/build/appearance.md` and `docs/build/search-and-reports.md`.

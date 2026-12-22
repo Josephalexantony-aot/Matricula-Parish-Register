@@ -69,7 +69,7 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
             conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('Families','Parishioners','__EFMigrationsHistory')";
-            return Convert.ToInt64(cmd.ExecuteScalar()) == 3 ? null : "This file is not a Matricula backup.";
+            return Convert.ToInt64(cmd.ExecuteScalar()) == 3 ? null : "This file is not a CDMS backup.";
         }
         catch (SqliteException) { return "This file is not a valid database."; }
     }

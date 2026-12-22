@@ -115,6 +115,14 @@ certificates are never changed by them.
 
 **Why:** staff read names and numbers all day; contrast comes before the glass effect.
 
+## 13. The application is called CDMS; internal names stay
+
+**What:** the official name is **CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**. Everything people see uses it. The program file (`Matricula.exe`), the Windows service name (`Matricula`), the data folder (`C:\ProgramData\Matricula`), the database (`matricula.db`) and the code namespace keep the working name.
+
+**Why:** "Matricula" was a working name chosen during development; the official name must not be shared with another name. Renaming the service and moving every parish's data folder again (as when ParishNext became Matricula) would risk the records for no visible benefit, and staff never see those names except in a few support commands (`Start-Service Matricula`). If a full internal rename is wanted later, the installer already has the pattern for it (copy the data, switch the service, remove the old program).
+
+**Identity:** with no logo file, the name is set in text: a blue screen badge, "DIOCESE OF KOTHAMANGALAM", "CDMS", "CENTRALIZED DATA MANAGEMENT SYSTEM", "PARISH INFO" (`web/src/components/Identity.tsx`). When an official logo image exists it can replace the badge in that one component, the installer icon and the browser icon.
+
 ## Open decisions
 
 Questions discussed but **not decided or not built**. Each needs an answer from the parish or the diocese.

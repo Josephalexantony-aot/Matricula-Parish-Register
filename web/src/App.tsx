@@ -6,7 +6,7 @@ import {
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
 import {
-  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, Cross, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
+  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
   MapPinned, Moon, Plus, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, type LucideIcon,
 } from 'lucide-react'
 import { api, qs, type Settings } from './api'
@@ -16,6 +16,7 @@ import { SERIF, gradient, glassSx, type Accent } from './theme'
 import { IconBadge, menuIcon, moduleIcon } from './components/ui'
 import { roleLabel } from './roles'
 import { AppearanceButton, SeasonDecor, useAppearance } from './appearance'
+import { CdmsIdentity } from './components/Identity'
 import { todayIso } from './format'
 import Dashboard from './pages/Dashboard'
 import Families from './pages/Families'
@@ -187,16 +188,10 @@ function Sidebar() {
       position: 'fixed', top: GAP, bottom: GAP, left: GAP, width: SIDEBAR, borderRadius: '24px', display: 'flex', flexDirection: 'column',
       zIndex: 10, overflow: 'hidden', ...glassSx(t.palette.mode),
     })}>
-      {/* Brand */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.25, pt: 2.5, pb: 2 }}>
-        <Box sx={{ width: 46, height: 46, borderRadius: '14px', display: 'grid', placeItems: 'center', color: '#fff', background: gradient('gold'),
-          boxShadow: '0 8px 22px -6px rgba(217,150,43,0.6), inset 0 1px 0 rgba(255,255,255,0.5)' }}>
-          <Cross size={24} strokeWidth={2.4} />
-        </Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 22, lineHeight: 1.05 }} noWrap title={parishName}>{parishName}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: '0.04em' }}>Parish Management</Typography>
-        </Box>
+      {/* Brand: the application name; the parish name sits under it */}
+      <Box sx={{ px: 2.25, pt: 2.25, pb: 1.5 }}>
+        <CdmsIdentity size="sidebar" />
+        <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 21, lineHeight: 1.15, mt: 1.25 }} noWrap title={parishName}>{parishName}</Typography>
       </Box>
 
       {/* Navigation */}

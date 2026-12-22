@@ -117,7 +117,7 @@ export function SendToPhoneDialog({ makePdf, fileName, onClose }: { makePdf: () 
           <Alert severity="warning">
             {message}
             <Box component="span" sx={{ display: 'block', mt: 1 }}>
-              To turn this on, run the Matricula setup again and tick <b>"Let other computers in the parish office use it"</b>. Until then, use <b>Save PDF</b> or <b>Share…</b>.
+              To turn this on, run the CDMS setup again and tick <b>"Let other computers in the parish office use it"</b>. Until then, use <b>Save PDF</b> or <b>Share…</b>.
             </Box>
           </Alert>
         )}

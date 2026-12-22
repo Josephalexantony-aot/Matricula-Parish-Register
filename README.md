@@ -1,6 +1,6 @@
-﻿# Matricula — parish records
+# CDMS — Parish Info
 
-A modern replacement for the old PARISH INFO system (Apache + compiled C CGI programs), installed **separately in each parish**.
+**CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**: the new generation of the parish records program. It replaces the earlier CDMS Parish Info (Apache + compiled C CGI programs) and is installed **separately in each parish**.
 It is a web application that runs on the parish PC as a Windows service; staff use it in a browser, and other office PCs (and phones)
 can connect over the local network. No internet and no central server are needed. The records stay on the parish's own PC.
 
@@ -107,7 +107,7 @@ After adding or changing entity fields: `dotnet ef migrations add <Name> -o Data
 ## Build a release and install in a parish
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.4.2   # → deploy\output\Matricula-Setup-1.4.2-x64.exe
+.\deploy\build-release.ps1 -Version 1.4.2   # → deploy\output\CDMS-Setup-1.4.2-x64.exe
 ```
 
 Building: [docs/INSTALL.md](docs/INSTALL.md). Installing in a parish: **[docs/PARISH-INSTALLATION-GUIDE.md](docs/PARISH-INSTALLATION-GUIDE.md)**.
@@ -143,5 +143,6 @@ Full steps: [docs/PARISH-INSTALLATION-GUIDE.md](docs/PARISH-INSTALLATION-GUIDE.m
 
 - A vicar / assistant vicar **service history** with end-of-service dates and a one-step handover (discussed; see [docs/decisions.md](docs/decisions.md#open-decisions)).
 - Per-diocese certificate templates; Malayalam screen labels.
+- An official **logo image** (the identity on the dashboard is set in text for now; the application and installer icon are a placeholder).
 - Code signing of the installer (Windows shows an "unknown publisher" warning).
 - A central or diocese-level system (each parish is independent by design).

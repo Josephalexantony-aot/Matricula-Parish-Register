@@ -1,4 +1,4 @@
-Matricula is installed and running.
+CDMS Parish Info is installed and running.
 
 Open it at http://localhost:8585 (a shortcut was added to the Start menu).
 
@@ -12,8 +12,8 @@ IF THIS REPLACED "PARISHNEXT" (the name before version 1.1.0)
 Your records, accounts and settings were copied across and are all here - sign in as before.
 The old data folder C:\ProgramData\ParishNext was left untouched as a backup. After a week of normal use you can delete it.
 
-IF THE OLD PARISH INFO PROGRAM IS ON THIS COMPUTER
-After checking the imported records, stop using it, so that all new entries go into Matricula.
+IF THE EARLIER CDMS PARISH INFO PROGRAM IS ON THIS COMPUTER
+After checking the imported records, stop using it, so that all new entries go into CDMS.
 An administrator can turn it off in PowerShell (Run as administrator):
     Stop-Service Apache2.4; Set-Service Apache2.4 -StartupType Disabled
 Its data in \database\parish.sl3 is left untouched as an archive.

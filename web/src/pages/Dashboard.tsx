@@ -4,9 +4,10 @@ import { Alert, Box, Button, ButtonBase, Card, Link, Skeleton, Typography } from
 import {
   AlertTriangle, BarChart3, CalendarClock, ChevronRight, Droplets, Home, MapPinned, ScrollText, Users, type LucideIcon,
 } from 'lucide-react'
-import { api, qs } from '../api'
+import { api, qs, type Settings } from '../api'
 import { useAuth } from '../auth'
 import { WISH_FONTS, useAppearance } from '../appearance'
+import { CdmsIdentity } from '../components/Identity'
 import { ErrorBox } from '../components/common'
 import { IconBadge, Pill, SectionTitle, moduleIcon } from '../components/ui'
 import { fmtDateLong, todayIso } from '../format'
@@ -38,23 +39,36 @@ export default function Dashboard() {
   const { season, effective, wishFont } = useAppearance()
   const wf = WISH_FONTS.find((f) => f.key === wishFont) ?? WISH_FONTS[0]
   const { data, isLoading, error } = useQuery({ queryKey: ['stats'], queryFn: () => api.get<DashboardStats>('/stats') })
+  const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   if (error) return <ErrorBox error={error} />
 
   return (
     <>
-      <Box sx={{ mb: 3 }}>
-        <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 34, lineHeight: 1.1 }}>{greeting()}</Typography>
-        <Typography color="text.secondary">Here is what is happening in the parish today.</Typography>
-        {season.greeting && (
-          <Typography sx={{
-            mt: 0.5, fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.8, md: wf.size }, lineHeight: 1.25,
-            fontStyle: wf.key === 'classic' ? 'italic' : 'normal', textShadow: '0 1px 0 rgba(255,255,255,0.5)',
-            color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
-          }}>
-            {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
-          </Typography>
-        )}
-      </Box>
+      {/* Identity: the application name first, then the parish and today's greeting */}
+      <Card sx={{ mb: 3, p: { xs: 2.5, md: 3.5 }, display: 'grid', gap: { xs: 2.5, lg: 4 }, gridTemplateColumns: { xs: '1fr', lg: '1.3fr 1fr' }, alignItems: 'center', overflow: 'hidden' }}>
+        <CdmsIdentity size="hero" />
+        <Box sx={{ borderLeft: { lg: '1px solid' }, borderTop: { xs: '1px solid', lg: 'none' }, borderColor: 'divider', pl: { lg: 4 }, pt: { xs: 2.5, lg: 0 } }}>
+          <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 32, lineHeight: 1.1 }}>{greeting()}</Typography>
+          {(settings.data?.parishName || settings.data?.churchName) && (
+            <Typography sx={{ fontWeight: 700, fontSize: 17, mt: 0.75 }}>
+              {[settings.data?.churchName, settings.data?.parishName && settings.data?.parishName !== settings.data?.churchName ? settings.data?.parishName : settings.data?.place].filter(Boolean).join(' · ')}
+            </Typography>
+          )}
+          {(settings.data?.forane || settings.data?.diocese) && (
+            <Typography variant="body2" color="text.secondary">{[settings.data?.forane && `${settings.data.forane} Forane`, settings.data?.diocese].filter(Boolean).join(' · ')}</Typography>
+          )}
+          <Typography color="text.secondary" sx={{ mt: 1 }}>Here is what is happening in the parish today.</Typography>
+          {season.greeting && (
+            <Typography sx={{
+              mt: 0.5, fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.8, md: wf.size }, lineHeight: 1.25,
+              fontStyle: wf.key === 'classic' ? 'italic' : 'normal', textShadow: '0 1px 0 rgba(255,255,255,0.5)',
+              color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
+            }}>
+              {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
+            </Typography>
+          )}
+        </Box>
+      </Card>
 
       {data && !data.settingsComplete && (
         <Alert severity="warning" sx={{ mb: 3 }} action={isAdmin && <Button component={RouterLink} to="/settings" color="inherit">Open settings</Button>}>

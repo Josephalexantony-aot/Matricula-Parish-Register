@@ -1,12 +1,12 @@
-﻿<#
-  Builds a release of Matricula and (if Inno Setup is installed) the installer.
+<#
+  Builds a release of CDMS Parish Info and (if Inno Setup is installed) the installer.
 
     .\deploy\build-release.ps1 -Version 1.0.0            # 64-bit Windows (most PCs)
     .\deploy\build-release.ps1 -Version 1.0.0 -Arch x86  # 32-bit Windows 10/11
 
   Output:
     publish\<arch>\                                  the program (self-contained, no .NET install needed)
-    deploy\output\Matricula-Setup-<ver>-<arch>.exe  the installer to take to parishes
+    deploy\output\CDMS-Setup-<ver>-<arch>.exe  the installer to take to parishes
 
   Needs on the build PC: Node.js 20+, the .NET 10 SDK, and Inno Setup 6 or 7 (https://jrsoftware.org/isinfo.php) for the installer.
 #>
@@ -56,4 +56,4 @@ if (-not $iscc) {
 }
 & $iscc "/DAppVersion=$Version" "/DArch=$Arch" (Join-Path $PSScriptRoot 'installer\Matricula.iss')
 if ($LASTEXITCODE) { throw 'Inno Setup failed' }
-Get-ChildItem (Join-Path $PSScriptRoot 'output') -Filter "Matricula-Setup-$Version-$Arch.exe" | ForEach-Object { Write-Host "Installer: $($_.FullName)" -ForegroundColor Green }
+Get-ChildItem (Join-Path $PSScriptRoot 'output') -Filter "CDMS-Setup-$Version-$Arch.exe" | ForEach-Object { Write-Host "Installer: $($_.FullName)" -ForegroundColor Green }

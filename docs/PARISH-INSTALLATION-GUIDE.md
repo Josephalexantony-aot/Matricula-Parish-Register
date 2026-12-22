@@ -1,10 +1,10 @@
-# Matricula — Parish Installation Guide
+# CDMS — Parish Installation Guide
 
-**For:** the person who installs Matricula in a parish (and the parish secretary who helps).
-**Covers:** a new installation, bringing over the old PARISH INFO records, upgrading an existing Matricula, and what to leave with the parish.
-**Version:** written for Matricula **1.4.2** and later. The file you install is `Matricula-Setup-x.y.z-x64.exe`.
+**For:** the person who installs CDMS in a parish (and the parish secretary who helps).
+**Covers:** a new installation, bringing over the earlier CDMS Parish Info records, upgrading an existing CDMS, and what to leave with the parish.
+**Version:** written for CDMS **1.4.2** and later. The file you install is `CDMS-Setup-x.y.z-x64.exe`.
 
-> Matricula is installed **separately in each parish**. The records stay on the parish's own PC; nothing is sent to a central
+> CDMS is installed **separately in each parish**. The records stay on the parish's own PC; nothing is sent to a central
 > server and no internet connection is needed (except to send a file by WhatsApp from the PC).
 
 **Time needed:** about 1 hour for a first install with the old records; 10 minutes for an upgrade.
@@ -17,7 +17,7 @@
 1. [Before the visit](#1-before-the-visit)
 2. [At the parish: first installation](#2-at-the-parish-first-installation)
 3. [A parish with no old records](#3-a-parish-with-no-old-records)
-4. [Upgrading a parish that already has Matricula](#4-upgrading-a-parish-that-already-has-matricula)
+4. [Upgrading a parish that already has CDMS](#4-upgrading-a-parish-that-already-has-matricula)
 5. [Checklist to print and sign](#5-checklist-to-print-and-sign)
 6. [What to leave with the parish](#6-what-to-leave-with-the-parish)
 7. [When something goes wrong](#7-when-something-goes-wrong)
@@ -31,9 +31,9 @@
 
 | Item | Why |
 |---|---|
-| `Matricula-Setup-x.y.z-x64.exe` on a **USB drive** | The only file you need to install. It contains everything; the parish PC needs nothing else installed. |
+| `CDMS-Setup-x.y.z-x64.exe` on a **USB drive** | The only file you need to install. It contains everything; the parish PC needs nothing else installed. |
 | The 32-bit file `…-x86.exe` as well (only if you built it) | For the rare parish PC running 32-bit Windows. |
-| A **second, empty USB drive** | For the backup of the old data now, and the first Matricula backup later. |
+| A **second, empty USB drive** | For the backup of the old data now, and the first CDMS backup later. |
 | This guide, printed (the checklist in section 5) | To tick off and sign. |
 
 ### Check on the phone or by asking the parish
@@ -41,7 +41,7 @@
 - **Windows version:** Windows 10 or 11 is required. **Windows 7 and 8 are not supported**, even though the old system ran on them. If the PC is older, plan a PC replacement or Windows upgrade first.
 - **Free disk space:** at least 500 MB.
 - **Who has the Windows administrator password?** Installing needs it.
-- **Does the parish PC have the old PARISH INFO program?** (A folder `C:\apache2` and a folder `C:\database`.) If yes, the records are brought across during the install.
+- **Does the parish PC have the earlier CDMS Parish Info program?** (A folder `C:\apache2` and a folder `C:\database`.) If yes, the records are brought across during the install.
 - **Do other computers in the office need to use it?** (For example the secretary uses another PC.) If yes, you will tick one extra option.
 - **Do they want to send certificates to phones?** If yes, the same option is needed, plus the Wi-Fi setting in step 2.12.
 
@@ -77,7 +77,7 @@ The installer only **reads** this file and never changes it. The backup is a saf
 
 ### 2.3 Run the installer
 
-1. Plug in the USB drive and double-click **`Matricula-Setup-x.y.z-x64.exe`**. If Windows asks "Do you want to allow this app to make changes?", click **Yes**.
+1. Plug in the USB drive and double-click **`CDMS-Setup-x.y.z-x64.exe`**. If Windows asks "Do you want to allow this app to make changes?", click **Yes**.
 2. If **Windows protected your PC** (SmartScreen) appears, because the file is not code-signed: click **More info → Run anyway**.
 3. **Records from the old system** page (shown only on a first install):
    - The installer looks for `parish.sl3` on every drive and fills it in. Check that it is the right file.
@@ -86,15 +86,15 @@ The installer only **reads** this file and never changes it. The backup is a saf
 
    | Option | Tick it when |
    |---|---|
-   | **Let other computers in the parish office use it** | Another PC in the office will use Matricula, **or** the parish wants to send certificates to phones. This opens port 8585 in the Windows firewall for private/office networks. |
+   | **Let other computers in the parish office use it** | Another PC in the office will use CDMS, **or** the parish wants to send certificates to phones. This opens port 8585 in the Windows firewall for private/office networks. |
    | **Create a desktop shortcut** | Always, so staff can find it. |
 
 5. Click **Install**. It takes 2 to 3 minutes:
    - "Importing the records from the old system…" (about 1 minute)
-   - "Starting Matricula (attempt 1 of 3)…" — the installer waits for the service to start and retries if the first start is slow.
-6. Read the notes on the last page, leave **Open Matricula now** ticked, and click **Finish**. The browser opens **http://localhost:8585**.
+   - "Starting CDMS (attempt 1 of 3)…" — the installer waits for the service to start and retries if the first start is slow.
+6. Read the notes on the last page, leave **Open CDMS now** ticked, and click **Finish**. The browser opens **http://localhost:8585**.
 
-> If you see "The Matricula service did not start after three tries": restart the PC, or open PowerShell as administrator and run
+> If you see "The CDMS service did not start after three tries": restart the PC, or open PowerShell as administrator and run
 > `Start-Service Matricula`. The records are safe; nothing was deleted. See [section 7](#7-when-something-goes-wrong).
 
 ### 2.4 Create the Vicar's account
@@ -157,7 +157,7 @@ On each other PC, open Edge or Chrome and go to `http://<name or IP of the paris
 
 ### 2.11 Stop the old system
 
-Once the secretary has checked the import, **stop the old PARISH INFO program**, so no new entries go into it. Open PowerShell as administrator:
+Once the secretary has checked the import, **stop the earlier CDMS Parish Info program**, so no new entries go into it. Open PowerShell as administrator:
 
 ```powershell
 Stop-Service Apache2.4
@@ -208,18 +208,18 @@ A new parish (or one that wants to start empty) follows section 2, except:
 
 ---
 
-## 4. Upgrading a parish that already has Matricula
+## 4. Upgrading a parish that already has CDMS
 
 Run the newer setup file **over** the old version. **Do not uninstall first.** All records, accounts and settings stay in `C:\ProgramData\Matricula`.
 
 1. **Back up first:** *System → Backups → Back up now → Download* to a USB drive.
-2. Run **`Matricula-Setup-x.y.z-x64.exe`** as administrator. The installer stops the service, replaces the program, starts it again and updates the database by itself. You are not asked about the old database again.
+2. Run **`CDMS-Setup-x.y.z-x64.exe`** as administrator. The installer stops the service, replaces the program, starts it again and updates the database by itself. You are not asked about the old database again.
 3. On the options page, **keep "Let other computers in the parish office use it" ticked** if it was ticked before. Windows normally pre-ticks what was chosen last time, but check: if it is cleared, the installer closes the service to other devices again and removes its firewall rule.
-4. Wait for "Starting Matricula…". It retries up to three times; if it still fails, run `Start-Service Matricula` (see section 7).
+4. Wait for "Starting CDMS…". It retries up to three times; if it still fails, run `Start-Service Matricula` (see section 7).
 5. Open **http://localhost:8585** and press **Ctrl+F5** once so the browser loads the new screens. Sign in again if asked.
-6. Check **Settings → Apps → Matricula** shows the new version, and open the dashboard and one certificate.
+6. Check **Settings → Apps → CDMS** shows the new version, and open the dashboard and one certificate.
 
-**Upgrading from "ParishNext"** (versions before 1.1.0, before the program was renamed): run the Matricula setup as usual. It **copies** the records, accounts, settings and backups to `C:\ProgramData\Matricula`, switches the service to the new name and then removes the old program. The old data folder `C:\ProgramData\ParishNext` is never touched, so it stays as a backup. Delete it by hand after a week of normal use. Everyone signs in again once.
+**Upgrading from "ParishNext"** (versions before 1.1.0, before the program was renamed): run the CDMS setup as usual. It **copies** the records, accounts, settings and backups to `C:\ProgramData\Matricula`, switches the service to the new name and then removes the old program. The old data folder `C:\ProgramData\ParishNext` is never touched, so it stays as a backup. Delete it by hand after a week of normal use. Everyone signs in again once.
 
 ---
 
@@ -263,14 +263,14 @@ Run the newer setup file **over** the old version. **Do not uninstall first.** A
 |---|---|
 | **The installer says "Windows protected your PC"** | *More info → Run anyway*. The installer is not code-signed. |
 | **The installer stops with an error about writing the setup file or an icon** (only when *building* the installer) | Antivirus is scanning the output folder. Run the build again, or exclude the `deploy\output` folder from the antivirus. |
-| **"The Matricula service did not start after three tries"** | Restart the PC. Then, if needed, open PowerShell as administrator and run `Start-Service Matricula`. If it still fails, check that nothing else uses port 8585: `Get-NetTCPConnection -LocalPort 8585`. The records are safe. |
-| **The browser says the site can't be reached** | Open *Services* (Windows key, type "services"), find **Matricula (parish records)** and click **Start**. |
+| **"The CDMS service did not start after three tries"** | Restart the PC. Then, if needed, open PowerShell as administrator and run `Start-Service Matricula`. If it still fails, check that nothing else uses port 8585: `Get-NetTCPConnection -LocalPort 8585`. The records are safe. |
+| **The browser says the site can't be reached** | Open *Services* (Windows key, type "services"), find **CDMS Parish Info** and click **Start**. |
 | **Other PCs cannot connect** | The network option was not ticked (run the installer again and tick it); or the parish PC's address changed (give it a fixed IP); or the Wi-Fi is *Public* (set it to *Private*, section 2.12). |
 | **Send to phone shows the QR code but the phone keeps loading** | The PC's Wi-Fi is *Public* in Windows: set it to *Private* (section 2.12). Check the phone is on the same Wi-Fi, not mobile data, and the router does not isolate devices ("client isolation"). |
 | **Certificates show a blank heading** | *Parish Settings* has not been filled in. |
 | **Printed certificates start too high or too low on letterhead paper** | *Parish Settings → Certificate printing → blank space at the top*. |
 | **The vicar forgot the only Vicar password** | There is no reset. Restore a backup made before, or ask a second Vicar-level account to set a new password (*System → Users →* edit the user → *New password*). This is why two Vicar accounts are created. |
-| **The PC died or was replaced** | Install Matricula on the new PC (section 2.3, **clear** the old-database box), sign in, and restore the latest USB backup: *System → Backups → Restore from file…*. |
+| **The PC died or was replaced** | Install CDMS on the new PC (section 2.3, **clear** the old-database box), sign in, and restore the latest USB backup: *System → Backups → Restore from file…*. |
 | **A new version looks wrong** | Do not delete anything. *System → Backups* can restore the backup taken before the upgrade. Note the version and what you saw, and report it. |
 
 ---
@@ -279,16 +279,17 @@ Run the newer setup file **over** the old version. **Do not uninstall first.** A
 
 | What | Where |
 |---|---|
-| Open the program | http://localhost:8585 (Start menu → Matricula, or the desktop shortcut) |
+| Open the program | http://localhost:8585 (Start menu → CDMS, or the desktop shortcut) |
 | From another PC | `http://<IP of the parish PC>:8585` |
 | Program files | `C:\Program Files\Matricula\` |
 | **All records** | `C:\ProgramData\Matricula\matricula.db` |
 | Automatic backups (last 30) | `C:\ProgramData\Matricula\backups\` |
 | Import log and report | `C:\ProgramData\Matricula\import-*.log`, and *System → Import report* |
-| Windows service | **Matricula (parish records)**, starts with Windows and restarts itself if it stops |
+| Windows service | **CDMS Parish Info**, starts with Windows and restarts itself if it stops |
 | Start / stop the service | `Start-Service Matricula` / `Stop-Service Matricula` (PowerShell as administrator) |
 | Old system (kept untouched) | `C:\apache2\` and `C:\database\parish.sl3` |
-| Uninstall | *Settings → Apps → Matricula → Uninstall* (the data folder is kept) |
+| Uninstall | *Settings → Apps → CDMS → Uninstall* (the data folder is kept) |
+| Internal names | The program file, the Windows service (`Start-Service Matricula`) and the data folder keep the working name **Matricula**; everything on screen says CDMS |
 | Port | 8585 (the old system used 8080, so both can run side by side) |
 
 **Passwords:** at least 8 characters; five wrong tries lock that account for 5 minutes.

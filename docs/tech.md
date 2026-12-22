@@ -31,7 +31,7 @@ Built into the backend (no extra packages):
 - **Send to phone** (`PhoneShareStore`, `PhoneShareEndpoints`): a certificate PDF is held in memory under a secret 192-bit token for 10 minutes (one download plus a 90-second retry window, at most 20 files of 25 MB); `GET /d/{token}` is the only anonymous endpoint besides sign-in.
 - **Search** (`SearchText`, `ModuleEngine`): every typed word must match in some field (any order); entries matching by their own name rank first; `%` and `_` are escaped; an optional name-only mode for pickers.
 - **Reports insights** (`GET /api/reports/insights`): sacraments per year, members by age group and gender, for the Reports charts.
-- **Legacy importer** that converts an old PARISH INFO `parish.sl3` database (read-only) into the new schema, with a review report.
+- **Legacy importer** that converts an earlier CDMS Parish Info `parish.sl3` database (read-only) into the new schema, with a review report.
 
 ## Frontend
 
@@ -62,7 +62,7 @@ Also used, without a library:
 | Technology | Version | What it is used for |
 |---|---|---|
 | **.NET self-contained single-file publish, ReadyToRun** (`win-x64`, `win-x86`) | 10 | One precompiled `Matricula.exe` that includes the .NET runtime, so parish PCs need nothing installed and the program starts quickly |
-| **Inno Setup** | 7 | Builds the one-file installer (`Matricula-Setup-x.y.z-x64.exe`): imports the old data, creates the Windows service and firewall rule, starts the service (waiting and retrying up to three times), shortcuts, upgrades in place |
+| **Inno Setup** | 7 | Builds the one-file installer (`CDMS-Setup-x.y.z-x64.exe`): imports the old data, creates the Windows service and firewall rule, starts the service (waiting and retrying up to three times), shortcuts, upgrades in place |
 | **PowerShell** | 5.1 | `deploy\build-release.ps1` (build + installer), `dev.ps1` (development server), `deploy\install-service.ps1` (manual install) |
 | **Python** (standard library only) | 3.13 | `deploy\installer\make-icon.py` draws the application icon; not needed on parish PCs |
 
@@ -91,4 +91,4 @@ Also used, without a library:
 ## The old system (for reference)
 
 Apache HTTP Server 2.4 running about 85 compiled C CGI programs (`.exe`, source code lost), an HTML/jQuery/Bootstrap
-front-end, SQLite (`parish.sl3`) and a few Perl scripts. It is only read by the importer and is not part of Matricula.
+front-end, SQLite (`parish.sl3`) and a few Perl scripts. It is only read by the importer; the new program does not contain any of it.

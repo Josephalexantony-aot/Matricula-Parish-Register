@@ -68,7 +68,7 @@ See **[docs/INSTALL.md](docs/INSTALL.md)** — building the installer (`deploy\b
 installing in a parish, where data lives, upgrades, backups and troubleshooting.
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.4.1   # → deploy\output\Matricula-Setup-1.4.1-x64.exe
+.\deploy\build-release.ps1 -Version 1.4.2   # → deploy\output\Matricula-Setup-1.4.2-x64.exe
 ```
 
 ## Send to phone (QR code)

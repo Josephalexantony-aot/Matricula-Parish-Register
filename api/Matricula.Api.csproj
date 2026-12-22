@@ -7,7 +7,7 @@
     <RootNamespace>Matricula.Api</RootNamespace>
     <AssemblyName>Matricula</AssemblyName>
     <!-- Release version; the build script can override it: -p:Version=1.2.0 -->
-    <Version>1.4.1</Version>
+    <Version>1.4.2</Version>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 

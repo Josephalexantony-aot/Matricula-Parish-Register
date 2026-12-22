@@ -11,7 +11,7 @@
   Needs on the build PC: Node.js 20+, the .NET 10 SDK, and Inno Setup 6 or 7 (https://jrsoftware.org/isinfo.php) for the installer.
 #>
 param(
-  [string] $Version = '1.4.1',
+  [string] $Version = '1.4.2',
   [ValidateSet('x64', 'x86')] [string] $Arch = 'x64',
   [switch] $SkipInstaller,
   # Delete and re-download all web packages first (slow; normally not needed).

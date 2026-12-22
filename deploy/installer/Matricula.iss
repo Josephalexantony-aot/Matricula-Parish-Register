@@ -1,6 +1,6 @@
 ﻿; Inno Setup script for Matricula (parish records).
 ; Build with deploy\build-release.ps1 (it publishes the app first), or:
-;   ISCC.exe /DAppVersion=1.4.1 /DArch=x64 deploy\installer\Matricula.iss
+;   ISCC.exe /DAppVersion=1.4.2 /DArch=x64 deploy\installer\Matricula.iss
 ;
 ; What the installer does:
 ;   â€¢ installs the program to C:\Program Files\Matricula (data lives separately in C:\ProgramData\Matricula)
@@ -13,7 +13,7 @@
 ;   â€¢ uninstall removes the program and service but KEEPS the data folder
 
 #ifndef AppVersion
-  #define AppVersion "1.4.1"
+  #define AppVersion "1.4.2"
 #endif
 #ifndef Arch
   #define Arch "x64"

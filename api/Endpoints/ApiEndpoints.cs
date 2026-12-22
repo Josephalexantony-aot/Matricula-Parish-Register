@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Matricula.Api.Data;
+using Matricula.Api.Import;
 using Matricula.Api.Modules;
 using Matricula.Api.Security;
 
@@ -48,12 +49,20 @@ public static class ApiEndpoints
                 .Select(w => new { w.Id, w.WardNo, w.Name, families = db.Families.Count(f => f.WardId == w.Id && f.Status == FamilyStatus.Active) })
                 .OrderByDescending(w => w.families).ThenBy(w => w.WardNo).ToListAsync();
 
-            // Records flagged by the import that still need a human decision.
+            // Records flagged by the import that still need a human decision: a finding is reviewed once its record was removed
+            // (e.g. by the data clean-up) or edited after the import.
             var lastImport = await db.ImportRuns.AsNoTracking().OrderByDescending(r => r.RunAt).Select(r => r.ReportJson).FirstOrDefaultAsync();
-            var toReview = 0;
+            int toReview = 0, reviewedIssues = 0;
             if (lastImport is not null)
-                using (var doc = System.Text.Json.JsonDocument.Parse(lastImport))
-                    if (doc.RootElement.TryGetProperty("Issues", out var issues)) toReview = issues.GetArrayLength();
+            {
+                var node = System.Text.Json.Nodes.JsonNode.Parse(lastImport);
+                if (node?["Issues"] is System.Text.Json.Nodes.JsonArray arr)
+                {
+                    var finished = node["FinishedAt"]?.GetValue<DateTime>() ?? DateTime.UtcNow;
+                    var flags = await ImportFindings.StillOpenAsync(db, arr.Select(i => (i?["Table"]?.GetValue<string>() ?? "", (long?)i?["LegacyId"]?.GetValue<long>())).ToList(), finished);
+                    toReview = flags.Count(f => f); reviewedIssues = flags.Length - toReview;
+                }
+            }
 
             var yearStart = new DateOnly(today.Year, 1, 1);
             var wardUnits = 0;
@@ -70,7 +79,7 @@ public static class ApiEndpoints
                 members = new { adults = ages.Count(a => a >= 18), youth = ages.Count(a => a is >= 13 and < 18), children = ages.Count(a => a < 13), unknownAge = await db.Parishioners.CountAsync(p => p.Status == PersonStatus.Active && p.DateOfBirth == null) },
                 wardFamilies,
                 recentEntries = recent.OrderByDescending(r => r.Date).Take(8).Select(r => r.Item),
-                toReview,
+                toReview, reviewedIssues,
                 wards = await db.Wards.CountAsync(),
                 wardUnits,
                 certificates = await db.Certificates.CountAsync(),
@@ -117,7 +126,17 @@ public static class ApiEndpoints
         api.MapGet("/import/latest", async (ParishDbContext db) =>
         {
             var run = await db.ImportRuns.AsNoTracking().OrderByDescending(r => r.RunAt).FirstOrDefaultAsync();
-            return run is null ? Results.NoContent() : Results.Text(run.ReportJson, "application/json");
+            if (run is null) return Results.NoContent();
+            // The report as it was written, plus which findings still need attention now ("Open") and how many do ("OpenIssues").
+            var node = System.Text.Json.Nodes.JsonNode.Parse(run.ReportJson)!;
+            if (node["Issues"] is System.Text.Json.Nodes.JsonArray arr)
+            {
+                var finished = node["FinishedAt"]?.GetValue<DateTime>() ?? DateTime.UtcNow;
+                var flags = await ImportFindings.StillOpenAsync(db, arr.Select(i => (i?["Table"]?.GetValue<string>() ?? "", (long?)i?["LegacyId"]?.GetValue<long>())).ToList(), finished);
+                for (var k = 0; k < arr.Count; k++) if (arr[k] is System.Text.Json.Nodes.JsonObject o) o["Open"] = flags[k];
+                node["OpenIssues"] = flags.Count(f => f);
+            }
+            return Results.Text(node.ToJsonString(), "application/json");
         }).RequireAuthorization(Policies.Admin);
     }
 

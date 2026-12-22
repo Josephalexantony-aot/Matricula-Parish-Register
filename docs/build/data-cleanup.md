@@ -35,3 +35,8 @@ Tested: wrong or missing confirmation and an unknown group are refused; with cer
 
 ## Limits
 Only exact (or number-only) copies are found. Families and wards are not scanned (the old data had no copies there). Near-copies (a different godparent, a typo) are for *Data review* and a person.
+
+## The "Needs Attention" count (`api/Import/ImportFindings.cs`)
+The import report is a snapshot written once. `ImportFindings.StillOpenAsync` works out which of its findings still need attention *now*: a finding is **reviewed** when its record no longer exists (for example after the clean-up), or its `UpdatedAt` is later than the import finished plus 5 minutes (it was edited); certificates cannot be edited, so they count as open while they exist; "Parish details missing" is open until the parish name is filled in; findings for tables it does not know stay open. The legacy table name in each finding is matched to its entity by `LegacyId`.
+`GET /api/stats` returns `toReview` (open) and `reviewedIssues`; `GET /api/import/latest` returns the report with `Open` on each finding and `OpenIssues` in total. Nothing in the report is changed or stored.
+Measured on a copy of the real data: 4,510 open before the clean-up, 666 after (3,845 reviewed); editing one flagged member took it from 666 to 665.

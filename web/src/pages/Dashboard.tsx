@@ -20,6 +20,7 @@ interface DashboardStats {
   wardFamilies: { id: string; wardNo: number; name: string; families: number }[]
   recentEntries: { module: string; moduleTitle: string; id: string; title: string | null; date: string }[]
   toReview: number
+  reviewedIssues: number
   wards: number
   wardUnits: number
   certificates: number
@@ -72,7 +73,7 @@ export default function Dashboard() {
           sub={data && (data.wardUnits > 0 ? `${data.wardUnits} BCC units` : 'Ward units not set up yet')} />
         {isAdmin
           ? <Kpi loading={isLoading} to="/import" icon={AlertTriangle} accent="coral" label="Needs Attention" value={data?.toReview}
-              sub={data && (data.toReview > 0 ? 'Records flagged at import — review' : 'Nothing to review')} />
+              sub={data && (data.toReview > 0 ? `Import findings to review${data.reviewedIssues > 0 ? ` · ${data.reviewedIssues.toLocaleString()} already reviewed` : ''}` : 'Nothing left to review')} />
           : <Kpi loading={isLoading} to="/certificates" icon={ScrollText} accent="coral" label="Certificates This Year" value={data?.certificatesThisYear}
               sub={data && `${data.certificates.toLocaleString()} issued in total`} />}
       </Box>

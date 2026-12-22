@@ -5,7 +5,7 @@ a { color: inherit; }
 
 /* ---------------------------------------------------------------- ambient mesh background */
 /* Light-mode colours come from variables so a colour theme can swap them (see appearance.tsx).
-   Values are "r, g, b" triples; the defaults are the original champagne / sky / lavender look. */
+   Values are "r, g, b" triples; the defaults are the original champagne look. */
 :root {
   --m-base: #f7f3ec;
   --m1: 246, 214, 160; --m2: 160, 205, 255; --m3: 205, 185, 255; --m4: 255, 236, 214;
@@ -22,7 +22,6 @@ html.dark { --accent-rgb: 79, 70, 229 !important; }   /* dark mode keeps its own
     radial-gradient(44% 48% at 96% 6%, rgba(var(--m2), 0.80) 0%, rgba(var(--m2), 0) 70%),
     radial-gradient(52% 56% at 94% 96%, rgba(var(--m3), 0.80) 0%, rgba(var(--m3), 0) 70%),
     radial-gradient(40% 40% at 30% 90%, rgba(var(--m4), 0.70) 0%, rgba(var(--m4), 0) 70%);
-  transition: background-color .3s ease;
 }
 .dark .mesh-bg {
   background-color: #0a0f1f;
@@ -171,3 +170,28 @@ html[data-gray="on"]:not(.dark) { filter: grayscale(1); }
 }
 .cta-wave .cta-icon::after { animation-delay: 1.6s; }
 @media (prefers-reduced-motion: reduce) { .cta-wave .cta-icon::before, .cta-wave .cta-icon::after { animation: none !important; } }
+
+/* Blue sky theme: soft white clouds drifting slowly behind the glass (light mode only) */
+.sky-clouds { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.sky-cloud { position: absolute; left: 0; will-change: transform; filter: blur(1.6px) drop-shadow(0 8px 18px rgba(255,255,255,0.7)); animation: cloud-drift linear infinite; }
+@keyframes cloud-drift { from { transform: translateX(-45vw); } to { transform: translateX(112vw); } }
+.dark .sky-clouds { display: none; }
+@media print { .sky-clouds { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sky-cloud { animation: none !important; left: var(--x, 0); } }
+
+/* Blue sky in dark mode: a night sky with twinkling stars (the only theme that changes dark mode) */
+html.dark[data-palette="sky"] .mesh-bg {
+  background-color: #050b1f;
+  background-image:
+    radial-gradient(70% 55% at 18% 0%, rgba(40, 90, 210, 0.38) 0%, rgba(40, 90, 210, 0) 70%),
+    radial-gradient(55% 50% at 92% 8%, rgba(80, 70, 190, 0.28) 0%, rgba(80, 70, 190, 0) 70%),
+    radial-gradient(80% 45% at 50% 108%, rgba(60, 130, 220, 0.38) 0%, rgba(60, 130, 220, 0) 72%),
+    linear-gradient(180deg, #040916 0%, #09173d 52%, #0d2a5d 100%);
+}
+.sky-stars { display: none; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.dark .sky-stars { display: block; }
+.sky-star { position: absolute; border-radius: 50%; background: #fff; opacity: var(--o, 0.7); box-shadow: 0 0 4px 1px rgba(190, 215, 255, 0.55); animation: star-twinkle ease-in-out infinite; }
+.sky-star.big { box-shadow: 0 0 9px 2px rgba(190, 215, 255, 0.75); }
+@keyframes star-twinkle { 0%, 100% { opacity: var(--o, 0.7); transform: scale(1); } 50% { opacity: 0.12; transform: scale(0.6); } }
+@media print { .sky-stars { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sky-star { animation: none !important; } }

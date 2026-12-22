@@ -35,8 +35,8 @@ export const PALETTES: ThemePalette[] = [
     mesh: ['190, 225, 185', '170, 225, 215', '235, 235, 175', '245, 245, 225'], glow: ['110, 190, 130', '90, 190, 180'] },
   { key: 'sunset', label: 'Sunset', primary: '#c2531c', rgb: '194, 83, 28', base: '#fbf0e6',
     mesh: ['255, 205, 160', '255, 185, 170', '255, 225, 150', '255, 240, 220'], glow: ['255, 150, 90', '250, 120, 120'] },
-  { key: 'lavender', label: 'Lavender', primary: '#6a4bd0', rgb: '106, 75, 208', base: '#f3f0fa',
-    mesh: ['215, 195, 255', '180, 195, 255', '250, 195, 235', '245, 235, 255'], glow: ['160, 130, 255', '240, 150, 220'] },
+  { key: 'sky', label: 'Blue sky', primary: '#1c7ed6', rgb: '28, 126, 214', base: '#e3f1fd',
+    mesh: ['132, 196, 250', '104, 176, 245', '186, 222, 252', '232, 244, 255'], glow: ['255, 255, 255', '110, 185, 250'] },
 ]
 
 /** Liturgical colours, softened to match the glass look. Ordinary Time has none: it uses the chosen colour theme. */
@@ -245,6 +245,49 @@ export function SeasonDecor() {
   )
 }
 
+// ---------------------------------------------------------------------------------------------- clouds
+
+/** Soft white clouds that drift slowly across the Blue sky theme (light mode; still when "reduce motion" is on; never printed). */
+const CLOUDS = [
+  { top: 4, w: 360, dur: 110, delay: -30, op: 0.85, x: 8 },   { top: 16, w: 220, dur: 78, delay: -60, op: 0.7, x: 62 },
+  { top: 31, w: 440, dur: 130, delay: -95, op: 0.6, x: 30 },  { top: 49, w: 270, dur: 92, delay: -12, op: 0.65, x: 78 },
+  { top: 63, w: 380, dur: 118, delay: -70, op: 0.7, x: 12 },  { top: 78, w: 210, dur: 84, delay: -40, op: 0.55, x: 55 },
+  { top: 10, w: 170, dur: 66, delay: -48, op: 0.5, x: 90 },   { top: 88, w: 320, dur: 125, delay: -85, op: 0.55, x: 40 },
+]
+
+/** Twinkling stars for the night sky (Blue sky theme in dark mode). Fixed pseudo-random positions, so the sky is the same on every visit. */
+const STARS = Array.from({ length: 96 }, (_, i) => {
+  const r = (k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) }
+  const big = r(5) > 0.9
+  return { x: r(1) * 100, y: r(2) * 100, size: big ? 2.6 + r(3) * 1.4 : 1 + r(3) * 1.3, dur: 2.8 + r(4) * 5, delay: -r(6) * 8, op: 0.45 + r(7) * 0.5, big }
+})
+
+export function SkyClouds() {
+  const { effective } = useAppearance()
+  if (effective.key !== 'sky') return null
+  return (
+    <>
+      <div className="sky-clouds" aria-hidden="true">
+        {CLOUDS.map((c, i) => (
+          <svg key={i} className="sky-cloud" viewBox="0 0 200 90" width={c.w} height={c.w * 0.45}
+            style={{ top: `${c.top}%`, opacity: c.op, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s`, ['--x' as string]: `${c.x}vw` }}>
+            <g fill="#ffffff">
+              <circle cx="52" cy="58" r="27" /><circle cx="88" cy="42" r="34" /><circle cx="128" cy="50" r="29" /><circle cx="158" cy="63" r="21" />
+              <rect x="30" y="58" width="150" height="30" rx="15" />
+            </g>
+          </svg>
+        ))}
+      </div>
+      <div className="sky-stars" aria-hidden="true">
+        {STARS.map((st, i) => (
+          <span key={i} className={st.big ? 'sky-star big' : 'sky-star'}
+            style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.size, height: st.size, animationDuration: `${st.dur}s`, animationDelay: `${st.delay}s`, ['--o' as string]: st.op }} />
+        ))}
+      </div>
+    </>
+  )
+}
+
 // ---------------------------------------------------------------------------------------------- picker
 
 /** Little round preview of a palette's background gradient. */
@@ -325,7 +368,7 @@ export function AppearanceButton({ buttonSx }: { buttonSx?: object }) {
               label={<Box><Typography variant="body2" sx={{ fontWeight: 600 }}>Grayscale</Typography><Typography variant="caption" color="text.secondary">Removes all colours</Typography></Box>} />
           </Box>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
-            {dark ? 'You are in dark mode: it keeps its own look. These choices show in light mode.' : 'Applies to light mode. Dark mode keeps its own look. Printouts never change.'}
+            {dark ? 'In dark mode only Blue sky changes the look (a night sky with stars); the other choices show in light mode.' : 'Applies to light mode. Dark mode keeps its own look, except Blue sky, which becomes a night sky. Printouts never change.'}
           </Typography>
         </Box>
       </Popover>

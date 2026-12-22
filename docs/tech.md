@@ -55,7 +55,7 @@ Also used, without a library:
 - **Charts** on the Reports page (sacraments by year, members by age, gender) are drawn as SVG by the app itself (`web/src/components/charts.tsx`): no chart library.
 - **Church-season look** (`web/src/liturgy.ts`, `web/src/appearance.tsx`): the season is worked out from the date (Easter by the Meeus/Jones/Butcher algorithm, Advent from Christmas), for the Latin or Syro-Malabar rite; it sets the colours, gentle ornaments, Advent candles and a greeting. Light mode only; dark mode never changes.
 - **Family tree** (`web/src/familyTree.ts`): worked out in the browser from the typed parent and spouse names and the "relation to head" text; nothing is stored.
-- **Colour themes and grayscale (light mode only):** six themes (Champagne, Ocean, Rose, Forest, Sunset, Lavender) switch the background gradient and accent colour through CSS variables; *Grayscale* is a CSS `filter: grayscale(1)` on the page (not applied when printing). Dark mode is never changed by them. The choice is kept per browser (`web/src/appearance.tsx`).
+- **Colour themes and grayscale (light mode only):** six themes (Champagne, Ocean, Rose, Forest, Sunset, Blue sky) switch the background gradient and accent colour through CSS variables (Blue sky adds drifting clouds, and a night sky with stars in dark mode); *Grayscale* is a CSS `filter: grayscale(1)` on the page (not applied when printing). Dark mode is not changed by them, except that Blue sky becomes a night sky. The choice is kept per browser (`web/src/appearance.tsx`).
 
 ## Packaging and installation
 

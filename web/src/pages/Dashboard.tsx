@@ -69,13 +69,24 @@ export default function Dashboard() {
         </Box>
         <CdmsBanner />
         {season.greeting && (
-          <Typography sx={{
-            mt: 3, textAlign: 'center', fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.7, md: wf.size * 0.8 }, lineHeight: 1.25,
-            fontStyle: wf.key === 'classic' ? 'italic' : 'normal', textShadow: '0 1px 0 rgba(255,255,255,0.5)',
-            color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
-          }}>
-            {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
-          </Typography>
+          /* a soft glow behind the wish: a blurred halo in the season's colour (gold in dark mode) plus a gentle text glow */
+          <Box sx={(t) => ({
+            position: 'relative', mt: 3, textAlign: 'center',
+            '&::before': {
+              content: '""', position: 'absolute', left: '50%', top: '50%', width: 'min(640px, 92%)', height: 96, transform: 'translate(-50%, -50%)', zIndex: 0, pointerEvents: 'none',
+              background: t.palette.mode === 'dark' ? 'radial-gradient(closest-side, rgba(243,201,122,0.34), rgba(243,201,122,0) 100%)' : `radial-gradient(closest-side, rgba(${effective.rgb}, 0.40), rgba(${effective.rgb}, 0) 100%)`,
+              filter: 'blur(12px)',
+            },
+          })}>
+            <Typography sx={{
+              position: 'relative', zIndex: 1, fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.7, md: wf.size * 0.8 }, lineHeight: 1.25,
+              fontStyle: wf.key === 'classic' ? 'italic' : 'normal',
+              color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
+              textShadow: (t) => t.palette.mode === 'dark' ? '0 0 16px rgba(243,201,122,0.65), 0 0 4px rgba(243,201,122,0.35)' : `0 0 18px rgba(${effective.rgb}, 0.5), 0 1px 0 rgba(255,255,255,0.8)`,
+            }}>
+              {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
+            </Typography>
+          </Box>
         )}
       </Box>
 

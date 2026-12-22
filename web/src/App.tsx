@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -15,7 +15,7 @@ import { listPath, useMeta } from './meta'
 import { SERIF, gradient, glassSx, type Accent } from './theme'
 import { IconBadge, menuIcon } from './components/ui'
 import { roleLabel } from './roles'
-import { AppearanceButton, SeasonDecor, useAppearance } from './appearance'
+import { AppearanceButton, SeasonDecor, SkyClouds, useAppearance } from './appearance'
 import { CdmsIdentity } from './components/Identity'
 import { todayIso } from './format'
 import Dashboard from './pages/Dashboard'
@@ -54,6 +54,7 @@ export default function App() {
       <Notifier />
       <div className="mesh-bg" />
       <SeasonDecor />
+      <SkyClouds />
       <AuthGate><Shell /></AuthGate>
     </>
   )
@@ -79,8 +80,13 @@ function Notifier() {
 
 /** Mirrors the light/dark choice as a class on <html> for the plain-CSS parts (mesh background, scrollbars). */
 function ModeClass() {
-  const mode = useResolvedMode()
-  useEffect(() => { document.documentElement.classList.toggle('dark', mode === 'dark') }, [mode])
+  const { mode, systemMode } = useColorScheme()
+  useLayoutEffect(() => {
+    // Until the mode is known, keep what the start-up script in index.html chose (otherwise the page flashes light first).
+    const resolved = mode === 'system' ? systemMode : mode
+    if (resolved !== 'light' && resolved !== 'dark') return
+    document.documentElement.classList.toggle('dark', resolved === 'dark')
+  }, [mode, systemMode])
   return null
 }
 

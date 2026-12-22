@@ -111,7 +111,7 @@ slow first start after an install (Windows scanning the new files) used that tim
 
 **What:** light-mode text is pure black; the shared glass surface is about 80% opaque in light mode (74% in dark); tiles and pills
 about 90% in light mode. Colour themes, grayscale and the church-season look apply to light mode only; dark mode and printed
-certificates are never changed by them.
+certificates are never changed by them. **One exception, by request:** the Blue sky theme also gives dark mode a night sky with stars.
 
 **Why:** staff read names and numbers all day; contrast comes before the glass effect.
 

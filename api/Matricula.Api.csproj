@@ -10,7 +10,7 @@
     <Company>Diocese of Kothamangalam</Company>
     <Description>CDMS - Centralized Data Management System, Parish Info</Description>
     <!-- Release version; the build script can override it: -p:Version=1.2.0 -->
-    <Version>1.4.2</Version>
+    <Version>1.5.0</Version>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 

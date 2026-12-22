@@ -260,10 +260,10 @@ const STARS = Array.from({ length: 96 }, (_, i) => {
  * fractal noise and softened, with a faintly blue-grey underside, so no two look alike. They also bob gently as they drift.
  */
 const CLOUDS = [
-  { seed: 3, top: 3, w: 520, dur: 140, delay: -40, op: 0.9, x: 8, bob: 23 },     { seed: 11, top: 15, w: 300, dur: 96, delay: -70, op: 0.75, x: 62, bob: 31 },
-  { seed: 7, top: 29, w: 600, dur: 165, delay: -120, op: 0.7, x: 30, bob: 37 },   { seed: 19, top: 47, w: 340, dur: 112, delay: -15, op: 0.72, x: 78, bob: 27 },
-  { seed: 5, top: 61, w: 520, dur: 150, delay: -90, op: 0.78, x: 12, bob: 41 },   { seed: 23, top: 77, w: 280, dur: 104, delay: -52, op: 0.6, x: 55, bob: 29 },
-  { seed: 13, top: 9, w: 220, dur: 84, delay: -60, op: 0.55, x: 90, bob: 33 },    { seed: 29, top: 86, w: 440, dur: 158, delay: -110, op: 0.6, x: 40, bob: 35 },
+  { seed: 3, top: 0, w: 860, dur: 150, delay: -40, op: 0.62, x: 8, bob: 23 },     { seed: 11, top: 14, w: 560, dur: 110, delay: -70, op: 0.5, x: 62, bob: 31 },
+  { seed: 7, top: 27, w: 980, dur: 175, delay: -120, op: 0.5, x: 30, bob: 37 },   { seed: 19, top: 46, w: 620, dur: 125, delay: -15, op: 0.5, x: 78, bob: 27 },
+  { seed: 5, top: 58, w: 900, dur: 160, delay: -90, op: 0.55, x: 12, bob: 41 },   { seed: 23, top: 76, w: 540, dur: 118, delay: -52, op: 0.42, x: 55, bob: 29 },
+  { seed: 13, top: 8, w: 420, dur: 92, delay: -60, op: 0.4, x: 90, bob: 33 },     { seed: 29, top: 84, w: 780, dur: 168, delay: -110, op: 0.42, x: 40, bob: 35 },
 ]
 
 function cloudShape(seed: number) {
@@ -278,7 +278,7 @@ function cloudShape(seed: number) {
     puffs.push({ x: 44 + t * 312 + (rnd() - 0.5) * 34, y: 116 - r * (0.55 + rnd() * 0.5) - (rnd() - 0.3) * 12, r })
   }
   for (let i = 0; i < 5; i++) puffs.push({ x: 24 + rnd() * 352, y: 98 + rnd() * 24, r: 7 + rnd() * 12 })   // small wisps
-  return { puffs, freq: 0.012 + rnd() * 0.01, scale: 22 + rnd() * 14, blur: 2.4 + rnd() * 2.2, base: 120 + rnd() * 90 }
+  return { puffs, freq: 0.012 + rnd() * 0.01, scale: 30 + rnd() * 16, blur: 7 + rnd() * 4, base: 120 + rnd() * 90 }
 }
 
 function Cloud({ c, i }: { c: (typeof CLOUDS)[number]; i: number }) {
@@ -288,17 +288,21 @@ function Cloud({ c, i }: { c: (typeof CLOUDS)[number]; i: number }) {
     <div className="sky-cloud" style={{ top: `${c.top}%`, opacity: c.op, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s`, ['--x' as string]: `${c.x}vw` }}>
       <svg className="sky-cloud-bob" viewBox="0 0 400 160" width={c.w} height={c.w * 0.4} style={{ animationDuration: `${c.bob}s`, animationDelay: `${-i * 4}s` }}>
         <defs>
-          <filter id={`${id}-f`} x="-15%" y="-35%" width="130%" height="170%">
+          <filter id={`${id}-f`} x="-30%" y="-60%" width="160%" height="220%">
             <feTurbulence type="fractalNoise" baseFrequency={`${sh.freq} ${sh.freq * 1.7}`} numOctaves="3" seed={c.seed} result="noise" />
             <feDisplacementMap in="SourceGraphic" in2="noise" scale={sh.scale} xChannelSelector="R" yChannelSelector="G" result="rough" />
             <feGaussianBlur in="rough" stdDeviation={sh.blur} />
           </filter>
-          <filter id={`${id}-s`} x="-20%" y="-40%" width="140%" height="200%"><feGaussianBlur stdDeviation="9" /></filter>
+          <filter id={`${id}-s`} x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14" /></filter>
+          <filter id={`${id}-h`} x="-40%" y="-80%" width="180%" height="260%"><feGaussianBlur stdDeviation="20" /></filter>
         </defs>
         {/* faintly blue-grey underside, then the white body */}
-        <g fill="#bcd3ee" opacity="0.55" filter={`url(#${id}-s)`} transform="translate(4 12)">
+        <g fill="#bcd3ee" opacity="0.35" filter={`url(#${id}-s)`} transform="translate(4 12)">
           <ellipse cx="200" cy="118" rx={150 + sh.base * 0.1} ry="18" />
           {sh.puffs.filter((_, k) => k % 2 === 0).map((p, k) => <circle key={k} cx={p.x} cy={p.y + p.r * 0.35} r={p.r * 0.9} />)}
+        </g>
+        <g fill="#ffffff" opacity="0.55" filter={`url(#${id}-h)`}>
+          {sh.puffs.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r={p.r * 1.35} />)}
         </g>
         <g fill="#ffffff" filter={`url(#${id}-f)`}>
           <ellipse cx="200" cy="116" rx="158" ry="15" />

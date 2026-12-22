@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
 ### Changed
+- **Clouds (Blue sky theme)** are bigger and lighter, with soft, diffused edges that melt into the sky.
 - **The application is now called CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**, its official name; "Matricula" was a working name and no longer appears on screen. Renamed in the browser tab, the sign-in and first-run screens, the sidebar, messages, the installer (Apps list, Start menu and desktop shortcut "CDMS Parish Info", the Windows service's display name, the setup file `CDMS-Setup-x.y.z-x64.exe`), the program's file properties and all documents.
 - **Internal names are unchanged on purpose** so installed copies upgrade in place and nobody's data has to move: the program file `Matricula.exe`, the Windows service name `Matricula` (`Start-Service Matricula`), the data folder `C:\ProgramData\Matricula` and the database `matricula.db`. The installer removes the old "Matricula" Start-menu and desktop shortcuts when it upgrades.
 - **Dashboard:** the top of the page is now a centred masthead with no card around it: a blue screen badge, "DIOCESE OF KOTHAMANGALAM" between two fine rules, a very large "CDMS", "CENTRALIZED DATA MANAGEMENT SYSTEM", a diamond divider and "PARISH INFO", with the season wish underneath. "Good morning" and "Here is what is happening in the parish today" are gone, and so is the parish profile. The sidebar and the sign-in screens carry a smaller version of the same identity, and **the sidebar shows the church name** (falls back to the parish name) instead of the place. There is no logo file: the identity is set in text and colour, and scales down for narrow windows.

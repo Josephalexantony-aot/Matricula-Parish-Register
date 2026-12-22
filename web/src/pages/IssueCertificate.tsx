@@ -136,7 +136,7 @@ export default function IssueCertificatePage() {
                       sx={(t) => ({
                         position: 'relative', display: 'flex', alignItems: 'center', gap: 1.5, textAlign: 'left', justifyContent: 'flex-start',
                         p: 1.75, borderRadius: '18px', minHeight: 84,
-                        background: on ? 'rgba(var(--accent-rgb), 0.12)' : t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.7)',
+                        background: on ? 'rgba(var(--accent-rgb), 0.12)' : t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
                         border: `1.5px solid ${on ? 'rgb(var(--accent-rgb))' : t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.95)'}`,
                         boxShadow: on ? '0 10px 26px -12px rgba(var(--accent-rgb), 0.6)' : 'inset 0 1px 0 rgba(255,255,255,0.4), 0 6px 18px -14px rgba(30,25,60,0.35)',
                         transition: 'transform .16s ease, box-shadow .16s ease, background .16s ease',
@@ -185,7 +185,7 @@ export default function IssueCertificatePage() {
                     return (
                       <Stack key={r.id} direction="row" spacing={1.5} sx={(t) => ({
                         alignItems: 'center', p: 1.25, borderRadius: '16px',
-                        background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.6)',
+                        background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.9)',
                         border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.9)'}`,
                         transition: 'background .15s ease', '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.95)' },
                       })}>

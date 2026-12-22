@@ -21,8 +21,8 @@ export type Accent = keyof typeof ACCENTS
 export const gradient = (a: Accent, angle = 135) => `linear-gradient(${angle}deg, ${ACCENTS[a][0]}, ${ACCENTS[a][1]})`
 
 const glass = {
-  light: { bg: 'rgba(255,255,255,0.55)', bgStrong: 'rgba(255,255,255,0.82)', border: 'rgba(255,255,255,0.6)', shadow: '0 8px 32px rgba(60, 50, 110, 0.10), 0 1.5px 4px rgba(60, 50, 110, 0.06)', highlight: 'inset 0 1px 0 rgba(255,255,255,0.7)' },
-  dark: { bg: 'rgba(22, 28, 48, 0.55)', bgStrong: 'rgba(22, 28, 48, 0.88)', border: 'rgba(255,255,255,0.12)', shadow: '0 10px 36px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0,0,0,0.3)', highlight: 'inset 0 1px 0 rgba(255,255,255,0.06)' },
+  light: { bg: 'rgba(255,255,255,0.80)', bgStrong: 'rgba(255,255,255,0.93)', border: 'rgba(255,255,255,0.6)', shadow: '0 8px 32px rgba(60, 50, 110, 0.10), 0 1.5px 4px rgba(60, 50, 110, 0.06)', highlight: 'inset 0 1px 0 rgba(255,255,255,0.7)' },
+  dark: { bg: 'rgba(22, 28, 48, 0.74)', bgStrong: 'rgba(22, 28, 48, 0.93)', border: 'rgba(255,255,255,0.12)', shadow: '0 10px 36px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0,0,0,0.3)', highlight: 'inset 0 1px 0 rgba(255,255,255,0.06)' },
 }
 
 /** Glass surface styles for the current mode (use inside sx callbacks: sx={(t) => glassSx(t)}). */
@@ -109,7 +109,7 @@ export function createAppTheme(primary = '#4f46e5') {
     MuiTableRow: {
       styleOverrides: {
         root: ({ theme: t }) => ({
-          '&.MuiTableRow-hover:hover': { backgroundColor: alpha('#ffffff', 0.45), ...t.applyStyles('dark', { backgroundColor: alpha('#ffffff', 0.05) }) },
+          '&.MuiTableRow-hover:hover': { backgroundColor: alpha('#ffffff', 0.7), ...t.applyStyles('dark', { backgroundColor: alpha('#ffffff', 0.05) }) },
         }),
       },
     },

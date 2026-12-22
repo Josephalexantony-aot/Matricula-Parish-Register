@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 ## [1.4.2] - 2026-12-22
 
 ### Changed
+- **Tables, cards and tiles are less transparent** for readability: the shared glass surface is about 80% opaque in light mode (was 55%) and 74% in dark mode (was 55%); tiles, action buttons and header pills are about 90% opaque in light mode; hovered table rows are stronger.
 - **Light mode text is now pure black** (`#000000`, was a dark purple-grey `rgb(29, 27, 46)`) for stronger contrast. Secondary (grey) text and dark mode are unchanged.
 
 ## [1.4.1] - 2026-12-21

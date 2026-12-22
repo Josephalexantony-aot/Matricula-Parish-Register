@@ -7,6 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 ## [Unreleased]
 
 ### Added
+- **Data clean-up** (*System → Data clean-up*, Vicar level): finds register entries and members that are **copies of each other** and removes the extra copies safely. The old system had no duplicate check and could save one entry hundreds of times; in one parish's data a single person's records had been copied about 2,765 times (284 members, 826 baptisms, 827 communions, 824 marriages, 14 deaths…), which inflated every count and caused 85% of the import findings.
+  - **Scan** (read-only): groups entries that are identical in every field (or identical except the registration number), shows which copy is kept and which would go, and can be downloaded as a list for the vicar to sign off. Groups of 10 or more identical copies are ticked for you; smaller groups are never ticked.
+  - **Clean up:** needs typing `CLEAN`; takes a **full backup first** (*Before clean-up*, in *System → Backups*); always keeps one copy per group; never removes a copy that a certificate was issued from or that has photos or documents; copies that other records still point to are left alone and reported; writes one entry per group to the Activity log.
+  - Takes about 3 seconds for 2,765 copies. Tested on a copy of real data: members 2,606 → 2,323, baptisms 2,997 → 2,174, communions 2,591 → 1,766, marriages 1,808 → 987, deaths 70 → 57.
+- Links to the new screen from *Data review* and the *Import report*.
+- Documentation: `docs/build/data-cleanup.md`, decision 12 in `docs/decisions.md`, and a clean-up step in the parish installation guide.
+
+### Changed
+- **The dashboard's *Needs Attention* number and the *Import report* are now live.** They used to count every finding in the one-time import report, so nothing could change them. A finding now counts only while its record still exists and has not been edited since the import: removing copies with the data clean-up, or fixing a record, reviews its findings. The card reads, for example, "665 · Import findings to review · 3,846 already reviewed"; the Import report page says how many are still open and can show the reviewed ones too. ("Parish details missing" is reviewed once the parish details are filled in.) On a copy of real data the number fell from 4,510 to 666 after the clean-up.
+- **Import report:** the list of findings is now paged (25, 50, 100 or 200 per page) instead of stopping at "the first 300", so every finding can be reached.
+- The "may this record be deleted?" rule is now one shared piece of code (`DeleteGuard`) used by the Delete button and by the clean-up; its behaviour is unchanged.
+- *System → Backups* shows a new kind, **Before clean-up**.
+
+### Added
 - **`docs/PARISH-INSTALLATION-GUIDE.md`:** a separate, step-by-step guide for installing Matricula in each parish (what to bring, the installer's pages, the first sign-in, checking the imported records, printing a test certificate, the first backup, other office PCs, *Send to phone*, stopping the old system, upgrading, a printable checklist, troubleshooting).
 - Developer notes `docs/build/appearance.md` and `docs/build/search-and-reports.md`.
 

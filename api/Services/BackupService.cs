@@ -7,7 +7,7 @@ public record BackupInfo(string Name, long SizeBytes, DateTime CreatedAt, string
 
 /// <summary>
 /// Consistent SQLite backups (VACUUM INTO works while the app is in use) kept in a "backups" folder next to the database.
-/// Automatic backups run daily; the newest 30 automatic ones are kept. Manual and pre-restore backups are never pruned.
+/// Automatic backups run daily; the newest 30 automatic ones are kept. Manual, pre-restore and pre-clean-up backups are never pruned.
 /// </summary>
 public partial class BackupService(string dbPath, ILogger<BackupService> log)
 {
@@ -16,7 +16,7 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     // Backups made before the program was renamed to Matricula are named parishnext-… and stay usable.
-    [GeneratedRegex(@"^(?:matricula|parishnext)-(auto|manual|before-restore)-\d{8}-\d{6}\.db$")]
+    [GeneratedRegex(@"^(?:matricula|parishnext)-(auto|manual|before-restore|before-cleanup)-\d{8}-\d{6}\.db$")]
     private static partial Regex ValidName();
 
     public static bool IsValidName(string name) => ValidName().IsMatch(name);
@@ -30,7 +30,7 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
         return new DirectoryInfo(Folder).GetFiles("*.db")
             .Where(f => IsValidName(f.Name))
             .OrderByDescending(f => f.Name[^18..])
-            .Select(f => new BackupInfo(f.Name, f.Length, f.CreationTimeUtc, f.Name.Split('-')[1] switch { "auto" => "Automatic", "manual" => "Manual", _ => "Before restore" }))
+            .Select(f => new BackupInfo(f.Name, f.Length, f.CreationTimeUtc, f.Name.Contains("-auto-") ? "Automatic" : f.Name.Contains("-manual-") ? "Manual" : f.Name.Contains("-before-cleanup-") ? "Before clean-up" : "Before restore"))
             .ToList();
     }
 

@@ -1,4 +1,4 @@
-﻿# Matricula — parish records
+# Matricula — parish records
 
 A modern replacement for the old PARISH INFO system (Apache + compiled C CGI programs), installed **separately in each parish**.
 It is a web application that runs on the parish PC as a Windows service; staff use it in a browser, and other office PCs (and phones)
@@ -26,7 +26,7 @@ can connect over the local network. No internet and no central server are needed
 - **Reports:** families, members and register counts for all time or a date range; charts (sacraments by year, members by age, gender); printable family lists by ward with user-chosen columns.
 - **Calendar and dashboard:** birthdays, anniversaries, death anniversaries, ward feast days and parish events; church-season look (Advent, Christmas, Lent, Easter, Pentecost…).
 - **Parish life:** institutions, informations, activities, administration and accounts (receipts and payment vouchers by financial year), about 58 modules in all.
-- **System:** sign-in with three access levels (Vicar, Parish Secretary, Trustee), activity log, daily automatic backups with restore, photos and documents on records, data review for duplicates, import of the old `parish.sl3` with a review report.
+- **System:** sign-in with three access levels (Vicar, Parish Secretary, Trustee), activity log, daily automatic backups with restore, photos and documents on records, data review for duplicates, **data clean-up** (finds and safely removes entries that are copies of each other; the old system could save one entry hundreds of times), import of the old `parish.sl3` with a review report.
 
 ## Stack
 

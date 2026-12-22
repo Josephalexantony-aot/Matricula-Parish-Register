@@ -236,7 +236,9 @@ export interface ImportReport {
   FinishedAt: string
   Counts: Record<string, [number, number]>
   Notes: Record<string, number>
-  Issues: { Severity: string; Table: string; LegacyId: number | null; Kind: string; Message: string }[]
+  Issues: { Severity: string; Table: string; LegacyId: number | null; Kind: string; Message: string; /** false once the record was removed or edited after the import */ Open?: boolean }[]
+  /** findings that still need attention now */
+  OpenIssues?: number
   MissingTablesOrColumns: string[]
 }
 

@@ -5,7 +5,7 @@ import {
   Alert, Avatar, Badge, Box, Snackbar, Button, ButtonBase, Collapse, Divider, IconButton, InputBase, Menu, MenuItem, Popover, Tooltip, Typography,
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
-import {
+import { Eraser,
   BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, Cross, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
   MapPinned, Moon, Plus, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, type LucideIcon,
 } from 'lucide-react'
@@ -22,6 +22,7 @@ import Families from './pages/Families'
 import FamilyDetailPage from './pages/FamilyDetail'
 import ParishionerDetailPage from './pages/ParishionerDetail'
 import IssueCertificatePage from './pages/IssueCertificate'
+import CleanupPage from './pages/Cleanup'
 import Certificates from './pages/Certificates'
 import CertificatePrint from './pages/CertificatePrint'
 import SettingsPage from './pages/Settings'
@@ -124,6 +125,7 @@ function Shell() {
             <Route path="/activity" element={<AuditLogPage />} />
             <Route path="/import" element={<ImportReportPage />} />
             <Route path="/review" element={<ReviewPage />} />
+            <Route path="/cleanup" element={<CleanupPage />} />
             <Route path="*" element={<Typography>Page not found.</Typography>} />
           </Routes>
         </Box>
@@ -241,6 +243,7 @@ function Sidebar() {
             <NavLink to="/backups" label="Backups" icon={DatabaseBackup} accent="teal" active={active('/backups')} dense />
             <NavLink to="/activity" label="Activity log" icon={History} accent="purple" active={active('/activity')} dense />
             <NavLink to="/review" label="Data review" icon={CopyCheck} accent="coral" active={active('/review')} dense />
+            <NavLink to="/cleanup" label="Data clean-up" icon={Eraser} accent="purple" active={active('/cleanup')} dense />
             <NavLink to="/import" label="Import report" icon={FileCheck2} accent="gold" active={active('/import')} dense />
           </>
         )}

@@ -19,6 +19,12 @@ public interface IModuleHandler
     Task<bool> DeleteAsync(ParishDbContext db, Guid id);
     Task<Dictionary<Guid, string>> TitlesAsync(ParishDbContext db, IEnumerable<Guid> ids);
     Task<object> LookupAsync(ParishDbContext db, string? q, int take = 20);
+    /// <summary>For each of <paramref name="ids"/> that is referenced through <paramref name="fieldKey"/>, how many rows reference it.</summary>
+    Task<Dictionary<Guid, int>> CountReferencesAsync(ParishDbContext db, string fieldKey, IReadOnlyCollection<Guid> ids);
+    /// <summary>Deletes many rows at once (no per-row audit; the caller writes its own summary).</summary>
+    Task<int> DeleteManyAsync(ParishDbContext db, IReadOnlyCollection<Guid> ids);
+    /// <summary>Groups of entries that are copies of each other (see <see cref="CloneGroup"/>). Reads only; changes nothing.</summary>
+    Task<List<CloneGroup>> FindCloneGroupsAsync(ParishDbContext db, HashSet<Guid> withCertificates, HashSet<Guid> withAttachments, HashSet<Guid> doomed);
 }
 
 /// <summary>Generic list/search/detail/create/update/delete for one module entity, driven by its <see cref="ModuleDef"/>.</summary>
@@ -264,6 +270,84 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         db.Set<T>().Remove(entity);
         await db.SaveChangesAsync();
         return true;
+    }
+
+    public async Task<Dictionary<Guid, int>> CountReferencesAsync(ParishDbContext db, string fieldKey, IReadOnlyCollection<Guid> ids)
+    {
+        var name = Pascal(fieldKey);
+        var result = new Dictionary<Guid, int>();
+        foreach (var chunk in ids.Chunk(400))
+        {
+            var rows = await db.Set<T>().AsNoTracking().Where(x => chunk.Contains(EF.Property<Guid?>(x, name)!.Value))
+                .GroupBy(x => EF.Property<Guid?>(x, name)!.Value).Select(g => new { Id = g.Key, N = g.Count() }).ToListAsync();
+            foreach (var r in rows) result[r.Id] = r.N;
+        }
+        return result;
+    }
+
+    public async Task<int> DeleteManyAsync(ParishDbContext db, IReadOnlyCollection<Guid> ids)
+    {
+        var n = 0;
+        foreach (var chunk in ids.Chunk(400))                    // SQLite allows about 999 parameters per statement
+            n += await db.Set<T>().Where(x => chunk.Contains(x.Id)).ExecuteDeleteAsync();
+        return n;
+    }
+
+    // ------------------------------------------------------------------ clones
+    private static string Norm(object? v) => v switch
+    {
+        null => "",
+        string t => t.Trim(),
+        DateOnly d => d.ToString("yyyy-MM-dd"),
+        IFormattable f => f.ToString(null, System.Globalization.CultureInfo.InvariantCulture) ?? "",
+        _ => v.ToString()?.Trim() ?? "",
+    };
+
+    /// <summary>
+    /// Finds copies: rows identical in every field (ignoring only the display order), then, among the rest, rows identical except
+    /// for the registration number. Groups need at least three filled-in fields, so blank placeholder rows are never grouped.
+    /// </summary>
+    public async Task<List<CloneGroup>> FindCloneGroupsAsync(ParishDbContext db, HashSet<Guid> withCertificates, HashSet<Guid> withAttachments, HashSet<Guid> doomed)
+    {
+        var rows = await db.Set<T>().AsNoTracking().ToListAsync();
+        // In the registers, each copy often links to its own copy of the member, so the links are not compared (every descriptive
+        // field still is). For members, the family link is part of the comparison.
+        var fields = Def.Fields.Where(f => f.Key != "sortOrder" && !(Def.Menu == "Registers" && f.Type == FieldType.Reference)).ToList();
+        var refs = Def.Fields.Where(f => f.Type == FieldType.Reference).ToList();
+        IEnumerable<Guid> Links(T r) => refs.Select(f => _props[f.Key].GetValue(r)).OfType<Guid>();
+        string Sig(T r, bool withNumber) => string.Join('\u001f', fields.Where(f => withNumber || f.Key != "registrationNo").Select(f => Norm(_props[f.Key].GetValue(r))));
+        int Filled(T r) => fields.Count(f => f.Key != "registrationNo" && Norm(_props[f.Key].GetValue(r)).Length > 0);
+        var pool = rows.Where(r => Filled(r) >= 3).ToList();
+
+        var result = new List<CloneGroup>();
+        CloneGroup? Build(string tier, string sig, List<T> members)
+        {
+            var ordered = members
+                .OrderByDescending(r => withCertificates.Contains(r.Id)).ThenByDescending(r => withAttachments.Contains(r.Id))
+                // keep the copy that does not point at a member copy that is about to be removed, and prefer one linked to a real member
+                .ThenBy(r => Links(r).Count(doomed.Contains)).ThenByDescending(r => Links(r).Count(l => !doomed.Contains(l)))
+                .ThenBy(r => r.LegacyId ?? long.MaxValue).ThenBy(r => r.CreatedAt).ThenBy(r => r.Id).ToList();
+            var keep = ordered[0];
+            var others = ordered.Skip(1).ToList();
+            var blocked = others.Where(r => withCertificates.Contains(r.Id) || withAttachments.Contains(r.Id)).Select(r => r.Id).ToList();
+            var summary = fields.Where(f => f.Type != FieldType.Reference && f.Key != "registrationNo")
+                .Select(f => (f.Label, Value: Norm(_props[f.Key].GetValue(keep)))).Where(x => x.Value.Length > 0).Take(7)
+                .Select(x => new KeyValuePair<string, string>(x.Label, x.Value.Length > 60 ? x.Value[..57] + "..." : x.Value)).ToList();
+            var hash = System.Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sig)))[..16].ToLowerInvariant();
+            return new CloneGroup(Def.Key, Def.Title, tier, $"{Def.Key}:{tier}:{hash}", members.Count, keep.Id,
+                others.Select(r => r.Id).Except(blocked).ToList(), blocked, Title(keep), summary);
+        }
+
+        // 1. identical in every field
+        var exact = pool.GroupBy(r => Sig(r, true)).Where(g => g.Count() > 1).ToList();
+        foreach (var g in exact) result.Add(Build("exact", g.Key, g.ToList())!);
+
+        // 2. identical except the registration number (the copies that are left after step 1 count once)
+        var removedInExact = result.SelectMany(g => g.Remove.Concat(g.Blocked)).ToHashSet();
+        var representatives = pool.Where(r => !removedInExact.Contains(r.Id)).ToList();
+        foreach (var g in representatives.GroupBy(r => Sig(r, false)).Where(g => g.Count() > 1))
+            if (g.Select(r => Sig(r, true)).Distinct().Count() > 1) result.Add(Build("sameExceptNumber", g.Key, g.ToList())!);
+        return result;
     }
 
     // ------------------------------------------------------------------ conversion

@@ -115,6 +115,14 @@ certificates are never changed by them.
 
 **Why:** staff read names and numbers all day; contrast comes before the glass effect.
 
+## 12. Copies are found by a tool, and removed only when an administrator confirms
+
+**What:** *System → Data clean-up* (`api/Endpoints/CleanupEndpoints.cs`) scans the nine registers and the member list for entries that are copies of each other: identical in every field, or identical except the registration number. Large runs of exact copies (10 or more) are suggested, smaller groups are never ticked. Removing needs an administrator to type `CLEAN`; a full backup (*Before clean-up*) is taken first; one copy of each group always stays (the one a certificate or attachment depends on, else one that points at a real member, else the oldest); copies that certificates or attachments depend on, or that other records still point to, are never removed; each group is written to the Activity log.
+
+**Why:** the old system had no duplicate check and no protection against saving twice. In one parish's data a single person's records had been cloned about 2,765 times (284 members, 826 baptisms, 827 communions, 824 marriages, 14 deaths, 21 betrothals), inflating every count (members 2,292 shown, about 2,009 real) and causing 85% of the import findings. Each parish's database is different, so the importer stays faithful (it never drops anything) and the clean-up is a separate, reviewed step. A register is a legal record, so nothing is merged or deleted without a person agreeing to it, and there is always a way back.
+
+**Not done by the tool:** entries that differ in any other field (such as a baptism entered twice with a different godparent) stay for a person to decide; the existing *Data review* lists members with more than one entry in a register.
+
 ## Open decisions
 
 Questions discussed but **not decided or not built**. Each needs an answer from the parish or the diocese.

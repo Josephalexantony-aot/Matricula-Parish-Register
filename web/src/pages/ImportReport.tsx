@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Box, Card, CardContent, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
+import { Alert, Box, Card, CardContent, Link, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { api, type ImportReport } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
 
@@ -26,6 +27,10 @@ export default function ImportReportPage() {
   return (
     <>
       <PageHeader title="Import report" subtitle={`Imported from ${r.SourcePath} on ${new Date(r.FinishedAt).toLocaleString()}`} />
+      <Alert severity="info" sx={{ mb: 2 }}>
+        Many findings in this list can come from one entry that the old system saved again and again (identical copies). Check{' '}
+        <Link component={RouterLink} to="/cleanup">Data clean-up</Link> first: it lists them and removes the extra copies safely, which also shortens the rest of this report.
+      </Alert>
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, mb: 3 }}>
         <Card>

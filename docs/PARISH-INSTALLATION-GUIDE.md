@@ -118,13 +118,14 @@ Open **Parish Settings** and enter everything collected in section 1: parish nam
 
    | Line | What to expect |
    |---|---|
-   | Families, Members, Religious Members | The same as the old system |
-   | Baptisms, Confirmations, Marriages | The same, or one to three higher (the old report skipped some entries) |
+   | Families, Members, Religious Members | The same as the old system (members include any identical copies until the clean-up) |
+   | Baptisms, Confirmations, Marriages | The same, or one to three higher (the old report skipped some entries). **Before the clean-up they include any identical copies**; afterwards they drop to the real numbers. |
    | **Holy Communions** | Often **much higher** than the old report. The old report left out entries with a blank or garbled date; the new one counts them all and shows "N without a date". |
    | **Transferred Members** | Often higher. The old line counted only members still marked "transfer", not those already moved. |
 
 2. Open **System → Import report**. It lists records the old system let through without checking. **Nothing was dropped.** The commonest are entries linked to a family that was deleted in the old system. They are kept without a family. Show the secretary, and leave the list; she can fix them over time.
-3. Open **System → Data review**. It lists members who appear **twice** in the same register (often an entry plus a "Copy"). Do not merge them by guessing: the right entry has to be checked against the physical register book.
+3. Open **System → Data clean-up** *before* judging the numbers. The old system could save one entry again and again, so some parishes' records contain **hundreds of identical copies** of the same entry (one parish had about 2,800), which inflate the counts and make up most of the import report. The screen lists them and shows which copy is kept. Show the list to the vicar (use **Download list** for a printout), and let an administrator run **Clean up…** once he agrees. A full backup is taken first, one copy of each group always stays, and nothing a certificate was issued from is removed. Groups of 10 or more identical copies are suggested; smaller groups are never ticked, and are checked against the register book.
+4. Open **System → Data review**. It lists members who appear **twice** in the same register (often an entry plus a "Copy"). Do not merge them by guessing: the right entry has to be checked against the physical register book.
 
 ### 2.7 Add accounts
 

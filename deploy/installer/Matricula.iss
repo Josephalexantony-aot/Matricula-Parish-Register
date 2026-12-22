@@ -1,6 +1,6 @@
 ﻿; Inno Setup script for Matricula (parish records).
 ; Build with deploy\build-release.ps1 (it publishes the app first), or:
-;   ISCC.exe /DAppVersion=1.4.0 /DArch=x64 deploy\installer\Matricula.iss
+;   ISCC.exe /DAppVersion=1.4.1 /DArch=x64 deploy\installer\Matricula.iss
 ;
 ; What the installer does:
 ;   â€¢ installs the program to C:\Program Files\Matricula (data lives separately in C:\ProgramData\Matricula)
@@ -13,7 +13,7 @@
 ;   â€¢ uninstall removes the program and service but KEEPS the data folder
 
 #ifndef AppVersion
-  #define AppVersion "1.4.0"
+  #define AppVersion "1.4.1"
 #endif
 #ifndef Arch
   #define Arch "x64"
@@ -210,6 +210,32 @@ begin
            'The program is installed; details are in:' + #13#10 + log, mbError, MB_OK);
 end;
 
+{ True when the service is in the RUNNING state. }
+function ServiceIsRunning: Boolean;
+begin
+  Result := Run(ExpandConstant('{cmd}'), '/C ""' + ExpandConstant('{sys}\sc.exe') + '" query {#ServiceName} | "' + ExpandConstant('{sys}\find.exe') + '" "RUNNING" >nul"') = 0;
+end;
+
+{
+  Starts the service and waits for it. The first start after an install can be slow (Windows scans the freshly copied files)
+  and Windows gives a service only 30 seconds to answer, so a failed start is retried: the second try is normally quick.
+}
+function StartServiceWithRetry: Boolean;
+var attempt, waited: Integer;
+begin
+  Result := False;
+  for attempt := 1 to 3 do
+  begin
+    WizardForm.StatusLabel.Caption := 'Starting Matricula (attempt ' + IntToStr(attempt) + ' of 3)...';
+    Run(ExpandConstant('{sys}\sc.exe'), 'start {#ServiceName}');
+    for waited := 1 to 30 do   { up to a minute for the service to come up }
+    begin
+      if ServiceIsRunning then begin Result := True; Exit; end;
+      Sleep(2000);
+    end;
+  end;
+end;
+
 procedure InstallService;
 var sc, host, binPath: string; lan: Boolean;
 begin
@@ -228,8 +254,11 @@ begin
   if lan then
     Run(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall add rule name="{#ServiceName}" dir=in action=allow protocol=TCP localport={#Port} profile=private,domain');
 
-  if Run(sc, 'start {#ServiceName}') <> 0 then
-    MsgBox('The Matricula service did not start. Check that nothing else uses port {#Port}, then restart the computer.', mbError, MB_OK);
+  if not StartServiceWithRetry then
+    MsgBox('The Matricula service did not start after three tries.' + #13#10#13#10 +
+           'Restart the computer, or start it by hand: open PowerShell as administrator and run' + #13#10 +
+           '    Start-Service Matricula' + #13#10 +
+           'If it still does not start, check that nothing else uses port {#Port}. The records are safe; nothing was deleted.', mbError, MB_OK);
 end;
 
 { Removes what the ParishNext version left behind. Runs only after the records were copied successfully. }

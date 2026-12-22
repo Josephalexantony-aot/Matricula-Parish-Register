@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-21
+
+### Fixed
+- **The service could fail to start right after an install or upgrade** (Windows: "service did not respond in time", 30-second limit). Found when upgrading an installed 1.3.0 to 1.4.0: the installer finished but the service stayed stopped; starting it by hand worked. Causes and fixes:
+  - The database update ran *before* the program connected to Windows' service manager, so a slow first start used up the 30 seconds. It now runs as soon as the service has connected (the web server still waits for it, so no request sees an old database).
+  - The program is now precompiled (ReadyToRun), so it starts faster.
+  - The installer now waits for the service and **retries starting it up to three times**, and if it still does not start it says how to start it by hand (`Start-Service Matricula`) and that no records were lost.
+
 ## [1.4.0] - 2026-12-21
 
 ### Added

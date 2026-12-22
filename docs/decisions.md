@@ -1,6 +1,6 @@
 # Design decisions
 
-Decisions on questions the old system left open (decided 20 Dec 2026). Each one says what the system does and why,
+Decisions on questions the old system left open, and later choices made while building (20–22 Dec 2026). Each one says what the system does and why,
 so it can be revisited with parish staff.
 
 ## 1. Register entries update the member record — fill gaps, never overwrite
@@ -67,3 +67,64 @@ has no gaps), issued certificates (the issue log), and users (disable them, so t
 
 **Why:** mistakes must be correctable everywhere, but the old system's habit of deleting families and leaving
 hundreds of members pointing at nothing must not return.
+
+## 7. Search: every word must match, the person's own name comes first
+
+**What:** in every list, each word typed must be found (in any searchable field, in any order), so "Rosamma Thomas" and
+"Thomas Rosamma" find the same people. Entries matching by their **own name** (the person, the couple, the family and house)
+are listed before entries that only matched through another field such as a parent's or godparent's name. `%` and `_` typed by a
+user are ordinary characters. The **Issue Certificate** picker searches only the record's own name and house (plus register and
+family numbers), because someone choosing whose certificate to issue wants that person, not every child whose mother has the name.
+Code: `api/Modules/SearchText.cs`, `ModuleEngine.ApplySearch`.
+
+**Why:** searching "Rosamma" in the baptism register returned 76 entries of which only 12 were for a Rosamma (the rest were children
+of mothers with that name), and a two-word search found nothing. Registers still search parents' names, so a child can be found by
+their mother's name; those matches simply come last.
+
+## 8. Access levels are named after parish roles
+
+**What:** the stored values stay `Admin`, `Clerk` and `Viewer`; the screens show **Vicar**, **Parish Secretary** and
+**Trustee (view only)**, each with a "who it is for" line (`web/src/roles.ts`). The level is about what someone may do, not their
+title: an assistant vicar who should manage users and backups is given *Vicar* access.
+
+**Why:** "Admin", "Clerk" and "Viewer" mean little to a parish; the new names say who should have which level.
+
+## 9. Send to phone: local network only, in memory, short-lived
+
+**What:** the PDF is held in the server's memory under a random 192-bit link for 10 minutes (one download plus 90 seconds for a
+phone's retry), then deleted. A phone on the same Wi-Fi scans a QR code and downloads it; no internet and no third-party service
+are involved. The installer's firewall rule covers **Private and Domain** networks only.
+
+**Why:** certificates carry names, dates of birth and parents' names, often for children. A cloud link or a WhatsApp Business
+integration would put them on a server outside the parish; a local, expiring, single-use link keeps them on the parish's own
+network. The cost is that the PC's Wi-Fi must be *Private* in Windows (see the installation guide).
+
+## 10. The service must connect to Windows quickly
+
+**What:** database migrations run as a hosted service (after the program connects to Windows' service manager, before the web server
+starts), the release is precompiled (ReadyToRun), and the installer retries starting the service up to three times.
+
+**Why:** Windows allows a service 30 seconds to connect. Upgrading an installed 1.3.0 to 1.4.0 left the service stopped because the
+slow first start after an install (Windows scanning the new files) used that time. Measured: connection after 2–4 s instead of ~14 s.
+
+## 11. Readability beats transparency; dark mode and printouts keep their own look
+
+**What:** light-mode text is pure black; the shared glass surface is about 80% opaque in light mode (74% in dark); tiles and pills
+about 90% in light mode. Colour themes, grayscale and the church-season look apply to light mode only; dark mode and printed
+certificates are never changed by them.
+
+**Why:** staff read names and numbers all day; contrast comes before the glass effect.
+
+## Open decisions
+
+Questions discussed but **not decided or not built**. Each needs an answer from the parish or the diocese.
+
+| Question | Notes |
+|---|---|
+| **Vicar and assistant vicar: end of service** | Parish settings holds only the current names, with no history. Proposed: a list of the parish's priests (name, role — Vicar, Assistant vicar, Acting vicar / Administrator — start date, end of service date), a one-step *Change vicar* that ends one term and starts the next (dates can be set ahead), the default signer on new certificates following the dates, and a handover checklist (disable the outgoing vicar's account, create the new vicar's own account, keep two Vicar-level accounts, back up first). The existing *Administration members* module already has From/To dates and could hold the list. Past certificates already keep the signer they were issued with. |
+| Reprints: original signer, or the current vicar? | Today a reprint keeps the original signer and date (a copy of what was issued). Some parishes may want a fresh extract signed by the current vicar with today's date. |
+| 965 old certificates have only "Vicar" as signer | The old system recorded the capacity, not the name. If the vicars' terms are entered, reprints could show the right name for the date. |
+| Rite wording | Syro-Malabar says "Vicar / Assistant Vicar"; Latin says "Parish Priest / Parochial Vicar". Labels could follow the rite chosen in settings. |
+| Firewall rule and Public networks | Windows often marks a new Wi-Fi *Public*, which blocks phones. Option: also allow Public networks, limited to the local subnet (`remoteip=LocalSubnet`): works at once, a slightly looser rule. Today the installer's rule is Private/Domain only and the guide tells the parish to set the Wi-Fi to Private. |
+| Age bands on Reports | Children under 13, youth 13–17 (as on the dashboard), adults 18–59 and seniors 60+. |
+| Code signing | The installer is unsigned, so Windows shows an "unknown publisher" warning. A certificate would remove it for every parish. |

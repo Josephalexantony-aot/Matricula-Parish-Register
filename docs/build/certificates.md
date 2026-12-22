@@ -53,7 +53,7 @@ parishioner `religious_details` → `piousAssociations`.
 * The sheet always uses white paper / black ink (independent of the app theme); Malayalam names use Nirmala UI / Noto Sans Malayalam.
 * Wording is the legacy text except two spelling fixes: "Here by" → "Hereby" (Transfer), "institution ." → "institution." (pre-marriage).
 * Unprintable: `typeKey` without a template (e.g. `legacy`) or a missing source record → message instead of the sheet; Print disabled.
-* Ward on the Aalmasthithi certificate prints the ward name (`wardIdTitle`); the bundle does not carry the ward number.
+* Ward on the Aalmasthithi certificate prints the ward number and name ("6. St. Sebastian"), as the old one did.
 
 ## Legacy import (`api/Import/LegacyImporter.Certificates.cs`)
 
@@ -91,3 +91,22 @@ ParishionerId/FamilyId come from the source record (for couples: the party, or t
 Rows whose source cannot be found keep their type but have no `SourceId` (warning "Certificate source not found"; the print page explains).
 
 Result on the test snapshot: 2 022 rows, 0 `legacy`, 44 without a source record, 0 ambiguous Form A.
+
+## Issuing, PDF and sending (added in 1.3.0)
+
+* **Issue Certificate page** (`web/src/pages/IssueCertificate.tsx`, route `/issue`): step 1 shows the 18 types in four groups (icon, colour and a one-line purpose
+  per type); step 2 lists the matching records, 12 per page with a pager. The types and the module each is issued from come from `/api/meta`
+  (`module.certificates`). The list asks for `nameOnly=true` so it finds the person, not their parents (`docs/decisions.md` §7). Choosing **Issue** opens the existing
+  `IssueDialog`, which posts to `/api/certificates/issue`. The page is reached from the dashboard's *Issue Certificate* action and the Certificate Center.
+* **Save PDF / Share** (`web/src/certificates/pdf.ts`): the sheet on screen (`.certificate-sheet`) is photographed with html2canvas and placed on A4 pages with jsPDF.
+  Page breaks are cut at the bottom edge of a table row or block, never through a line of text; continuation pages get the same top margin as printing.
+  A single certificate is about 280 KB; the 21-page family certificate of a 16-member family is about 2.4 MB (lower image quality for long documents).
+  The libraries are separate chunks loaded only when needed. File names are `Type-No-123-Name.pdf` (Latin letters only). *Share…* uses the browser's share sheet when it
+  can share files (secure context: `localhost`), otherwise the PDF is saved. The PDF is an image: *Print → Save as PDF* gives a text PDF.
+* **Send to phone** (`web/src/components/SendToPhone.tsx`, `api/Endpoints/PhoneShareEndpoints.cs`, `api/Services/PhoneShareStore.cs`): the browser uploads the PDF
+  (`POST /api/phone-share`, Vicar or Parish Secretary), the server keeps it in memory for 10 minutes under a 192-bit token and answers with the PC's private IPv4 addresses
+  (virtual adapters such as Docker or WSL are flagged); the dialog draws a QR code for `http://<ip>:<port>/d/<token>` and polls `/api/phone-share/{token}/status`. The phone's
+  `GET /d/{token}` is anonymous: one download, then 90 seconds of grace, then the file is gone. Cancel (`DELETE`) removes it at once. The server reports when it only listens
+  on `localhost` (the installer's *office network* option binds `0.0.0.0`), and the dialog explains how to turn it on.
+* **Download list** (`web/src/pages/Certificates.tsx`): fetches every certificate matching the current search and type (100 at a time, at most 5,000) and downloads a CSV with
+  a byte-order mark so Excel shows Malayalam.

@@ -1,6 +1,8 @@
-﻿# Building and installing Matricula
+# Building and releasing Matricula
 
-For whoever prepares releases and installs the system in parishes.
+For whoever **prepares releases** (the build PC). The step-by-step guide for installing in a parish is a separate document:
+**[PARISH-INSTALLATION-GUIDE.md](PARISH-INSTALLATION-GUIDE.md)**. This file covers building the installer, where data lives, upgrade
+behaviour, security notes and the fallback install.
 
 ---
 
@@ -16,98 +18,50 @@ For whoever prepares releases and installs the system in parishes.
 
 The parish PCs need **none** of these.
 
-### Build
+### A release, step by step
 
-In PowerShell, from the `parish-next` folder:
+1. **Bump the version** in three places (keep them equal): `<Version>` in `api/Matricula.Api.csproj`, `AppVersion` in
+   `deploy/installer/Matricula.iss`, and the default `-Version` in `deploy/build-release.ps1`.
+2. **Update [../CHANGELOG.md](../CHANGELOG.md):** move the *Unreleased* lines under a new version heading with the date.
+3. **Build**, in PowerShell from the `parish-next` folder:
 
-```powershell
-.\deploy\build-release.ps1 -Version 1.2.1
-```
+   ```powershell
+   .\deploy\build-release.ps1 -Version 1.4.2
+   ```
 
-It runs three steps: web screens → self-contained program (`publish\x64\`) → installer.
-Result: **`deploy\output\Matricula-Setup-1.2.1-x64.exe`** (about 40 MB). That single file is what you take to a parish.
+   It runs three steps: web screens → self-contained, precompiled program (`publish\x64\`) → installer.
+   Result: **`deploy\output\Matricula-Setup-1.4.2-x64.exe`** (about 45 MB). That single file is what you take to a parish.
+4. **Open a pull request** with the version bump and changelog, and merge it, so GitHub matches the installer.
 
-- Raise the version for every release (`1.0.1`, `1.1.0`…). Installing a higher version over an older one is an upgrade.
-- 32-bit Windows 10/11 PCs: `.\deploy\build-release.ps1 -Version 1.2.1 -Arch x86`.
-- If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File .\deploy\build-release.ps1 -Version 1.2.1`.
-- The build never includes a database, import reports or development settings — those stay on the build PC.
+Notes:
+
+- Raise the version for every release (`1.4.3`, `1.5.0`…). Installing a higher version over an older one is an upgrade.
+- 32-bit Windows 10/11 PCs: `.\deploy\build-release.ps1 -Version 1.4.2 -Arch x86`.
+- If PowerShell refuses to run the script: `powershell -ExecutionPolicy Bypass -File .\deploy\build-release.ps1 -Version 1.4.2`.
+- The program is published **ReadyToRun** (precompiled), which makes it start much faster (this matters for the first start after an
+  install, when Windows allows a service only 30 seconds to connect). The first build downloads the precompiler and takes several minutes.
+- `npm install` is used (not `npm ci`) so a build does not reinstall every package; add `-Clean` for a full reinstall.
+- **If the last step fails** with *"EndUpdateResource failed … excluding the Output folder from your antivirus"*, antivirus is scanning
+  the output at that moment. The program is already built; run only the installer step again (it normally works the second time):
+
+  ```powershell
+  & "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe" /DAppVersion=1.4.2 /DArch=x64 deploy\installer\Matricula.iss
+  ```
+
+  To stop it happening, exclude the `deploy\output` folder from the antivirus.
+- The build never includes a database, import reports or development settings: those stay on the build PC.
 
 ---
 
 ## 2. Installing in a parish
 
-### Before you go
+See **[PARISH-INSTALLATION-GUIDE.md](PARISH-INSTALLATION-GUIDE.md)**: what to bring, the installer's pages and options, creating the
+Vicar's account, checking the imported records, printing a test certificate, the first backup, other office PCs, *Send to phone*
+(including the Wi-Fi *Private* setting), stopping the old system, a printable checklist, and troubleshooting.
 
-- **PC:** Windows 10 or 11 (64-bit unless you built `-Arch x86`), ~500 MB free disk. **Windows 7/8 are not supported** (the old system ran there; check the parish PC first).
-- **Administrator rights** on the PC (installing a service needs them).
-- **Port 8585** must be free (the old system uses 8080, so both can run side by side).
-- A **USB drive** with the installer, and one for taking a backup of the old data.
-- Plan the switch-over for the end of a working day, with the parish secretary present to check the imported records.
-
-### Steps
-
-1. **Back up the old data first:** copy `C:\database\parish.sl3` (or whichever drive holds `\database`) to the USB drive.
-2. Run **`Matricula-Setup-1.2.1-x64.exe`** (right-click → *Run as administrator* if asked).
-3. **Old records page:** the installer finds `\database\parish.sl3` on any drive automatically. Keep it to import, browse to another copy, or clear the box for a parish starting fresh.
-   The old file is only read — never changed — and the old program keeps working.
-4. **Options:**
-   - *Let other computers in the parish office use it* — tick if the secretary or others use other PCs on the office network. Opens port 8585 in the firewall (private/office networks only).
-   - *Desktop shortcut*.
-5. Finish. The browser opens **http://localhost:8585**.
-6. **Create the Vicar's account** (first screen), then **Parish settings**: parish name, place, diocese, rite, vicar — printed on every certificate.
-7. Check **System → Import report** and **System → Data review** with the staff (see §4).
-8. Add accounts under **System → Users** — *Parish Secretary* for the office, *Trustee (view only)* for look-up only.
-9. **Stop the old system** once the import is checked, so nobody keeps entering records there (Administrator PowerShell):
-   ```powershell
-   Stop-Service Apache2.4
-   Set-Service Apache2.4 -StartupType Disabled
-   ```
-   Leave `\database\parish.sl3` in place as an archive. This also closes the old system's security hole (it lets anyone on the network run commands on its database).
-
-### Other computers in the office
-
-If the LAN option was ticked, other PCs open `http://<name-or-IP-of-the-parish-PC>:8585` in Edge or Chrome
-(find the IP with `ipconfig` on the parish PC). Give the parish PC a fixed IP in the router so the address does not change.
-
-### Sending a certificate to a phone
-
-*Send to phone* (on the certificate page) shows a QR code; a phone on the same Wi-Fi scans it and downloads the PDF straight
-from the parish PC. No internet is used. It needs:
-
-- the **LAN option** above (otherwise the dialog says the PC is not open to other devices);
-- the phone on the **same Wi-Fi** as the PC (not mobile data, and not a "guest" network that isolates devices);
-- the PC's Wi-Fi set to **Private** in Windows (see below).
-
-The link works for one download within 10 minutes; the file is held in memory only. The connection is plain HTTP, so use the parish's own Wi-Fi.
-
-#### If the phone keeps loading and nothing downloads
-
-The installer's firewall rule covers **Private and Domain** networks only. Windows often marks a Wi-Fi network as **Public**
-(the default for a new network), and then it silently drops the phone's request, so the phone just sits there loading.
-The fix is to set the PC's Wi-Fi to **Private**. Either way works; it is done once per PC.
-
-*Method 1 — Windows settings (no commands):*
-
-1. Open **Settings → Network & internet → Wi-Fi**.
-2. Click the **name of the connected network** (the properties page opens).
-3. Under *Network profile type*, choose **Private network**.
-4. Scan the QR code again.
-
-*Method 2 — PowerShell (as Administrator):*
-
-1. Right-click the Start button → **Terminal (Admin)** or **Windows PowerShell (Admin)**.
-2. Run (replace `Wi-Fi` if your adapter has another name; `Get-NetConnectionProfile` lists them):
-
-   ```powershell
-   Get-NetConnectionProfile                                              # check: NetworkCategory should read Public
-   Set-NetConnectionProfile -InterfaceAlias 'Wi-Fi' -NetworkCategory Private
-   Get-NetConnectionProfile                                              # check again: it should now read Private
-   ```
-3. Scan the QR code again.
-
-If it still does not connect: confirm the phone is on the same Wi-Fi (not mobile data), that the router does not isolate devices
-(*"client isolation"* / *"AP isolation"*), and that the LAN option was ticked when installing (`Get-NetTCPConnection -LocalPort 8585` should show `0.0.0.0`).
-Only set a network to *Private* when it is the parish's own trusted Wi-Fi.
+In short: back up the old `parish.sl3`, run `Matricula-Setup-x.y.z-x64.exe` as administrator, keep *Let other computers in the parish
+office use it* ticked if other PCs or phones will connect, create the Vicar's account, fill in *Parish Settings*, check the import, and take
+a backup to a USB drive.
 
 ---
 
@@ -141,9 +95,14 @@ Only set a network to *Private* when it is the parish's own trusted Wi-Fi.
   `C:\ProgramData\Matricula\matricula.db` **only if nobody has entered anything new yet**, and install again.
 
 **Upgrades**
-- Run the newer `Matricula-Setup-x.y.z.exe` on the parish PC. It stops the service, replaces the program and starts it
-  again; the database is upgraded automatically and all data, settings and accounts stay. Take a backup first anyway.
-- The LAN/firewall choice from the first install is remembered.
+- Run the newer `Matricula-Setup-x.y.z.exe` on the parish PC; **do not uninstall first**. It stops the service, replaces the program and
+  starts it again; the database is upgraded automatically and all data, settings and accounts stay. Take a backup first anyway.
+- **Keep the *office network* option ticked** on the options page if it was ticked before. Windows normally pre-ticks the previous choice;
+  if it is cleared, the installer closes the service to other devices and removes its firewall rule. (Only an upgrade from the old
+  *ParishNext* keeps the setting automatically.)
+- The installer waits for the service and **retries starting it up to three times**. The first start after an install can be slow
+  while Windows scans the new files, and Windows gives a service only 30 seconds to connect. If it still does not start, run
+  `Start-Service Matricula` as administrator; no data is lost.
 
 **Upgrading a computer that has "ParishNext" (versions before 1.1.0, when the program was renamed Matricula)**
 - Run the Matricula setup as usual. It finds the old installation and **copies** the records, accounts, settings and
@@ -171,9 +130,9 @@ Only set a network to *Private* when it is the parish's own trusted Wi-Fi.
 | Problem | Check |
 |---|---|
 | Browser says the site can't be reached | *Services* → **Matricula (parish records)** is *Running*; start it, or restart the PC |
-| Service will not start | Something else uses port 8585 (`Get-NetTCPConnection -LocalPort 8585`) |
+| Service will not start | Restart the PC, then `Start-Service Matricula` (administrator PowerShell). If it still fails, something else may use port 8585 (`Get-NetTCPConnection -LocalPort 8585`) |
 | Other PCs cannot connect | LAN option was not ticked (re-run the installer and tick it), the network is set to *Public*, or the IP changed |
-| *Send to phone* shows the QR code but the phone keeps loading | The PC's Wi-Fi is set to *Public* in Windows: set it to *Private* (two methods in *Sending a certificate to a phone*), and check the phone is on the same Wi-Fi |
+| *Send to phone* shows the QR code but the phone keeps loading | The PC's Wi-Fi is set to *Public* in Windows: set it to *Private* (two methods in the [Parish Installation Guide](PARISH-INSTALLATION-GUIDE.md#212-sending-a-certificate-to-a-phone-optional)), and check the phone is on the same Wi-Fi |
 | Certificates show a blank heading | *Parish settings* not filled in |
 | Printed certificates start too high/low on letterhead paper | *Parish settings → Certificate printing → blank space at the top* |
 

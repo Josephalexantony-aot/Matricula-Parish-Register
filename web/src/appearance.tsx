@@ -247,14 +247,6 @@ export function SeasonDecor() {
 
 // ---------------------------------------------------------------------------------------------- clouds
 
-/** Soft white clouds that drift slowly across the Blue sky theme (light mode; still when "reduce motion" is on; never printed). */
-const CLOUDS = [
-  { top: 4, w: 360, dur: 110, delay: -30, op: 0.85, x: 8 },   { top: 16, w: 220, dur: 78, delay: -60, op: 0.7, x: 62 },
-  { top: 31, w: 440, dur: 130, delay: -95, op: 0.6, x: 30 },  { top: 49, w: 270, dur: 92, delay: -12, op: 0.65, x: 78 },
-  { top: 63, w: 380, dur: 118, delay: -70, op: 0.7, x: 12 },  { top: 78, w: 210, dur: 84, delay: -40, op: 0.55, x: 55 },
-  { top: 10, w: 170, dur: 66, delay: -48, op: 0.5, x: 90 },   { top: 88, w: 320, dur: 125, delay: -85, op: 0.55, x: 40 },
-]
-
 /** Twinkling stars for the night sky (Blue sky theme in dark mode). Fixed pseudo-random positions, so the sky is the same on every visit. */
 const STARS = Array.from({ length: 96 }, (_, i) => {
   const r = (k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) }
@@ -262,21 +254,68 @@ const STARS = Array.from({ length: 96 }, (_, i) => {
   return { x: r(1) * 100, y: r(2) * 100, size: big ? 2.6 + r(3) * 1.4 : 1 + r(3) * 1.3, dur: 2.8 + r(4) * 5, delay: -r(6) * 8, op: 0.45 + r(7) * 0.5, big }
 })
 
+/**
+ * Soft white clouds that drift slowly across the Blue sky theme (light mode; still when "reduce motion" is on; never printed).
+ * Each cloud is built from a couple of dozen puffs of different sizes (taller in the middle, flat underneath), roughened with
+ * fractal noise and softened, with a faintly blue-grey underside, so no two look alike. They also bob gently as they drift.
+ */
+const CLOUDS = [
+  { seed: 3, top: 3, w: 520, dur: 140, delay: -40, op: 0.9, x: 8, bob: 23 },     { seed: 11, top: 15, w: 300, dur: 96, delay: -70, op: 0.75, x: 62, bob: 31 },
+  { seed: 7, top: 29, w: 600, dur: 165, delay: -120, op: 0.7, x: 30, bob: 37 },   { seed: 19, top: 47, w: 340, dur: 112, delay: -15, op: 0.72, x: 78, bob: 27 },
+  { seed: 5, top: 61, w: 520, dur: 150, delay: -90, op: 0.78, x: 12, bob: 41 },   { seed: 23, top: 77, w: 280, dur: 104, delay: -52, op: 0.6, x: 55, bob: 29 },
+  { seed: 13, top: 9, w: 220, dur: 84, delay: -60, op: 0.55, x: 90, bob: 33 },    { seed: 29, top: 86, w: 440, dur: 158, delay: -110, op: 0.6, x: 40, bob: 35 },
+]
+
+function cloudShape(seed: number) {
+  let st = seed * 7919 + 104729
+  const rnd = () => { st = (st * 9301 + 49297) % 233280; return st / 233280 }
+  const puffs: { x: number; y: number; r: number }[] = []
+  const n = 18 + Math.floor(rnd() * 8)
+  for (let i = 0; i < n; i++) {
+    const t = (i + rnd() * 0.8) / n
+    const dome = Math.sin(Math.PI * Math.min(1, t))                       // tall in the middle, low at the ends
+    const r = 14 + dome * (24 + rnd() * 26) * (0.6 + rnd() * 0.8)
+    puffs.push({ x: 44 + t * 312 + (rnd() - 0.5) * 34, y: 116 - r * (0.55 + rnd() * 0.5) - (rnd() - 0.3) * 12, r })
+  }
+  for (let i = 0; i < 5; i++) puffs.push({ x: 24 + rnd() * 352, y: 98 + rnd() * 24, r: 7 + rnd() * 12 })   // small wisps
+  return { puffs, freq: 0.012 + rnd() * 0.01, scale: 22 + rnd() * 14, blur: 2.4 + rnd() * 2.2, base: 120 + rnd() * 90 }
+}
+
+function Cloud({ c, i }: { c: (typeof CLOUDS)[number]; i: number }) {
+  const sh = useMemo(() => cloudShape(c.seed), [c.seed])
+  const id = `cloud-${i}`
+  return (
+    <div className="sky-cloud" style={{ top: `${c.top}%`, opacity: c.op, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s`, ['--x' as string]: `${c.x}vw` }}>
+      <svg className="sky-cloud-bob" viewBox="0 0 400 160" width={c.w} height={c.w * 0.4} style={{ animationDuration: `${c.bob}s`, animationDelay: `${-i * 4}s` }}>
+        <defs>
+          <filter id={`${id}-f`} x="-15%" y="-35%" width="130%" height="170%">
+            <feTurbulence type="fractalNoise" baseFrequency={`${sh.freq} ${sh.freq * 1.7}`} numOctaves="3" seed={c.seed} result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale={sh.scale} xChannelSelector="R" yChannelSelector="G" result="rough" />
+            <feGaussianBlur in="rough" stdDeviation={sh.blur} />
+          </filter>
+          <filter id={`${id}-s`} x="-20%" y="-40%" width="140%" height="200%"><feGaussianBlur stdDeviation="9" /></filter>
+        </defs>
+        {/* faintly blue-grey underside, then the white body */}
+        <g fill="#bcd3ee" opacity="0.55" filter={`url(#${id}-s)`} transform="translate(4 12)">
+          <ellipse cx="200" cy="118" rx={150 + sh.base * 0.1} ry="18" />
+          {sh.puffs.filter((_, k) => k % 2 === 0).map((p, k) => <circle key={k} cx={p.x} cy={p.y + p.r * 0.35} r={p.r * 0.9} />)}
+        </g>
+        <g fill="#ffffff" filter={`url(#${id}-f)`}>
+          <ellipse cx="200" cy="116" rx="158" ry="15" />
+          {sh.puffs.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r={p.r} />)}
+        </g>
+      </svg>
+    </div>
+  )
+}
+
 export function SkyClouds() {
   const { effective } = useAppearance()
   if (effective.key !== 'sky') return null
   return (
     <>
       <div className="sky-clouds" aria-hidden="true">
-        {CLOUDS.map((c, i) => (
-          <svg key={i} className="sky-cloud" viewBox="0 0 200 90" width={c.w} height={c.w * 0.45}
-            style={{ top: `${c.top}%`, opacity: c.op, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s`, ['--x' as string]: `${c.x}vw` }}>
-            <g fill="#ffffff">
-              <circle cx="52" cy="58" r="27" /><circle cx="88" cy="42" r="34" /><circle cx="128" cy="50" r="29" /><circle cx="158" cy="63" r="21" />
-              <rect x="30" y="58" width="150" height="30" rx="15" />
-            </g>
-          </svg>
-        ))}
+        {CLOUDS.map((c, i) => <Cloud key={i} c={c} i={i} />)}
       </div>
       <div className="sky-stars" aria-hidden="true">
         {STARS.map((st, i) => (

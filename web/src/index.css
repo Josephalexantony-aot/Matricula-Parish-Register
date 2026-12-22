@@ -173,11 +173,13 @@ html[data-gray="on"]:not(.dark) { filter: grayscale(1); }
 
 /* Blue sky theme: soft white clouds drifting slowly behind the glass (light mode only) */
 .sky-clouds { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.sky-cloud { position: absolute; left: 0; will-change: transform; filter: blur(1.6px) drop-shadow(0 8px 18px rgba(255,255,255,0.7)); animation: cloud-drift linear infinite; }
-@keyframes cloud-drift { from { transform: translateX(-45vw); } to { transform: translateX(112vw); } }
+.sky-cloud { position: absolute; left: 0; will-change: transform; animation: cloud-drift linear infinite; }
+.sky-cloud-bob { display: block; overflow: visible; animation: cloud-bob ease-in-out infinite alternate; }
+@keyframes cloud-drift { from { transform: translateX(-50vw); } to { transform: translateX(112vw); } }
+@keyframes cloud-bob { from { transform: translateY(-7px) scaleY(0.97); } to { transform: translateY(8px) scaleY(1.03); } }
 .dark .sky-clouds { display: none; }
 @media print { .sky-clouds { display: none !important; } }
-@media (prefers-reduced-motion: reduce) { .sky-cloud { animation: none !important; left: var(--x, 0); } }
+@media (prefers-reduced-motion: reduce) { .sky-cloud, .sky-cloud-bob { animation: none !important; } .sky-cloud { left: var(--x, 0); } }
 
 /* Blue sky in dark mode: a night sky with twinkling stars (the only theme that changes dark mode) */
 html.dark[data-palette="sky"] .mesh-bg {

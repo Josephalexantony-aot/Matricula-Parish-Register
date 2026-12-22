@@ -51,7 +51,7 @@ tiles, quick-action buttons and header pills about 90% in light mode (`docs/deci
 
 ## Blue sky: clouds by day, stars by night (`SkyClouds` in `appearance.tsx`, rules at the end of `index.css`)
 Shown only when Blue sky is the look in force (`html[data-palette="sky"]`), so a church season that overrides the theme hides it.
-* **Light mode:** eight soft white SVG clouds drift left to right at 66 to 130 seconds per crossing, at different heights and with negative delays so the sky is already full on load (`@keyframes cloud-drift`).
+* **Light mode:** eight soft white clouds drift left to right at 84 to 165 seconds per crossing, at different heights and with negative delays so the sky is already full on load (`@keyframes cloud-drift`), and bob gently up and down (`cloud-bob`). Each cloud is generated (`cloudShape`) from 23 to 30 puffs of random sizes, taller in the middle and flat underneath, roughened with SVG fractal noise (`feTurbulence` + `feDisplacementMap`) and softened with a blur, over a blurred blue-grey underside, so no two clouds look alike. They run at 60 frames per second.
 * **Dark mode:** `html.dark[data-palette="sky"] .mesh-bg` is a deep navy sky that lightens towards the horizon, with 96 twinkling stars at fixed pseudo-random positions (the same sky every visit; about one in ten is larger and brighter).
 * Both layers sit behind the glass (`z-index: -1`), are hidden when printing, and stand still when "reduce motion" is on. No other theme's dark mode is touched.
 

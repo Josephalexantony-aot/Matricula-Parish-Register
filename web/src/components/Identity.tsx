@@ -68,3 +68,64 @@ export function CdmsIdentity({ size }: { size: Size }) {
     </Box>
   )
 }
+
+/** A short fading line, used on both sides of a heading. */
+function Rule({ side, width = 88 }: { side: 'left' | 'right'; width?: number }) {
+  return (
+    <Box sx={(t) => ({
+      width, height: '1.5px', borderRadius: 1, display: { xs: 'none', md: 'block' },
+      background: `linear-gradient(${side === 'left' ? '90deg' : '270deg'}, transparent, ${t.palette.mode === 'dark' ? 'rgba(255,160,102,0.75)' : 'rgba(224,90,40,0.7)'})`,
+    })} />
+  )
+}
+
+/**
+ * The dashboard masthead: the application's identity centred on the page, without a card around it.
+ * Screen badge, "DIOCESE OF KOTHAMANGALAM" between two rules, a large "CDMS", the full name, a diamond divider and "PARISH INFO".
+ */
+export function CdmsBanner() {
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', position: 'relative' }}>
+      {/* a soft glow behind the badge */}
+      <Box sx={(t) => ({
+        position: 'absolute', top: -30, width: 340, height: 220, pointerEvents: 'none', zIndex: 0,
+        background: t.palette.mode === 'dark' ? 'radial-gradient(closest-side, rgba(60,140,245,0.22), transparent)' : 'radial-gradient(closest-side, rgba(40,140,255,0.20), transparent)',
+      })} />
+      <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <MonitorBadge size={84} />
+
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0, md: 2 }, mt: 2.25 }}>
+          <Rule side="left" />
+          <Typography component="div" sx={(t) => ({
+            fontSize: { xs: 10, md: 14 }, fontWeight: 800, letterSpacing: { xs: '0.14em', md: '0.34em' }, pl: { xs: '0.14em', md: '0.34em' }, lineHeight: 1.2, whiteSpace: 'nowrap',
+            ...gradientText('linear-gradient(90deg,#f0792f,#c0392b)', 'linear-gradient(90deg,#ffa066,#ff7a66)')(t),
+          })}>{IDENTITY.diocese}</Typography>
+          <Rule side="right" />
+        </Box>
+
+        <Typography component="div" sx={(t) => ({
+          fontSize: 'clamp(76px, 10vw, 128px)', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 0.95, mt: 0.5, pr: '0.04em',
+          ...gradientText('linear-gradient(180deg,#3fa9ff 0%,#0b63d6 55%,#08358f 100%)', 'linear-gradient(180deg,#9bd0ff 0%,#4a98f5 55%,#2563d8 100%)')(t),
+          filter: t.palette.mode === 'dark' ? 'drop-shadow(0 6px 16px rgba(74,152,245,0.40))' : 'drop-shadow(0 3px 0 rgba(255,255,255,0.95)) drop-shadow(0 10px 16px rgba(11,99,214,0.30))',
+        })}>{IDENTITY.name}</Typography>
+
+        <Typography component="div" sx={(t) => ({
+          fontSize: { xs: 10.5, md: 16.5 }, fontWeight: 800, letterSpacing: { xs: '0.04em', md: '0.16em' }, pl: { xs: '0.04em', md: '0.16em' }, lineHeight: 1.3, mt: 1,
+          ...gradientText('linear-gradient(180deg,#e0453a,#9a1b14)', 'linear-gradient(180deg,#ff9a8c,#ee5d4f)')(t),
+        })}>{IDENTITY.full}</Typography>
+
+        {/* diamond divider */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, my: 1.75 }}>
+          <Rule side="left" width={56} />
+          <Box sx={{ width: 7, height: 7, transform: 'rotate(45deg)', background: 'linear-gradient(135deg,#f0792f,#c0392b)', borderRadius: '1px' }} />
+          <Rule side="right" width={56} />
+        </Box>
+
+        <Typography component="div" sx={(t) => ({
+          fontSize: { xs: 20, md: 30 }, fontWeight: 300, letterSpacing: '0.34em', lineHeight: 1.1, pl: '0.34em',
+          color: t.palette.mode === 'dark' ? '#e3b7b1' : '#b2605d',
+        })}>{IDENTITY.product}</Typography>
+      </Box>
+    </Box>
+  )
+}

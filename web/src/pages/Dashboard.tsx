@@ -1,16 +1,16 @@
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Box, Button, ButtonBase, Card, Link, Skeleton, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, ButtonBase, Card, Link, Skeleton, Typography } from '@mui/material'
 import {
-  AlertTriangle, BarChart3, CalendarClock, ChevronRight, Droplets, Home, MapPinned, ScrollText, Users, type LucideIcon, MapPin, Landmark, UserRound, Phone } from 'lucide-react'
-import { api, qs, type Settings } from '../api'
+  AlertTriangle, BarChart3, CalendarClock, ChevronRight, Droplets, Home, MapPinned, ScrollText, Users, type LucideIcon} from 'lucide-react'
+import { api, qs } from '../api'
 import { useAuth } from '../auth'
 import { WISH_FONTS, useAppearance } from '../appearance'
-import { CdmsIdentity } from '../components/Identity'
+import { CdmsBanner } from '../components/Identity'
 import { ErrorBox } from '../components/common'
 import { IconBadge, Pill, SectionTitle, moduleIcon } from '../components/ui'
 import { fmtDateLong, todayIso } from '../format'
-import { SERIF, gradient, type Accent } from '../theme'
+import { gradient, type Accent } from '../theme'
 import { canReprint } from './Certificates'
 
 interface DashboardStats {
@@ -38,44 +38,23 @@ export default function Dashboard() {
   const { season, effective, wishFont } = useAppearance()
   const wf = WISH_FONTS.find((f) => f.key === wishFont) ?? WISH_FONTS[0]
   const { data, isLoading, error } = useQuery({ queryKey: ['stats'], queryFn: () => api.get<DashboardStats>('/stats') })
-  const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
-  const parishPlace = [settings.data?.parishName && settings.data.parishName !== settings.data.churchName ? settings.data.parishName : null, settings.data?.place].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')
   if (error) return <ErrorBox error={error} />
 
   return (
     <>
-      {/* Identity: the application name first, then the parish it is running for */}
-      <Card sx={{
-        mb: 3, p: { xs: 2.5, md: 3.5 }, pt: { xs: 3, md: 4 }, display: 'grid', gap: { xs: 3, lg: 4.5 }, gridTemplateColumns: { xs: '1fr', lg: '1.25fr 1fr' }, alignItems: 'center',
-        position: 'relative', overflow: 'hidden',
-        '&::before': { content: '""', position: 'absolute', left: 0, right: 0, top: 0, height: 5, background: 'linear-gradient(90deg, #0b63d6, #55b4ff 55%, #f0792f)' },
-      }}>
-        <CdmsIdentity size="hero" />
-        <Box sx={{ borderLeft: { lg: '1px solid' }, borderTop: { xs: '1px solid', lg: 'none' }, borderColor: 'divider', pl: { lg: 4.5 }, pt: { xs: 2.5, lg: 0 } }}>
-          <Typography component="div" sx={{ fontSize: 11.5, fontWeight: 800, letterSpacing: '0.2em', color: 'text.secondary' }}>PARISH</Typography>
-          <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: { xs: 30, md: 34 }, lineHeight: 1.08, mt: 0.25 }}>
-            {settings.data?.churchName || settings.data?.parishName || 'Parish details not set'}
+      {/* Masthead: the application's identity, centred, with no card around it */}
+      <Box sx={{ mt: { xs: 1, md: 2 }, mb: { xs: 4, md: 5 } }}>
+        <CdmsBanner />
+        {season.greeting && (
+          <Typography sx={{
+            mt: 3, textAlign: 'center', fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.7, md: wf.size * 0.8 }, lineHeight: 1.25,
+            fontStyle: wf.key === 'classic' ? 'italic' : 'normal', textShadow: '0 1px 0 rgba(255,255,255,0.5)',
+            color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
+          }}>
+            {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
           </Typography>
-          <Stack spacing={1} sx={{ mt: 2 }}>
-            {parishPlace && <InfoRow icon={MapPin} text={parishPlace} />}
-            {(settings.data?.forane || settings.data?.diocese) && (
-              <InfoRow icon={Landmark} text={[settings.data?.forane && `${settings.data.forane} Forane`, settings.data?.diocese && (/^diocese/i.test(settings.data.diocese) ? settings.data.diocese : `Diocese of ${settings.data.diocese}`)].filter(Boolean).join(' · ')} />
-            )}
-            {settings.data?.vicarName && <InfoRow icon={UserRound} text={`Vicar: ${settings.data.vicarName}`} />}
-            {settings.data?.phone && <InfoRow icon={Phone} text={settings.data.phone} />}
-          </Stack>
-          {season.greeting && (
-            <Typography sx={{
-              mt: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'divider',
-              fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.7, md: wf.size * 0.72 }, lineHeight: 1.25,
-              fontStyle: wf.key === 'classic' ? 'italic' : 'normal', textShadow: '0 1px 0 rgba(255,255,255,0.5)',
-              color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
-            }}>
-              {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
-            </Typography>
-          )}
-        </Box>
-      </Card>
+        )}
+      </Box>
 
       {data && !data.settingsComplete && (
         <Alert severity="warning" sx={{ mb: 3 }} action={isAdmin && <Button component={RouterLink} to="/settings" color="inherit">Open settings</Button>}>
@@ -273,14 +252,3 @@ function QuickActions() {
   )
 }
 
-/** One line of the parish profile: a small tinted icon and the text. */
-function InfoRow({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
-  return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-      <Box sx={(t) => ({ width: 28, height: 28, borderRadius: '9px', display: 'grid', placeItems: 'center', flexShrink: 0, color: t.palette.mode === 'dark' ? '#8cc8ff' : '#0b63d6', background: t.palette.mode === 'dark' ? 'rgba(74,152,245,0.16)' : 'rgba(11,99,214,0.09)' })}>
-        <Icon size={15} strokeWidth={2.2} />
-      </Box>
-      <Typography sx={{ fontSize: 14.5, fontWeight: 600 }}>{text}</Typography>
-    </Stack>
-  )
-}

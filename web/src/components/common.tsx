@@ -2,14 +2,15 @@ import type { ReactNode } from 'react'
 import { Alert, Box, Chip, CircularProgress, InputAdornment, Stack, TextField, Typography } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import { statusLabel } from '../format'
+import { SERIF } from '../theme'
 
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     // The buttons keep their natural size: when there is not enough room they move to a second line instead of squeezing.
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} useFlexGap sx={{ mb: 3, alignItems: { sm: 'flex-end' }, justifyContent: 'space-between', flexWrap: { sm: 'wrap' } }}>
       <Box sx={{ flex: { sm: '1 1 260px' }, minWidth: 0 }}>
-        <Typography variant="h5" sx={{ fontWeight: 600 }}>{title}</Typography>
-        {subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
+        <Typography component="h1" sx={{ fontFamily: SERIF, fontSize: { xs: 34, md: 44 }, fontWeight: 700, lineHeight: 1.05, letterSpacing: '-0.01em' }}>{title}</Typography>
+        {subtitle && <Typography color="text.secondary" sx={{ mt: 0.75 }}>{subtitle}</Typography>}
       </Box>
       {actions && <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', justifyContent: 'flex-end', ml: { sm: 'auto' } }}>{actions}</Stack>}
     </Stack>

@@ -1,4 +1,4 @@
-﻿; Inno Setup script for Matricula (parish records).
+; Inno Setup script for CDMS Parish Info (Diocese of Kothamangalam).
 ; Build with deploy\build-release.ps1 (it publishes the app first), or:
 ;   ISCC.exe /DAppVersion=1.4.2 /DArch=x64 deploy\installer\Matricula.iss
 ;
@@ -18,7 +18,9 @@
 #ifndef Arch
   #define Arch "x64"
 #endif
-#define AppName "Matricula"
+; The name people see (Apps list, Start menu, shortcuts, installer title). Folders, the service and the program file keep the internal name "Matricula", so installed copies are upgraded in place.
+#define AppName "CDMS Parish Info"
+#define AppFolder "Matricula"
 #define ServiceName "Matricula"
 #define OldName "ParishNext"
 #define Port "8585"
@@ -30,7 +32,7 @@ AppId={{7E3B6C9A-4F2D-4C61-9B8E-2D5A1F0C8E41}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-DefaultDirName={autopf}\{#AppName}
+DefaultDirName={autopf}\{#AppFolder}
 UsePreviousAppDir=no
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -41,7 +43,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif
 OutputDir=..\output
-OutputBaseFilename=Matricula-Setup-{#AppVersion}-{#Arch}
+OutputBaseFilename=CDMS-Setup-{#AppVersion}-{#Arch}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -57,7 +59,7 @@ Name: "lan"; Description: "Let other computers in the parish office use it (open
 Name: "desktopicon"; Description: "Create a desktop shortcut"
 
 [Dirs]
-Name: "{commonappdata}\{#AppName}"
+Name: "{commonappdata}\{#AppFolder}"
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb"
@@ -67,6 +69,11 @@ Source: "Matricula.ico"; DestDir: "{app}"; Flags: ignoreversion
 Filename: "{app}\Matricula.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{#Port}/"
 Filename: "{app}\Matricula.url"; Section: "InternetShortcut"; Key: "IconFile"; String: "{app}\Matricula.ico"
 Filename: "{app}\Matricula.url"; Section: "InternetShortcut"; Key: "IconIndex"; String: "0"
+
+[InstallDelete]
+; Shortcuts of versions that used the name Matricula
+Type: files; Name: "{autoprograms}\Matricula.lnk"
+Type: files; Name: "{autodesktop}\Matricula.lnk"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\Matricula.url"; IconFilename: "{app}\Matricula.ico"
@@ -86,7 +93,7 @@ var
   OldAppDir: string;       { where the previous (ParishNext) program was installed }
   OldLanRule: Boolean;     { the previous install had opened the firewall for the office network }
 
-function DataDir: string; begin Result := ExpandConstant('{commonappdata}\{#AppName}'); end;
+function DataDir: string; begin Result := ExpandConstant('{commonappdata}\{#AppFolder}'); end;
 function NewDb: string; begin Result := DataDir + '\matricula.db'; end;
 function OldDataDir: string; begin Result := ExpandConstant('{commonappdata}\{#OldName}'); end;
 function OldDb: string; begin Result := OldDataDir + '\parishnext.db'; end;
@@ -226,7 +233,7 @@ begin
   Result := False;
   for attempt := 1 to 3 do
   begin
-    WizardForm.StatusLabel.Caption := 'Starting Matricula (attempt ' + IntToStr(attempt) + ' of 3)...';
+    WizardForm.StatusLabel.Caption := 'Starting CDMS (attempt ' + IntToStr(attempt) + ' of 3)...';
     Run(ExpandConstant('{sys}\sc.exe'), 'start {#ServiceName}');
     for waited := 1 to 30 do   { up to a minute for the service to come up }
     begin
@@ -246,8 +253,8 @@ begin
   if ServiceExists('{#ServiceName}') then
     Run(sc, 'config {#ServiceName} binPath= ' + binPath + ' start= auto')
   else
-    Run(sc, 'create {#ServiceName} binPath= ' + binPath + ' start= auto DisplayName= "{#AppName} (parish records)"');
-  Run(sc, 'description {#ServiceName} "Matricula parish records. Open http://localhost:{#Port} in a browser."');
+    Run(sc, 'create {#ServiceName} binPath= ' + binPath + ' start= auto DisplayName= "{#AppName}"');
+  Run(sc, 'description {#ServiceName} "CDMS Parish Info (Diocese of Kothamangalam). Open http://localhost:{#Port} in a browser."');
   Run(sc, 'failure {#ServiceName} reset= 86400 actions= restart/5000/restart/5000/restart/30000');
 
   Run(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="{#ServiceName}"');
@@ -255,7 +262,7 @@ begin
     Run(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall add rule name="{#ServiceName}" dir=in action=allow protocol=TCP localport={#Port} profile=private,domain');
 
   if not StartServiceWithRetry then
-    MsgBox('The Matricula service did not start after three tries.' + #13#10#13#10 +
+    MsgBox('The CDMS service did not start after three tries.' + #13#10#13#10 +
            'Restart the computer, or start it by hand: open PowerShell as administrator and run' + #13#10 +
            '    Start-Service Matricula' + #13#10 +
            'If it still does not start, check that nothing else uses port {#Port}. The records are safe; nothing was deleted.', mbError, MB_OK);

@@ -1,6 +1,6 @@
 # Appearance: colour themes, grayscale, church-season look, greeting fonts
 
-All of it is **light mode only**. Dark mode keeps its own look whatever is chosen (`html.dark` pins `--accent-rgb`, and the dark mesh uses fixed colours).
+Colour themes, grayscale and the church-season look are **light mode only**. Dark mode keeps its own look whatever is chosen (`html.dark` pins `--accent-rgb`, and the dark mesh uses fixed colours), with one exception: the **Blue sky** theme turns dark mode into a night sky with stars (below).
 Printed certificates and lists are never changed.
 
 ## Files
@@ -13,7 +13,7 @@ Printed certificates and lists are never changed.
 | `web/src/index.css` | CSS variables for the light background (`--m-base`, `--m1…4`, `--g-a`, `--g-b`, `--accent-rgb`), `.season-decor` animations, the grayscale rule |
 
 ## Colour themes and grayscale
-Six palettes (Champagne is the default, then Ocean, Rose, Forest, Sunset, Lavender) each set the background gradient, the two drifting glows and the accent colour through CSS variables.
+Six palettes (Champagne is the default, then Ocean, Rose, Forest, Sunset, Blue sky) each set the background gradient, the two drifting glows and the accent colour through CSS variables.
 **Grayscale** is `html[data-gray="on"]:not(.dark) { filter: grayscale(1) }`, switched off when printing.
 
 ## Church-season look
@@ -48,3 +48,12 @@ All are bundled with `@fontsource`, so they work offline.
 ## Surfaces and text
 Light-mode text is pure black (`text.primary` `#000000`); grey secondary text is unchanged. The shared glass surface (cards, tables, dialogs) is about 80% opaque in light mode and 74% in dark;
 tiles, quick-action buttons and header pills about 90% in light mode (`docs/decisions.md` §11).
+
+## Blue sky: clouds by day, stars by night (`SkyClouds` in `appearance.tsx`, rules at the end of `index.css`)
+Shown only when Blue sky is the look in force (`html[data-palette="sky"]`), so a church season that overrides the theme hides it.
+* **Light mode:** eight soft white clouds drift left to right at 84 to 165 seconds per crossing, at different heights and with negative delays so the sky is already full on load (`@keyframes cloud-drift`), and bob gently up and down (`cloud-bob`). Each cloud is generated (`cloudShape`) from 23 to 30 puffs of random sizes, taller in the middle and flat underneath, roughened with SVG fractal noise (`feTurbulence` + `feDisplacementMap`) and softened with a blur, over a blurred blue-grey underside, so no two clouds look alike. They run at 60 frames per second.
+* **Dark mode:** `html.dark[data-palette="sky"] .mesh-bg` is a deep navy sky that lightens towards the horizon, with 96 twinkling stars at fixed pseudo-random positions (the same sky every visit; about one in ten is larger and brighter).
+* Both layers sit behind the glass (`z-index: -1`), are hidden when printing, and stand still when "reduce motion" is on. No other theme's dark mode is touched.
+
+## Light/dark without a flash
+A small script in `web/index.html` reads the saved mode (`mui-mode`) or the system setting and sets `html.dark`, the colour scheme and the page colour **before the first paint**; `main.tsx` starts React in the same mode (`initialMode`, not `system`); `ModeClass` in `App.tsx` keeps the class in step with a layout effect and leaves it alone until the mode is known; and `.mesh-bg` no longer has a colour transition. Before this, dark-mode users saw a light first frame and a slow fade on every load.

@@ -6,7 +6,20 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Matricula · Parish Records</title>
+    <title>CDMS · Parish Info</title>
+    <script>
+      // Apply the saved (or system) light/dark choice before anything is drawn, so a dark-mode user never sees a light flash.
+      (function () {
+        try {
+          var m = localStorage.getItem('mui-mode');
+          var dark = m === 'dark' || ((m === null || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var d = document.documentElement;
+          if (dark) d.classList.add('dark');
+          d.style.colorScheme = dark ? 'dark' : 'light';
+          d.style.backgroundColor = dark ? '#0a0f1f' : '#f7f3ec';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

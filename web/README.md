@@ -1,6 +1,6 @@
-# Matricula — web app
+# CDMS — web app
 
-The React + TypeScript + Vite front end of Matricula. The project overview is in the [main README](../README.md); this file is only about this folder.
+The React + TypeScript + Vite front end of CDMS Parish Info. The project overview is in the [main README](../README.md); this file is only about this folder.
 
 ```powershell
 npm install

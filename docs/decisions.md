@@ -111,7 +111,7 @@ slow first start after an install (Windows scanning the new files) used that tim
 
 **What:** light-mode text is pure black; the shared glass surface is about 80% opaque in light mode (74% in dark); tiles and pills
 about 90% in light mode. Colour themes, grayscale and the church-season look apply to light mode only; dark mode and printed
-certificates are never changed by them.
+certificates are never changed by them. **One exception, by request:** the Blue sky theme also gives dark mode a night sky with stars.
 
 **Why:** staff read names and numbers all day; contrast comes before the glass effect.
 
@@ -122,6 +122,14 @@ certificates are never changed by them.
 **Why:** the old system had no duplicate check and no protection against saving twice. In one parish's data a single person's records had been cloned about 2,765 times (284 members, 826 baptisms, 827 communions, 824 marriages, 14 deaths, 21 betrothals), inflating every count (members 2,292 shown, about 2,009 real) and causing 85% of the import findings. Each parish's database is different, so the importer stays faithful (it never drops anything) and the clean-up is a separate, reviewed step. A register is a legal record, so nothing is merged or deleted without a person agreeing to it, and there is always a way back.
 
 **Not done by the tool:** entries that differ in any other field (such as a baptism entered twice with a different godparent) stay for a person to decide; the existing *Data review* lists members with more than one entry in a register.
+
+## 13. The application is called CDMS; internal names stay
+
+**What:** the official name is **CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**. Everything people see uses it. The program file (`Matricula.exe`), the Windows service name (`Matricula`), the data folder (`C:\ProgramData\Matricula`), the database (`matricula.db`) and the code namespace keep the working name.
+
+**Why:** "Matricula" was a working name chosen during development; the official name must not be shared with another name. Renaming the service and moving every parish's data folder again (as when ParishNext became Matricula) would risk the records for no visible benefit, and staff never see those names except in a few support commands (`Start-Service Matricula`). If a full internal rename is wanted later, the installer already has the pattern for it (copy the data, switch the service, remove the old program).
+
+**Identity:** with no logo file, the name is set in text: a blue screen badge, "DIOCESE OF KOTHAMANGALAM", "CDMS", "CENTRALIZED DATA MANAGEMENT SYSTEM", "PARISH INFO" (`web/src/components/Identity.tsx`). When an official logo image exists it can replace the badge in that one component, the installer icon and the browser icon.
 
 ## Open decisions
 

@@ -35,8 +35,8 @@ export const PALETTES: ThemePalette[] = [
     mesh: ['190, 225, 185', '170, 225, 215', '235, 235, 175', '245, 245, 225'], glow: ['110, 190, 130', '90, 190, 180'] },
   { key: 'sunset', label: 'Sunset', primary: '#c2531c', rgb: '194, 83, 28', base: '#fbf0e6',
     mesh: ['255, 205, 160', '255, 185, 170', '255, 225, 150', '255, 240, 220'], glow: ['255, 150, 90', '250, 120, 120'] },
-  { key: 'lavender', label: 'Lavender', primary: '#6a4bd0', rgb: '106, 75, 208', base: '#f3f0fa',
-    mesh: ['215, 195, 255', '180, 195, 255', '250, 195, 235', '245, 235, 255'], glow: ['160, 130, 255', '240, 150, 220'] },
+  { key: 'sky', label: 'Blue sky', primary: '#1c7ed6', rgb: '28, 126, 214', base: '#e3f1fd',
+    mesh: ['132, 196, 250', '104, 176, 245', '186, 222, 252', '232, 244, 255'], glow: ['255, 255, 255', '110, 185, 250'] },
 ]
 
 /** Liturgical colours, softened to match the glass look. Ordinary Time has none: it uses the chosen colour theme. */
@@ -245,6 +245,88 @@ export function SeasonDecor() {
   )
 }
 
+// ---------------------------------------------------------------------------------------------- clouds
+
+/** Twinkling stars for the night sky (Blue sky theme in dark mode). Fixed pseudo-random positions, so the sky is the same on every visit. */
+const STARS = Array.from({ length: 96 }, (_, i) => {
+  const r = (k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) }
+  const big = r(5) > 0.9
+  return { x: r(1) * 100, y: r(2) * 100, size: big ? 2.6 + r(3) * 1.4 : 1 + r(3) * 1.3, dur: 2.8 + r(4) * 5, delay: -r(6) * 8, op: 0.45 + r(7) * 0.5, big }
+})
+
+/**
+ * Soft white clouds that drift slowly across the Blue sky theme (light mode; still when "reduce motion" is on; never printed).
+ * Each cloud is built from a couple of dozen puffs of different sizes (taller in the middle, flat underneath), roughened with
+ * fractal noise and softened, with a faintly blue-grey underside, so no two look alike. They also bob gently as they drift.
+ */
+const CLOUDS = [
+  { seed: 3, top: 3, w: 520, dur: 140, delay: -40, op: 0.9, x: 8, bob: 23 },     { seed: 11, top: 15, w: 300, dur: 96, delay: -70, op: 0.75, x: 62, bob: 31 },
+  { seed: 7, top: 29, w: 600, dur: 165, delay: -120, op: 0.7, x: 30, bob: 37 },   { seed: 19, top: 47, w: 340, dur: 112, delay: -15, op: 0.72, x: 78, bob: 27 },
+  { seed: 5, top: 61, w: 520, dur: 150, delay: -90, op: 0.78, x: 12, bob: 41 },   { seed: 23, top: 77, w: 280, dur: 104, delay: -52, op: 0.6, x: 55, bob: 29 },
+  { seed: 13, top: 9, w: 220, dur: 84, delay: -60, op: 0.55, x: 90, bob: 33 },    { seed: 29, top: 86, w: 440, dur: 158, delay: -110, op: 0.6, x: 40, bob: 35 },
+]
+
+function cloudShape(seed: number) {
+  let st = seed * 7919 + 104729
+  const rnd = () => { st = (st * 9301 + 49297) % 233280; return st / 233280 }
+  const puffs: { x: number; y: number; r: number }[] = []
+  const n = 18 + Math.floor(rnd() * 8)
+  for (let i = 0; i < n; i++) {
+    const t = (i + rnd() * 0.8) / n
+    const dome = Math.sin(Math.PI * Math.min(1, t))                       // tall in the middle, low at the ends
+    const r = 14 + dome * (24 + rnd() * 26) * (0.6 + rnd() * 0.8)
+    puffs.push({ x: 44 + t * 312 + (rnd() - 0.5) * 34, y: 116 - r * (0.55 + rnd() * 0.5) - (rnd() - 0.3) * 12, r })
+  }
+  for (let i = 0; i < 5; i++) puffs.push({ x: 24 + rnd() * 352, y: 98 + rnd() * 24, r: 7 + rnd() * 12 })   // small wisps
+  return { puffs, freq: 0.012 + rnd() * 0.01, scale: 22 + rnd() * 14, blur: 2.4 + rnd() * 2.2, base: 120 + rnd() * 90 }
+}
+
+function Cloud({ c, i }: { c: (typeof CLOUDS)[number]; i: number }) {
+  const sh = useMemo(() => cloudShape(c.seed), [c.seed])
+  const id = `cloud-${i}`
+  return (
+    <div className="sky-cloud" style={{ top: `${c.top}%`, opacity: c.op, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s`, ['--x' as string]: `${c.x}vw` }}>
+      <svg className="sky-cloud-bob" viewBox="0 0 400 160" width={c.w} height={c.w * 0.4} style={{ animationDuration: `${c.bob}s`, animationDelay: `${-i * 4}s` }}>
+        <defs>
+          <filter id={`${id}-f`} x="-15%" y="-35%" width="130%" height="170%">
+            <feTurbulence type="fractalNoise" baseFrequency={`${sh.freq} ${sh.freq * 1.7}`} numOctaves="3" seed={c.seed} result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale={sh.scale} xChannelSelector="R" yChannelSelector="G" result="rough" />
+            <feGaussianBlur in="rough" stdDeviation={sh.blur} />
+          </filter>
+          <filter id={`${id}-s`} x="-20%" y="-40%" width="140%" height="200%"><feGaussianBlur stdDeviation="9" /></filter>
+        </defs>
+        {/* faintly blue-grey underside, then the white body */}
+        <g fill="#bcd3ee" opacity="0.55" filter={`url(#${id}-s)`} transform="translate(4 12)">
+          <ellipse cx="200" cy="118" rx={150 + sh.base * 0.1} ry="18" />
+          {sh.puffs.filter((_, k) => k % 2 === 0).map((p, k) => <circle key={k} cx={p.x} cy={p.y + p.r * 0.35} r={p.r * 0.9} />)}
+        </g>
+        <g fill="#ffffff" filter={`url(#${id}-f)`}>
+          <ellipse cx="200" cy="116" rx="158" ry="15" />
+          {sh.puffs.map((p, k) => <circle key={k} cx={p.x} cy={p.y} r={p.r} />)}
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+export function SkyClouds() {
+  const { effective } = useAppearance()
+  if (effective.key !== 'sky') return null
+  return (
+    <>
+      <div className="sky-clouds" aria-hidden="true">
+        {CLOUDS.map((c, i) => <Cloud key={i} c={c} i={i} />)}
+      </div>
+      <div className="sky-stars" aria-hidden="true">
+        {STARS.map((st, i) => (
+          <span key={i} className={st.big ? 'sky-star big' : 'sky-star'}
+            style={{ left: `${st.x}%`, top: `${st.y}%`, width: st.size, height: st.size, animationDuration: `${st.dur}s`, animationDelay: `${st.delay}s`, ['--o' as string]: st.op }} />
+        ))}
+      </div>
+    </>
+  )
+}
+
 // ---------------------------------------------------------------------------------------------- picker
 
 /** Little round preview of a palette's background gradient. */
@@ -325,7 +407,7 @@ export function AppearanceButton({ buttonSx }: { buttonSx?: object }) {
               label={<Box><Typography variant="body2" sx={{ fontWeight: 600 }}>Grayscale</Typography><Typography variant="caption" color="text.secondary">Removes all colours</Typography></Box>} />
           </Box>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
-            {dark ? 'You are in dark mode: it keeps its own look. These choices show in light mode.' : 'Applies to light mode. Dark mode keeps its own look. Printouts never change.'}
+            {dark ? 'In dark mode only Blue sky changes the look (a night sky with stars); the other choices show in light mode.' : 'Applies to light mode. Dark mode keeps its own look, except Blue sky, which becomes a night sky. Printouts never change.'}
           </Typography>
         </Box>
       </Popover>

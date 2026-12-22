@@ -1,5 +1,5 @@
 <#
-  Installs Matricula on a parish PC as a Windows service (run as Administrator).
+  Installs CDMS Parish Info on a parish PC as a Windows service (run as Administrator).
   This is what the future Inno Setup installer will do automatically.
 
     .\install-service.ps1 -AppDir "C:\Program Files\Matricula" [-LegacyDb "C:\database\parish.sl3"] [-Port 8585] [-Lan]
@@ -36,7 +36,7 @@ if (Get-Service Matricula -ErrorAction SilentlyContinue) {
   Stop-Service Matricula
   sc.exe config Matricula binPath= $bin | Out-Null
 } else {
-  New-Service -Name Matricula -BinaryPathName $bin -DisplayName 'Matricula (parish records)' -StartupType Automatic `
+  New-Service -Name Matricula -BinaryPathName $bin -DisplayName 'CDMS Parish Info' -StartupType Automatic `
     -Description "Parish records system. Open http://localhost:$Port" | Out-Null
   sc.exe failure Matricula reset= 86400 actions= restart/5000/restart/5000/restart/30000 | Out-Null
 }
@@ -46,4 +46,4 @@ if ($Lan -and -not (Get-NetFirewallRule -DisplayName 'Matricula' -ErrorAction Si
 }
 
 Start-Service Matricula
-Write-Host "Matricula is running: http://localhost:$Port"
+Write-Host "CDMS Parish Info is running: http://localhost:$Port"

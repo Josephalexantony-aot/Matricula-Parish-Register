@@ -1,10 +1,43 @@
 # Changelog
 
-All notable changes to Matricula (parish records) are listed here, newest first.
+All notable changes to CDMS Parish Info (formerly called Matricula during development) are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow `MAJOR.MINOR.PATCH`.
 **Keep this file up to date:** add a line under *Unreleased* with every change, and move it under a new version heading when the installer is built.
 
 ## [Unreleased]
+
+## [1.5.0] - 2026-12-22
+
+### Changed
+- **Clouds (Blue sky theme)** are bigger and lighter, with soft, diffused edges that melt into the sky.
+- **The application is now called CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**, its official name; "Matricula" was a working name and no longer appears on screen. Renamed in the browser tab, the sign-in and first-run screens, the sidebar, messages, the installer (Apps list, Start menu and desktop shortcut "CDMS Parish Info", the Windows service's display name, the setup file `CDMS-Setup-x.y.z-x64.exe`), the program's file properties and all documents.
+- **Internal names are unchanged on purpose** so installed copies upgrade in place and nobody's data has to move: the program file `Matricula.exe`, the Windows service name `Matricula` (`Start-Service Matricula`), the data folder `C:\ProgramData\Matricula` and the database `matricula.db`. The installer removes the old "Matricula" Start-menu and desktop shortcuts when it upgrades.
+- **Dashboard:** the top of the page is now a centred masthead with no card around it: a blue screen badge, "DIOCESE OF KOTHAMANGALAM" between two fine rules, a very large "CDMS", "CENTRALIZED DATA MANAGEMENT SYSTEM", a diamond divider and "PARISH INFO", with the season wish underneath. "Good morning" and "Here is what is happening in the parish today" are gone, and so is the parish profile. The sidebar and the sign-in screens carry a smaller version of the same identity, and **the sidebar shows the church name** (falls back to the parish name) instead of the place. There is no logo file: the identity is set in text and colour, and scales down for narrow windows.
+
+- **Dashboard buttons:** *Quick Record* moved from the top bar to the top-left corner of the CDMS masthead, and a matching **Issue Certificate** button was added in the top-right corner. Both are pills in the blue family of the CDMS name (Quick Record azure, Issue Certificate deep indigo) with white text and the icon in a small circle. On Issue Certificate a light wave keeps spreading from its icon circle to catch the eye; the button itself never blinks or moves (the wave is still when Windows animations are off). Quick Record is now on the dashboard only; the top bar keeps search, notifications, appearance, the date and the season.
+- **Dashboard, Ward Population & Families:** the bars use a soft pastel range (blue, sky, periwinkle, mint, lavender), thin and flat, instead of strong rainbow colours.
+- **Colour themes:** *Lavender* is gone; **Blue sky** is new: a sky-blue background with soft white clouds drifting slowly across it (light mode). The clouds are generated, not drawn: each is made of many puffs of random sizes with ragged, soft edges, a flat base and a faint blue-grey underside, and they bob gently as they drift, so no two look alike. In **dark mode** the Blue sky theme becomes a **night sky with twinkling stars**; every other theme's dark mode is unchanged. Clouds and stars stand still when Windows animations are off and are never printed. (Someone who had chosen Lavender falls back to the default theme.)
+- **Dashboard:** a soft glow sits behind the season wish ("Blessed Advent — the Lord is near."): a halo in the season's colour in light mode, gold in dark mode.
+- **Search box:** the "Ctrl K" badge is gone; an **X** appears while something is typed and clears it (Esc clears too).
+- **Fonts:** "PARISH INFO" is set in the same elegant serif as the headings (Cormorant Garamond, semi-bold, widely spaced), and **every page heading** (Families, Settings, Certificates, the registers and so on) now uses the large serif heading of the Reports page.
+
+### Fixed
+- **The application flashed between light and dark when a page loaded** for anyone using dark mode: the first frame was drawn light, then it switched to dark and the background faded slowly across. The light/dark choice (or the PC's setting) is now applied before anything is drawn (a small script in `index.html`), the app starts in the same mode, the `dark` class is no longer removed and re-added while starting, and the background no longer fades between the two looks. Measured in a browser: 0 switches (it was 1 on every load, plus a 1.2-second fade).
+
+### Added
+### Added
+- **Data clean-up** (*System → Data clean-up*, Vicar level): finds register entries and members that are **copies of each other** and removes the extra copies safely. The old system had no duplicate check and could save one entry hundreds of times; in one parish's data a single person's records had been copied about 2,765 times (284 members, 826 baptisms, 827 communions, 824 marriages, 14 deaths…), which inflated every count and caused 85% of the import findings.
+  - **Scan** (read-only): groups entries that are identical in every field (or identical except the registration number), shows which copy is kept and which would go, and can be downloaded as a list for the vicar to sign off. Groups of 10 or more identical copies are ticked for you; smaller groups are never ticked.
+  - **Clean up:** needs typing `CLEAN`; takes a **full backup first** (*Before clean-up*, in *System → Backups*); always keeps one copy per group; never removes a copy that a certificate was issued from or that has photos or documents; copies that other records still point to are left alone and reported; writes one entry per group to the Activity log.
+  - Takes about 3 seconds for 2,765 copies. Tested on a copy of real data: members 2,606 → 2,323, baptisms 2,997 → 2,174, communions 2,591 → 1,766, marriages 1,808 → 987, deaths 70 → 57.
+- Links to the new screen from *Data review* and the *Import report*.
+- Documentation: `docs/build/data-cleanup.md`, decision 12 in `docs/decisions.md`, and a clean-up step in the parish installation guide.
+
+### Changed
+- **The dashboard's *Needs Attention* number and the *Import report* are now live.** They used to count every finding in the one-time import report, so nothing could change them. A finding now counts only while its record still exists and has not been edited since the import: removing copies with the data clean-up, or fixing a record, reviews its findings. The card reads, for example, "665 · Import findings to review · 3,846 already reviewed"; the Import report page says how many are still open and can show the reviewed ones too. ("Parish details missing" is reviewed once the parish details are filled in.) On a copy of real data the number fell from 4,510 to 666 after the clean-up.
+- **Import report:** the list of findings is now paged (25, 50, 100 or 200 per page) instead of stopping at "the first 300", so every finding can be reached.
+- The "may this record be deleted?" rule is now one shared piece of code (`DeleteGuard`) used by the Delete button and by the clean-up; its behaviour is unchanged.
+- *System → Backups* shows a new kind, **Before clean-up**.
 
 ### Added
 - **`docs/PARISH-INSTALLATION-GUIDE.md`:** a separate, step-by-step guide for installing Matricula in each parish (what to bring, the installer's pages, the first sign-in, checking the imported records, printing a test certificate, the first backup, other office PCs, *Send to phone*, stopping the old system, upgrading, a printable checklist, troubleshooting).

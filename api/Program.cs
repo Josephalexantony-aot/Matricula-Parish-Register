@@ -68,6 +68,7 @@ app.MapRegisters();
 app.MapAttachments();
 app.MapCalendar();
 app.MapReview();
+app.MapCleanup();
 app.MapWards();
 app.MapReports();
 app.Map("/api/{**rest}", () => Results.NotFound()); // unknown API paths are 404s, never the HTML app

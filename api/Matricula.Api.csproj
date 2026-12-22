@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -6,8 +6,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Matricula.Api</RootNamespace>
     <AssemblyName>Matricula</AssemblyName>
+    <Product>CDMS Parish Info</Product>
+    <Company>Diocese of Kothamangalam</Company>
+    <Description>CDMS - Centralized Data Management System, Parish Info</Description>
     <!-- Release version; the build script can override it: -p:Version=1.2.0 -->
-    <Version>1.4.2</Version>
+    <Version>1.5.0</Version>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 

@@ -1,27 +1,29 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   Alert, Avatar, Badge, Box, Snackbar, Button, ButtonBase, Collapse, Divider, IconButton, InputBase, Menu, MenuItem, Popover, Tooltip, Typography,
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
-import {
-  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, Cross, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
-  MapPinned, Moon, Plus, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, type LucideIcon,
+import { Eraser, X,
+  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, Home, KeyRound, LayoutDashboard, LogOut,
+  MapPinned, Moon, ScrollText, Search, Settings as SettingsIcon, Sun, UserCog, Users, type LucideIcon,
 } from 'lucide-react'
 import { api, qs, type Settings } from './api'
 import { AuthGate, useAuth } from './auth'
 import { listPath, useMeta } from './meta'
 import { SERIF, gradient, glassSx, type Accent } from './theme'
-import { IconBadge, menuIcon, moduleIcon } from './components/ui'
+import { IconBadge, menuIcon } from './components/ui'
 import { roleLabel } from './roles'
-import { AppearanceButton, SeasonDecor, useAppearance } from './appearance'
+import { AppearanceButton, SeasonDecor, SkyClouds, useAppearance } from './appearance'
+import { CdmsIdentity } from './components/Identity'
 import { todayIso } from './format'
 import Dashboard from './pages/Dashboard'
 import Families from './pages/Families'
 import FamilyDetailPage from './pages/FamilyDetail'
 import ParishionerDetailPage from './pages/ParishionerDetail'
 import IssueCertificatePage from './pages/IssueCertificate'
+import CleanupPage from './pages/Cleanup'
 import Certificates from './pages/Certificates'
 import CertificatePrint from './pages/CertificatePrint'
 import SettingsPage from './pages/Settings'
@@ -53,6 +55,7 @@ export default function App() {
       <Notifier />
       <div className="mesh-bg" />
       <SeasonDecor />
+      <SkyClouds />
       <AuthGate><Shell /></AuthGate>
     </>
   )
@@ -78,8 +81,13 @@ function Notifier() {
 
 /** Mirrors the light/dark choice as a class on <html> for the plain-CSS parts (mesh background, scrollbars). */
 function ModeClass() {
-  const mode = useResolvedMode()
-  useEffect(() => { document.documentElement.classList.toggle('dark', mode === 'dark') }, [mode])
+  const { mode, systemMode } = useColorScheme()
+  useLayoutEffect(() => {
+    // Until the mode is known, keep what the start-up script in index.html chose (otherwise the page flashes light first).
+    const resolved = mode === 'system' ? systemMode : mode
+    if (resolved !== 'light' && resolved !== 'dark') return
+    document.documentElement.classList.toggle('dark', resolved === 'dark')
+  }, [mode, systemMode])
   return null
 }
 
@@ -124,6 +132,7 @@ function Shell() {
             <Route path="/activity" element={<AuditLogPage />} />
             <Route path="/import" element={<ImportReportPage />} />
             <Route path="/review" element={<ReviewPage />} />
+            <Route path="/cleanup" element={<CleanupPage />} />
             <Route path="*" element={<Typography>Page not found.</Typography>} />
           </Routes>
         </Box>
@@ -179,7 +188,7 @@ function Sidebar() {
     .filter((menu) => menu !== 'Registers')
     .map((menu) => ({ menu, modules: meta.data!.modules.filter((m) => m.menu === menu && !m.hiddenInMenu && !primaryKeys.has(m.key)) }))
     .filter((g) => g.modules.length > 0)
-  const parishName = settings.data?.parishName || 'Parish Records'
+  const parishName = settings.data?.churchName || settings.data?.parishName || 'Parish'
   const initials = user.displayName.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !/^(rev|dr|fr|sr)\.?$/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'U'
 
   return (
@@ -187,16 +196,10 @@ function Sidebar() {
       position: 'fixed', top: GAP, bottom: GAP, left: GAP, width: SIDEBAR, borderRadius: '24px', display: 'flex', flexDirection: 'column',
       zIndex: 10, overflow: 'hidden', ...glassSx(t.palette.mode),
     })}>
-      {/* Brand */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.25, pt: 2.5, pb: 2 }}>
-        <Box sx={{ width: 46, height: 46, borderRadius: '14px', display: 'grid', placeItems: 'center', color: '#fff', background: gradient('gold'),
-          boxShadow: '0 8px 22px -6px rgba(217,150,43,0.6), inset 0 1px 0 rgba(255,255,255,0.5)' }}>
-          <Cross size={24} strokeWidth={2.4} />
-        </Box>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 22, lineHeight: 1.05 }} noWrap title={parishName}>{parishName}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ letterSpacing: '0.04em' }}>Parish Management</Typography>
-        </Box>
+      {/* Brand: the application name; the parish name sits under it */}
+      <Box sx={{ px: 2.25, pt: 2.25, pb: 1.5 }}>
+        <CdmsIdentity size="sidebar" />
+        <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 21, lineHeight: 1.15, mt: 1.25 }} noWrap title={parishName}>{parishName}</Typography>
       </Box>
 
       {/* Navigation */}
@@ -241,6 +244,7 @@ function Sidebar() {
             <NavLink to="/backups" label="Backups" icon={DatabaseBackup} accent="teal" active={active('/backups')} dense />
             <NavLink to="/activity" label="Activity log" icon={History} accent="purple" active={active('/activity')} dense />
             <NavLink to="/review" label="Data review" icon={CopyCheck} accent="coral" active={active('/review')} dense />
+            <NavLink to="/cleanup" label="Data clean-up" icon={Eraser} accent="purple" active={active('/cleanup')} dense />
             <NavLink to="/import" label="Import report" icon={FileCheck2} accent="gold" active={active('/import')} dense />
           </>
         )}
@@ -297,8 +301,6 @@ interface CalendarItem { kind: string; title: string; subtitle?: string | null; 
 
 function Header() {
   const nav = useNavigate()
-  const { canEdit } = useAuth()
-  const meta = useMeta()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const { season, effective, setRite } = useAppearance()
   // the parish's rite names the seasons (Great Fast, Subara …)
@@ -312,9 +314,7 @@ function Header() {
   const todayItems = cal.data?.days.flatMap((d) => d.items) ?? []
   const [q, setQ] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const [quick, setQuick] = useState<HTMLElement | null>(null)
   const [bell, setBell] = useState<HTMLElement | null>(null)
-  const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -324,11 +324,6 @@ function Header() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const quickItems: [string, string][] = [
-    ['families', 'New family'], ['parishioners', 'New member'], ['baptisms', 'Record baptism'], ['communions', 'Record First Holy Communion'],
-    ['confirmations', 'Record confirmation'], ['marriages', 'Record marriage'], ['deaths', 'Record death'], ['collections', 'New receipt'],
-  ]
-  const available = quickItems.filter(([k]) => meta.data?.modules.some((m) => m.key === k && m.canCreate))
   const date = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
   const pill = (t: { palette: { mode: 'light' | 'dark' } }) => ({
     display: { xs: 'none', lg: 'inline-flex' }, alignItems: 'center', gap: 0.75, px: 1.5, height: 40, borderRadius: 999, fontSize: 13, fontWeight: 600,
@@ -351,28 +346,14 @@ function Header() {
           '&:focus-within': { boxShadow: `0 0 0 3px ${t.palette.mode === 'dark' ? 'rgba(142,162,255,0.25)' : 'rgba(var(--accent-rgb),0.18)'}` },
         })}>
         <Search size={18} style={{ opacity: 0.6 }} />
-        <InputBase inputRef={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search families, members, wards, certificates…" sx={{ flex: 1, fontSize: 14 }} />
-        <Box sx={{ fontSize: 11, fontWeight: 700, px: 0.9, py: 0.3, borderRadius: '7px', color: 'text.secondary', border: 1, borderColor: 'divider', whiteSpace: 'nowrap' }}>
-          {isMac ? '⌘ K' : 'Ctrl K'}
-        </Box>
+        <InputBase inputRef={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search families, members, wards, certificates…" sx={{ flex: 1, fontSize: 14 }}
+          onKeyDown={(e) => { if (e.key === 'Escape') setQ('') }} />
+        {q && (
+          <IconButton size="small" aria-label="Clear the search" onClick={() => { setQ(''); input.current?.focus() }} sx={{ mr: -0.5, opacity: 0.7, '&:hover': { opacity: 1 } }}>
+            <X size={17} />
+          </IconButton>
+        )}
       </Box>
-
-      {canEdit && available.length > 0 && (
-        <Button onClick={(e) => setQuick(e.currentTarget)} startIcon={<Plus size={18} />}
-          sx={{ height: 42, px: 2.25, borderRadius: 999, color: '#3b2604', background: gradient('gold'), fontWeight: 700,
-            boxShadow: '0 8px 20px -6px rgba(217,150,43,0.6), inset 0 1px 0 rgba(255,255,255,0.55)',
-            '&:hover': { background: gradient('gold'), transform: 'translateY(-1px)', boxShadow: '0 12px 26px -8px rgba(217,150,43,0.7), inset 0 1px 0 rgba(255,255,255,0.55)' } }}>
-          Quick Record
-        </Button>
-      )}
-      <Menu anchorEl={quick} open={!!quick} onClose={() => setQuick(null)}>
-        {available.map(([k, label]) => (
-          <MenuItem key={k} onClick={() => { setQuick(null); nav(`/m/${k}/new`) }}>
-            {(() => { const [I, a] = moduleIcon[k] ?? [Plus, 'blue' as Accent]; return <Box sx={{ mr: 1.5 }}><IconBadge icon={I} accent={a} size={26} /></Box> })()}
-            {label}
-          </MenuItem>
-        ))}
-      </Menu>
 
       <Tooltip title="Parish today">
         <IconButton onClick={(e) => setBell(e.currentTarget)} sx={(t) => ({ ...pill(t), width: 42, height: 42, display: 'inline-flex', justifyContent: 'center', px: 0 })}>

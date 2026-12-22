@@ -1,10 +1,10 @@
-﻿# Matricula — parish records
+# CDMS — Parish Info
 
-A modern replacement for the old PARISH INFO system (Apache + compiled C CGI programs), installed **separately in each parish**.
+**CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**: the new generation of the parish records program. It replaces the earlier CDMS Parish Info (Apache + compiled C CGI programs) and is installed **separately in each parish**.
 It is a web application that runs on the parish PC as a Windows service; staff use it in a browser, and other office PCs (and phones)
 can connect over the local network. No internet and no central server are needed. The records stay on the parish's own PC.
 
-**Current version: 1.4.2** — see [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+**Current version: 1.5.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## Documents
 
@@ -26,7 +26,7 @@ can connect over the local network. No internet and no central server are needed
 - **Reports:** families, members and register counts for all time or a date range; charts (sacraments by year, members by age, gender); printable family lists by ward with user-chosen columns.
 - **Calendar and dashboard:** birthdays, anniversaries, death anniversaries, ward feast days and parish events; church-season look (Advent, Christmas, Lent, Easter, Pentecost…).
 - **Parish life:** institutions, informations, activities, administration and accounts (receipts and payment vouchers by financial year), about 58 modules in all.
-- **System:** sign-in with three access levels (Vicar, Parish Secretary, Trustee), activity log, daily automatic backups with restore, photos and documents on records, data review for duplicates, import of the old `parish.sl3` with a review report.
+- **System:** sign-in with three access levels (Vicar, Parish Secretary, Trustee), activity log, daily automatic backups with restore, photos and documents on records, data review for duplicates, **data clean-up** (finds and safely removes entries that are copies of each other; the old system could save one entry hundreds of times), import of the old `parish.sl3` with a review report.
 
 ## Stack
 
@@ -107,7 +107,7 @@ After adding or changing entity fields: `dotnet ef migrations add <Name> -o Data
 ## Build a release and install in a parish
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.4.2   # → deploy\output\Matricula-Setup-1.4.2-x64.exe
+.\deploy\build-release.ps1 -Version 1.5.0   # → deploy\output\CDMS-Setup-1.5.0-x64.exe
 ```
 
 Building: [docs/INSTALL.md](docs/INSTALL.md). Installing in a parish: **[docs/PARISH-INSTALLATION-GUIDE.md](docs/PARISH-INSTALLATION-GUIDE.md)**.
@@ -143,5 +143,6 @@ Full steps: [docs/PARISH-INSTALLATION-GUIDE.md](docs/PARISH-INSTALLATION-GUIDE.m
 
 - A vicar / assistant vicar **service history** with end-of-service dates and a one-step handover (discussed; see [docs/decisions.md](docs/decisions.md#open-decisions)).
 - Per-diocese certificate templates; Malayalam screen labels.
+- An official **logo image** (the identity on the dashboard is set in text for now; the application and installer icon are a placeholder).
 - Code signing of the installer (Windows shows an "unknown publisher" warning).
 - A central or diocese-level system (each parish is independent by design).

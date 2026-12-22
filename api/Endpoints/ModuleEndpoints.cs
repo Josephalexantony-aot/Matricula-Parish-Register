@@ -76,22 +76,8 @@ public static class ModuleEndpoints
         m.MapDelete("/{id:guid}", async (string module, Guid id, ModuleRegistry reg, ParishDbContext db) =>
         {
             if (!reg.TryGet(module, out var h) || !h.Def.AllowDelete) return Results.NotFound();
-            // A record that a certificate was issued from must stay, so the certificate can always be reprinted.
-            var certs = await db.Certificates.CountAsync(c => c.SourceId == id || c.ParishionerId == id || c.FamilyId == id);
-            if (certs > 0)
-                return Results.Problem($"{certs} certificate(s) were issued from or for this {h.Def.Singular.ToLowerInvariant()}, so it cannot be deleted. Correct it instead.", statusCode: 409);
-            // Never leave other records pointing at nothing: refuse while anything still links to this record
-            // (e.g. families in a ward), and say what, so the user can move those first.
-            var inUse = new List<string>();
-            foreach (var other in reg.All)
-                foreach (var f in other.Fields.Where(f => f.Type == FieldType.Reference && f.Ref == h.Def.Key))
-                {
-                    var list = await reg.Get(other.Key).ListAsync(db, new ListQuery(null, 1, 1, null, null, new() { [f.Key] = id.ToString() }));
-                    var n = (int)list.GetType().GetProperty("total")!.GetValue(list)!;
-                    if (n > 0) inUse.Add($"{n} {(n == 1 ? other.Singular.ToLowerInvariant() : other.Title.ToLowerInvariant())}");
-                }
-            if (inUse.Count > 0)
-                return Results.Problem($"This {h.Def.Singular.ToLowerInvariant()} is still used by {string.Join(", ", inUse)}. Move or change those first, then delete it.", statusCode: 409);
+            var why = await DeleteGuard.WhyNotAsync(db, reg, h, id);
+            if (why is not null) return Results.Problem(why, statusCode: 409);
             if (!await h.DeleteAsync(db, id)) return Results.NotFound();
             // Photos and scans belong to the record.
             await db.Attachments.Where(a => a.RecordId == id).ExecuteDeleteAsync();

@@ -2,15 +2,16 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Box, Button, ButtonBase, Card, Link, Skeleton, Typography } from '@mui/material'
 import {
-  AlertTriangle, BarChart3, CalendarClock, ChevronRight, Droplets, Home, MapPinned, ScrollText, Users, type LucideIcon,
-} from 'lucide-react'
+  AlertTriangle, BarChart3, CalendarClock, ChevronRight, Droplets, Home, MapPinned, ScrollText, Users, type LucideIcon} from 'lucide-react'
 import { api, qs } from '../api'
 import { useAuth } from '../auth'
 import { WISH_FONTS, useAppearance } from '../appearance'
+import { CdmsBanner } from '../components/Identity'
+import { CTA, CtaIcon, QuickRecordButton, bigButtonSx } from '../components/QuickRecord'
 import { ErrorBox } from '../components/common'
 import { IconBadge, Pill, SectionTitle, moduleIcon } from '../components/ui'
 import { fmtDateLong, todayIso } from '../format'
-import { SERIF, gradient, type Accent } from '../theme'
+import { gradient, type Accent } from '../theme'
 import { canReprint } from './Certificates'
 
 interface DashboardStats {
@@ -20,6 +21,7 @@ interface DashboardStats {
   wardFamilies: { id: string; wardNo: number; name: string; families: number }[]
   recentEntries: { module: string; moduleTitle: string; id: string; title: string | null; date: string }[]
   toReview: number
+  reviewedIssues: number
   wards: number
   wardUnits: number
   certificates: number
@@ -33,8 +35,18 @@ interface CalendarItem { kind: string; title: string; subtitle?: string | null; 
 
 const BAR_ACCENTS: Accent[] = ['blue', 'gold', 'teal', 'coral', 'purple']
 
+/** Light, muted bar colours that belong together (each a soft same-direction gradient), instead of strong rainbow colours. */
+const SOFT_BARS = [
+  'linear-gradient(90deg, #b7cdf2, #8fb0e8)', 'linear-gradient(90deg, #b2dde8, #8cc7d9)', 'linear-gradient(90deg, #c3c9f3, #a2aaea)',
+  'linear-gradient(90deg, #b6e1d2, #93cfba)', 'linear-gradient(90deg, #d2c8f0, #b9aae6)',
+]
+const SOFT_BARS_DARK = [
+  'linear-gradient(90deg, #5d82c4, #7da0de)', 'linear-gradient(90deg, #4f9eb4, #70b9cd)', 'linear-gradient(90deg, #707fd0, #8f9de6)',
+  'linear-gradient(90deg, #58a690, #78c0aa)', 'linear-gradient(90deg, #8978c8, #a595dc)',
+]
+
 export default function Dashboard() {
-  const { isAdmin } = useAuth()
+  const { isAdmin, canEdit } = useAuth()
   const { season, effective, wishFont } = useAppearance()
   const wf = WISH_FONTS.find((f) => f.key === wishFont) ?? WISH_FONTS[0]
   const { data, isLoading, error } = useQuery({ queryKey: ['stats'], queryFn: () => api.get<DashboardStats>('/stats') })
@@ -42,17 +54,40 @@ export default function Dashboard() {
 
   return (
     <>
-      <Box sx={{ mb: 3 }}>
-        <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 34, lineHeight: 1.1 }}>{greeting()}</Typography>
-        <Typography color="text.secondary">Here is what is happening in the parish today.</Typography>
+      {/* Masthead: the application's identity, centred, with no card around it; the two big buttons sit in its top corners */}
+      <Box sx={{ position: 'relative', mt: { xs: 0.5, md: 1 }, mb: { xs: 4, md: 5 } }}>
+        <Box sx={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: { xs: 2.5, md: 0 },
+          position: { xs: 'static', md: 'absolute' }, top: 0, left: 0, right: 0, zIndex: 2,
+        }}>
+          <QuickRecordButton />
+          {canEdit && (
+            <Button component={RouterLink} to="/issue" className="cta-wave" sx={{ ...bigButtonSx(CTA.issue), ml: 'auto' }}>
+              <CtaIcon icon={ScrollText} />
+              Issue Certificate
+            </Button>
+          )}
+        </Box>
+        <CdmsBanner />
         {season.greeting && (
-          <Typography sx={{
-            mt: 0.5, fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.8, md: wf.size }, lineHeight: 1.25,
-            fontStyle: wf.key === 'classic' ? 'italic' : 'normal', textShadow: '0 1px 0 rgba(255,255,255,0.5)',
-            color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
-          }}>
-            {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
-          </Typography>
+          /* a soft glow behind the wish: a blurred halo in the season's colour (gold in dark mode) plus a gentle text glow */
+          <Box sx={(t) => ({
+            position: 'relative', mt: 3, textAlign: 'center',
+            '&::before': {
+              content: '""', position: 'absolute', left: '50%', top: '50%', width: 'min(640px, 92%)', height: 96, transform: 'translate(-50%, -50%)', zIndex: 0, pointerEvents: 'none',
+              background: t.palette.mode === 'dark' ? 'radial-gradient(closest-side, rgba(243,201,122,0.34), rgba(243,201,122,0) 100%)' : `radial-gradient(closest-side, rgba(${effective.rgb}, 0.40), rgba(${effective.rgb}, 0) 100%)`,
+              filter: 'blur(12px)',
+            },
+          })}>
+            <Typography sx={{
+              position: 'relative', zIndex: 1, fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.7, md: wf.size * 0.8 }, lineHeight: 1.25,
+              fontStyle: wf.key === 'classic' ? 'italic' : 'normal',
+              color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
+              textShadow: (t) => t.palette.mode === 'dark' ? '0 0 16px rgba(243,201,122,0.65), 0 0 4px rgba(243,201,122,0.35)' : `0 0 18px rgba(${effective.rgb}, 0.5), 0 1px 0 rgba(255,255,255,0.8)`,
+            }}>
+              {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
+            </Typography>
+          </Box>
         )}
       </Box>
 
@@ -72,7 +107,7 @@ export default function Dashboard() {
           sub={data && (data.wardUnits > 0 ? `${data.wardUnits} BCC units` : 'Ward units not set up yet')} />
         {isAdmin
           ? <Kpi loading={isLoading} to="/import" icon={AlertTriangle} accent="coral" label="Needs Attention" value={data?.toReview}
-              sub={data && (data.toReview > 0 ? 'Records flagged at import — review' : 'Nothing to review')} />
+              sub={data && (data.toReview > 0 ? `Import findings to review${data.reviewedIssues > 0 ? ` · ${data.reviewedIssues.toLocaleString()} already reviewed` : ''}` : 'Nothing left to review')} />
           : <Kpi loading={isLoading} to="/certificates" icon={ScrollText} accent="coral" label="Certificates This Year" value={data?.certificatesThisYear}
               sub={data && `${data.certificates.toLocaleString()} issued in total`} />}
       </Box>
@@ -87,10 +122,6 @@ export default function Dashboard() {
   )
 }
 
-function greeting() {
-  const h = new Date().getHours()
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
-}
 
 function Kpi({ icon, accent, label, value, sub, to, loading }: {
   icon: LucideIcon; accent: Accent; label: string; value?: number; sub?: string | false | undefined; to: string; loading: boolean
@@ -129,11 +160,12 @@ function WardPopulation({ stats, loading }: { stats?: DashboardStats; loading: b
               <Typography variant="body2" sx={{ fontWeight: 650 }}>Ward {w.wardNo} · {w.name}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>{w.families} families</Typography>
             </Box>
-            <Box sx={(t) => ({ height: 10, borderRadius: 99, background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(60,50,110,0.07)', overflow: 'hidden' })}>
-              <Box sx={{
-                height: '100%', width: `${(w.families / max) * 100}%`, borderRadius: 99, background: gradient(BAR_ACCENTS[i % 5], 90),
-                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.55), 0 0 12px -2px rgba(120,120,255,0.35)', transition: 'width .6s ease',
-              }} />
+            {/* soft pastel bars from one harmonious range (blue, sky, periwinkle, mint, lavender): thin, flat, no glow */}
+            <Box sx={(t) => ({ height: 7, borderRadius: 99, background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(60,70,110,0.07)', overflow: 'hidden' })}>
+              <Box sx={(t) => ({
+                height: '100%', width: `${(w.families / max) * 100}%`, borderRadius: 99, transition: 'width .6s ease',
+                background: t.palette.mode === 'dark' ? SOFT_BARS_DARK[i % SOFT_BARS_DARK.length] : SOFT_BARS[i % SOFT_BARS.length],
+              })} />
             </Box>
           </ButtonBase>
         ))}
@@ -255,3 +287,4 @@ function QuickActions() {
     </Card>
   )
 }
+

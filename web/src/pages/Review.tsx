@@ -28,7 +28,8 @@ export default function ReviewPage() {
       <Alert severity="info" sx={{ mb: 3 }}>
         To resolve a duplicate, open both entries, keep the correct one (correct it if needed) and delete the other.
         Entries that certificates were issued from cannot be deleted. Other import findings are in the{' '}
-        <Link component={RouterLink} to="/import">import report</Link>.
+        <Link component={RouterLink} to="/import">import report</Link>. Entries that were saved many times over (identical copies) can be removed together in{' '}
+        <Link component={RouterLink} to="/cleanup">Data clean-up</Link>.
       </Alert>
       <Card sx={{ p: 2.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>

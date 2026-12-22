@@ -22,13 +22,22 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1, staleTime: 30_000 } },
 })
 
+/** The light/dark mode to start in: the saved choice, else the system setting, worked out before the first render (no light flash first). */
+const initialMode: 'light' | 'dark' = (() => {
+  try {
+    const m = localStorage.getItem('mui-mode')
+    if (m === 'light' || m === 'dark') return m
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  } catch { return 'light' }
+})()
+
 /** The Material theme follows the accent of the colour theme or church season in force (light mode); dark mode keeps its own accent. */
 function Themed({ children }: { children: React.ReactNode }) {
   const { effective } = useAppearance()
   const theme = useMemo(() => createAppTheme(effective.primary), [effective.primary])
   return (
     // Light/dark choice is remembered per browser; defaults to the system setting.
-    <ThemeProvider theme={theme} defaultMode="system">
+    <ThemeProvider theme={theme} defaultMode={initialMode}>
       <CssBaseline enableColorScheme />
       {children}
     </ThemeProvider>

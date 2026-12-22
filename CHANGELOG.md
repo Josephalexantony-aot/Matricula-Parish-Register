@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-22
+
+### Changed
+- **Light mode text is now pure black** (`#000000`, was a dark purple-grey `rgb(29, 27, 46)`) for stronger contrast. Secondary (grey) text and dark mode are unchanged.
+
 ## [1.4.1] - 2026-12-21
 
 ### Fixed

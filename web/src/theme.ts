@@ -47,7 +47,7 @@ export function createAppTheme(primary = '#4f46e5') {
         secondary: { main: '#c98a1e' },
         success: { main: '#0f9f6e' },
         background: { default: '#f7f3ec', paper: glass.light.bgStrong },
-        text: { primary: '#1d1b2e', secondary: '#5d5a72' },
+        text: { primary: '#000000', secondary: '#5d5a72' },
         divider: 'rgba(40, 35, 80, 0.10)',
       },
     },

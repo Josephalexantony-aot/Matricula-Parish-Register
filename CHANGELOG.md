@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Added
+- **`docs/PARISH-INSTALLATION-GUIDE.md`:** a separate, step-by-step guide for installing Matricula in each parish (what to bring, the installer's pages, the first sign-in, checking the imported records, printing a test certificate, the first backup, other office PCs, *Send to phone*, stopping the old system, upgrading, a printable checklist, troubleshooting).
+- Developer notes `docs/build/appearance.md` and `docs/build/search-and-reports.md`.
+
+### Changed
+- All Markdown files brought up to date: `README.md` rewritten (the "proof of concept" text is gone; features, layout, documents index, working on it), `docs/INSTALL.md` (release steps, build tips, upgrade and service-start notes; the parish steps now live in the new guide), `docs/tech.md` (new libraries and behaviours), `docs/decisions.md` (decisions 7 to 11 and an *Open decisions* section, including the vicar's end of service), `docs/build/certificates.md` and `docs/build/parish.md` (corrected), and `web/README.md` (project-specific instead of the Vite template).
+
 ## [1.4.2] - 2026-12-21
 
 ### Changed
@@ -34,7 +41,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Added
 - **Issue Certificate page:** choose any of the 18 certificates, find the person or family (searches the name and house only, paged), then issue. The dashboard action opens it, with a soft glow; the Certificate Center links to it.
-- **Certificate page:** *Save PDF*, *Share…* and **Send to phone**. Send to phone shows a QR code; a phone on the same Wi-Fi downloads the PDF from the parish PC (held in memory, valid 10 minutes, one download plus a 90-second retry window, no internet). Needs the installer's *office network* option and the PC's Wi-Fi set to *Private* in Windows (see `docs/INSTALL.md`).
+- **Certificate page:** *Save PDF*, *Share…* and **Send to phone**. Send to phone shows a QR code; a phone on the same Wi-Fi downloads the PDF from the parish PC (held in memory, valid 10 minutes, one download plus a 90-second retry window, no internet). Needs the installer's *office network* option and the PC's Wi-Fi set to *Private* in Windows (see `docs/PARISH-INSTALLATION-GUIDE.md`).
 - **Download list** (CSV for Excel) on the Certificates page, following the current search and type.
 - **Church-season look:** Advent, Gaudete, Christmas, Lent, Holy Week, Good Friday, Easter and Pentecost change the colours, add gentle ornaments, Advent candles and a greeting; choose Automatic, Off or preview any season; greeting fonts (Script, Handwritten, Classic, Plain). Colour themes and grayscale. Dark mode is unchanged.
 - **Registers** and **Reports** pages with the old system's names and counts.

@@ -30,7 +30,7 @@ Spec: `docs/legacy/01-parish-core.md`.
 - Family: `Active`, `TempTransferred` (`temp_transfer` / `temp_transfered`), `TransferredOut` (`transfer` / `transfered`).
 
 ## Rules
-- Families cannot be deleted (`AllowDelete` = false). To move a member, edit the member's Family field.
+- Families can be deleted by an administrator, but **only while nothing depends on them** (no members, no issued certificates); the reason is shown otherwise (see `docs/decisions.md` §6). For a death or transfer, change the *status* instead. To move a member, edit the member's Family field.
 - When you save a parishioner with **Head of family** ticked, the mark is cleared on the other members, and the family's "Official name of head" is set to this member's name.
 - Athmasthithi No. must be unique only when it is entered or changed. The legacy data has duplicates, and those records can still be saved.
 - A family-head disagreement in the import is reported as a warning, never fixed: no head, several heads, or a head name that differs from the head member.

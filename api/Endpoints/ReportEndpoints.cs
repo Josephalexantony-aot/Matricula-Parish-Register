@@ -63,6 +63,49 @@ public static class ReportEndpoints
             static object Row(string key, string label, int value, string link, string? note) => new { key, label, value, link, note };
         });
 
+        // Numbers for the Reports page charts: sacraments per year, members by age group and by gender.
+        app.MapGet("/api/reports/insights", async (ParishDbContext db, ModuleRegistry reg, int years = 10) =>
+        {
+            years = Math.Clamp(years, 3, 25);
+            var thisYear = DateTime.Today.Year;
+            string[] keys = ["baptisms", "confirmations", "communions", "marriages", "deaths"];
+            var byYear = new List<Dictionary<string, object>>();
+            for (var y = thisYear - years + 1; y <= thisYear; y++)
+            {
+                var row = new Dictionary<string, object> { ["year"] = y };
+                foreach (var key in keys)
+                {
+                    if (!reg.TryGet(key, out var h)) { row[key] = 0; continue; }
+                    var dateKey = h.Def.DefaultSort;
+                    var list = await h.ListAsync(db, new ListQuery(null, 1, 1, null, null,
+                        new() { [dateKey + "From"] = $"{y}-01-01", [dateKey + "To"] = $"{y}-12-31" }));
+                    row[key] = (int)list.GetType().GetProperty("total")!.GetValue(list)!;
+                }
+                byYear.Add(row);
+            }
+
+            // Active members only, ages as on the dashboard: children under 13, youth 13-17, adults 18+ (here split at 60).
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var active = db.Parishioners.AsNoTracking().Where(p => p.Status == PersonStatus.Active);
+            var births = await active.Where(p => p.DateOfBirth != null).Select(p => p.DateOfBirth!.Value).ToListAsync();
+            var ages = births.Select(b => { var a = today.Year - b.Year; return b > today.AddYears(-a) ? a - 1 : a; }).ToList();
+            var ageGroups = new object[]
+            {
+                new { key = "children", label = "Children (under 13)", count = ages.Count(a => a < 13) },
+                new { key = "youth", label = "Youth (13-17)", count = ages.Count(a => a is >= 13 and < 18) },
+                new { key = "adults", label = "Adults (18-59)", count = ages.Count(a => a is >= 18 and < 60) },
+                new { key = "seniors", label = "Seniors (60+)", count = ages.Count(a => a >= 60) },
+                new { key = "unknown", label = "Age not recorded", count = await active.CountAsync(p => p.DateOfBirth == null) },
+            };
+            var gender = new
+            {
+                male = await active.CountAsync(p => p.Gender == Gender.Male),
+                female = await active.CountAsync(p => p.Gender == Gender.Female),
+                other = await active.CountAsync(p => p.Gender != Gender.Male && p.Gender != Gender.Female),
+            };
+            return new { byYear, ageGroups, gender };
+        });
+
         // Families with their ward, for printed / downloaded lists (e.g. a ward collection sheet).
         // wardIds: comma-separated ward ids (empty = all wards); status: "Active" (default), "all", or a family status.
         app.MapGet("/api/reports/families", async (ParishDbContext db, string? wardIds, string? status, bool noWard = true) =>

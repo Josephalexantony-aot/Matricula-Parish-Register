@@ -26,6 +26,8 @@ builder.Services.AddScoped<CurrentUser>();
 builder.Services.AddDbContext<ParishDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(sp => new BackupService(dbPath, sp.GetRequiredService<ILogger<BackupService>>()));
+// Schema updates first (hosted services start in the order they are added, and the web server starts last).
+builder.Services.AddHostedService<DatabaseMigrationService>();
 builder.Services.AddHostedService<DailyBackupJob>();
 builder.Services.AddSingleton(Catalog.Build());
 builder.Services.AddSingleton<PhoneShareStore>();
@@ -50,10 +52,6 @@ builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();
-
-// Apply schema updates automatically: every parish install upgrades itself safely on start.
-using (var scope = app.Services.CreateScope())
-    await scope.ServiceProvider.GetRequiredService<ParishDbContext>().Database.MigrateAsync();
 
 app.UseExceptionHandler();
 app.UseDefaultFiles();

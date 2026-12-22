@@ -171,7 +171,7 @@ function RecentEntries({ stats, loading }: { stats?: DashboardStats; loading: bo
           <ButtonBase key={r.key} onClick={r.onClick} sx={(t) => ({
             display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: '14px', justifyContent: 'flex-start', textAlign: 'left',
             width: '100%', minWidth: 0, overflow: 'hidden',
-            '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.55)' },
+            '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)' },
           })}>
             <IconBadge icon={r.icon} accent={r.accent} size={36} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -215,7 +215,7 @@ function QuickActions() {
         {actions.filter((a) => !a.edit || canEdit).map((a) => (
           <ButtonBase key={a.label} className={a.important ? 'issue-glow-btn' : undefined} onClick={() => nav(a.to)} sx={(t) => ({
             display: 'flex', alignItems: 'center', gap: 1.5, px: 1.25, py: 1, borderRadius: 999, justifyContent: 'flex-start',
-            background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.65)',
+            background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
             border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.95)'}`,
             boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)', transition: 'all .18s ease',
             '&:hover': { transform: 'translateX(3px)', background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.9)' },
@@ -239,7 +239,7 @@ function QuickActions() {
         {shown.map((u, i) => (
           <ButtonBase key={i} onClick={() => u.link && nav(u.link)} sx={(t) => ({
             display: 'flex', alignItems: 'center', gap: 1, pl: 0.75, pr: 1.5, py: 0.75, borderRadius: 999, maxWidth: '100%',
-            background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)',
+            background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.9)',
             border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.95)'}`,
           })}>
             <IconBadge icon={CalendarClock} accent={BAR_ACCENTS[i % 5]} size={26} />

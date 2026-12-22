@@ -230,7 +230,7 @@ function Tile({ label, value, note, warn, icon, accent, loading, onClick, share 
   return (
     <ButtonBase onClick={onClick} disabled={!onClick} sx={(t) => ({
       display: 'block', textAlign: 'left', borderRadius: '20px', p: 2, position: 'relative', overflow: 'hidden',
-      background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.72)',
+      background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
       border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.95)'}`,
       boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.4), 0 10px 26px -18px rgba(30,25,60,0.45)',
       backdropFilter: 'blur(14px)', transition: 'transform .16s ease, box-shadow .16s ease',

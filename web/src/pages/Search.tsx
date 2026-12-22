@@ -80,7 +80,7 @@ function Row({ title, subtitle, onClick }: { title: string; subtitle?: string | 
   return (
     <ButtonBase onClick={onClick} sx={(t) => ({
       display: 'block', width: '100%', textAlign: 'left', px: 1.25, py: 0.9, borderRadius: '12px',
-      '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.6)' },
+      '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)' },
     })}>
       <Typography variant="body2" sx={{ fontWeight: 650 }}>{title}</Typography>
       {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}

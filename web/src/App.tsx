@@ -141,9 +141,9 @@ function NavLink({ to, label, sub, icon, accent, active, dense }: {
     <ButtonBase component={RouterLink} to={to} sx={(t) => ({
       width: '100%', justifyContent: 'flex-start', gap: 1.5, px: 1.25, py: dense ? 0.6 : 0.9, borderRadius: '14px', mb: 0.25,
       color: 'text.primary', textAlign: 'left', transition: 'background .18s ease, box-shadow .18s ease',
-      '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.5)' },
+      '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.75)' },
       ...(active && {
-        background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.78)',
+        background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.9)',
         boxShadow: t.palette.mode === 'dark'
           ? 'inset 0 1px 0 rgba(255,255,255,0.08), 0 0 0 1px rgba(255,255,255,0.10), 0 8px 24px -8px rgba(120,130,255,0.45)'
           : 'inset 0 1px 0 #fff, 0 0 0 1px rgba(255,255,255,0.9), 0 8px 22px -8px rgba(var(--accent-rgb),0.35)',
@@ -250,7 +250,7 @@ function Sidebar() {
       <Box sx={{ p: 1.25 }}>
         <Box sx={(t) => ({
           display: 'flex', alignItems: 'center', gap: 1.25, p: 1.25, borderRadius: '18px',
-          background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.6)',
+          background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
           border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.9)'}`,
         })}>
           <ButtonBase onClick={(e) => setAccount(e.currentTarget)} sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: 1, minWidth: 0, borderRadius: '12px', justifyContent: 'flex-start', textAlign: 'left' }}>
@@ -332,7 +332,7 @@ function Header() {
   const date = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
   const pill = (t: { palette: { mode: 'light' | 'dark' } }) => ({
     display: { xs: 'none', lg: 'inline-flex' }, alignItems: 'center', gap: 0.75, px: 1.5, height: 40, borderRadius: 999, fontSize: 13, fontWeight: 600,
-    whiteSpace: 'nowrap' as const, background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.7)',
+    whiteSpace: 'nowrap' as const, background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.9)',
     border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.95)'}`,
   })
 
@@ -345,7 +345,7 @@ function Header() {
       <Box component="form" onSubmit={(e) => { e.preventDefault(); if (q.trim()) nav(`/search?q=${encodeURIComponent(q.trim())}`) }}
         sx={(t) => ({
           flex: '1 1 420px', maxWidth: 680, mr: 'auto', display: 'flex', alignItems: 'center', gap: 1, px: 1.75, height: 44, borderRadius: 999,
-          background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.75)',
+          background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
           border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.95)'}`,
           boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.04)',
           '&:focus-within': { boxShadow: `0 0 0 3px ${t.palette.mode === 'dark' ? 'rgba(142,162,255,0.25)' : 'rgba(var(--accent-rgb),0.18)'}` },

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Box, Card, CardContent, Link, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
+import { Alert, Box, Card, CardContent, Link, MenuItem, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material'
 import { api, type ImportReport } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
 
@@ -13,6 +13,8 @@ export default function ImportReportPage() {
   const { data: r, isLoading, error } = useQuery({ queryKey: ['import'], queryFn: () => api.get<ImportReport | null>('/import/latest') })
   const [kind, setKind] = useState('')
   const [showReviewed, setShowReviewed] = useState(false)
+  const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(50)
   const kinds = useMemo(() => {
     const m = new Map<string, number>()
     r?.Issues.filter((i) => showReviewed || i.Open !== false).forEach((i) => m.set(`${i.Table}: ${i.Kind}`, (m.get(`${i.Table}: ${i.Kind}`) ?? 0) + 1))
@@ -38,7 +40,7 @@ export default function ImportReportPage() {
       <Alert severity={open > 0 ? 'warning' : 'success'} sx={{ mb: 2 }}>
         <b>{open.toLocaleString()}</b> finding{open === 1 ? '' : 's'} still need attention.{' '}
         {reviewed > 0 && <>{reviewed.toLocaleString()} are already reviewed (the record was removed, for example by the data clean-up, or edited after the import).{' '}
-          <Link component="button" type="button" onClick={() => setShowReviewed((v) => !v)} sx={{ verticalAlign: 'baseline' }}>{showReviewed ? 'Hide the reviewed ones' : 'Show them too'}</Link></>}
+          <Link component="button" type="button" onClick={() => { setShowReviewed((v) => !v); setPage(0) }} sx={{ verticalAlign: 'baseline' }}>{showReviewed ? 'Hide the reviewed ones' : 'Show them too'}</Link></>}
       </Alert>
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, mb: 3 }}>
@@ -77,7 +79,7 @@ export default function ImportReportPage() {
       </Box>
 
       <Typography variant="h6" sx={{ mb: 1 }}>Records to review ({showReviewed ? r.Issues.length : open})</Typography>
-      <TextField select label="Show" value={kind} onChange={(e) => setKind(e.target.value)} sx={{ maxWidth: 420, mb: 2 }}>
+      <TextField select label="Show" value={kind} onChange={(e) => { setKind(e.target.value); setPage(0) }} sx={{ maxWidth: 420, mb: 2 }}>
         <MenuItem value="">All ({showReviewed ? r.Issues.length : open})</MenuItem>
         {kinds.map(([k, n]) => <MenuItem key={k} value={k}>{k} ({n})</MenuItem>)}
       </TextField>
@@ -85,12 +87,13 @@ export default function ImportReportPage() {
         <Table size="small">
           <TableHead><TableRow><TableCell>Data</TableCell><TableCell>Old system id</TableCell><TableCell>Issue</TableCell></TableRow></TableHead>
           <TableBody>
-            {shown.slice(0, 300).map((i, n) => (
+            {shown.slice(page * pageSize, page * pageSize + pageSize).map((i, n) => (
               <TableRow key={n}><TableCell>{tableNames[i.Table] ?? i.Table}</TableCell><TableCell>{i.LegacyId}</TableCell><TableCell>{i.Message}</TableCell></TableRow>
             ))}
           </TableBody>
         </Table>
-        {shown.length > 300 && <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Showing the first 300 of {shown.length}. Use the filter above to narrow down.</Typography>}
+        <TablePagination component="div" count={shown.length} page={Math.min(page, Math.max(0, Math.ceil(shown.length / pageSize) - 1))} rowsPerPage={pageSize}
+          rowsPerPageOptions={[25, 50, 100, 200]} onPageChange={(_, p) => setPage(p)} onRowsPerPageChange={(e) => { setPageSize(+e.target.value); setPage(0) }} />
       </Card>
     </>
   )

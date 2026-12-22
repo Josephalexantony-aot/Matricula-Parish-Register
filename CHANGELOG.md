@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Changed
 - **The dashboard's *Needs Attention* number and the *Import report* are now live.** They used to count every finding in the one-time import report, so nothing could change them. A finding now counts only while its record still exists and has not been edited since the import: removing copies with the data clean-up, or fixing a record, reviews its findings. The card reads, for example, "665 · Import findings to review · 3,846 already reviewed"; the Import report page says how many are still open and can show the reviewed ones too. ("Parish details missing" is reviewed once the parish details are filled in.) On a copy of real data the number fell from 4,510 to 666 after the clean-up.
+- **Import report:** the list of findings is now paged (25, 50, 100 or 200 per page) instead of stopping at "the first 300", so every finding can be reached.
 - The "may this record be deleted?" rule is now one shared piece of code (`DeleteGuard`) used by the Delete button and by the clean-up; its behaviour is unchanged.
 - *System → Backups* shows a new kind, **Before clean-up**.
 

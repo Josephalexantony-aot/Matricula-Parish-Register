@@ -22,6 +22,12 @@ export interface FieldDef {
   notFuture: boolean
   readOnly: boolean
   wide: boolean
+  /** not shown on the form for a new record */
+  hideOnNew?: boolean
+  /** never shown on a form or record page (kept for the title, list and search) */
+  hidden?: boolean
+  /** special input, e.g. 'familyMembers' */
+  input?: string | null
   malayalam: boolean
 }
 

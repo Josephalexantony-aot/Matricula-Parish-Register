@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 /// <summary>
 /// Keeps a member's record consistent with a NEW register entry linked to them.

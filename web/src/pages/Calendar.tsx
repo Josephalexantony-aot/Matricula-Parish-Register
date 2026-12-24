@@ -10,7 +10,7 @@ import TodayIcon from '@mui/icons-material/TodayOutlined'
 import PrintIcon from '@mui/icons-material/PrintOutlined'
 import { api, qs } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
-import { todayIso } from '../format'
+import { fmtDateOf, todayIso } from '../format'
 
 export interface CalendarItem {
   kind: 'birthday' | 'wedding' | 'death' | 'ordination' | 'profession' | 'event' | string
@@ -26,7 +26,6 @@ interface CalendarResponse { from: string; to: string; days: CalendarDay[] }
 
 const KINDS: Record<string, { label: string; color: 'primary' | 'secondary' | 'success' | 'warning' | 'info' | 'default' }> = {
   event: { label: 'Event', color: 'primary' },
-  feast: { label: 'Ward feast', color: 'warning' },
   birthday: { label: 'Birthday', color: 'success' },
   wedding: { label: 'Wedding anniversary', color: 'secondary' },
   death: { label: 'Death anniversary', color: 'default' },
@@ -39,7 +38,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const parse = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
 const addDays = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d) }
-const dayLabel = (s: string) => parse(s).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+const dayLabel = (s: string) => `${parse(s).toLocaleDateString('en-GB', { weekday: 'long' })}, ${fmtDateOf(parse(s))}`
 
 function useCalendar(from: string, to: string) {
   return useQuery({
@@ -154,8 +153,8 @@ export default function Calendar() {
   return (
     <>
       <PageHeader
-        title="Parish calendar"
-        subtitle={view === 'today' ? 'Parish today: ward feasts, birthdays, anniversaries and events for the coming week' : 'Month view'}
+        title="Parish Today"
+        subtitle={view === 'today' ? 'Birthdays, anniversaries and events for the coming week' : 'Month view'}
         actions={
           <>
             <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v) => v && setView(v)}>

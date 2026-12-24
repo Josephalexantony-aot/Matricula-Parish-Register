@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Attachments } from '../components/attachments'
 import { DeleteRecordButton } from '../components/deleteRecord'
 import {
   Box, Breadcrumbs, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Table, TableBody,
@@ -40,7 +39,7 @@ export function FieldSections({ fields, record, skip = [] }: { fields: FieldDef[
   const groups: { title: string | null; fields: FieldDef[] }[] = []
   for (const f of fields) {
     if (f.section || groups.length === 0) groups.push({ title: f.section, fields: [] })
-    if (!skip.includes(f.key)) groups[groups.length - 1].fields.push(f)
+    if (!skip.includes(f.key) && !f.hidden) groups[groups.length - 1].fields.push(f)
   }
   return (
     <>
@@ -99,7 +98,8 @@ export default function FamilyDetailPage() {
   const { module } = useModule('families')
   const detail = useQuery({ queryKey: ['family', id], queryFn: () => api.get<FamilyDetail>(`/families/${id}`) })
   const rec = useQuery({ queryKey: ['m', 'families', id], queryFn: () => api.get<RecordData>(`/m/families/${id}`) })
-  const registers = useLinkedRegisters(`/families/${id}/registers`)
+  // The family's tomb(s) in the Family Tomb Register: open the tomb if there is one, else the form for a new one.
+  const tombs = useQuery({ queryKey: ['m', 'tombs', 'family', id], queryFn: () => api.get<{ total: number; items: RecordData[] }>(`/m/tombs?familyId=${id}&pageSize=5`) })
   if (detail.isLoading || rec.isLoading) return <Loading />
   if (detail.error || !detail.data) return <ErrorBox error={detail.error} />
   const f = detail.data
@@ -131,7 +131,7 @@ export default function FamilyDetailPage() {
             {module && r && <IssueCertificateButton types={module.certificates} record={r} />}
             <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/families/${f.id}/edit?returnTo=${here}`}>Edit family</Button>
             <Button variant="contained" startIcon={<PersonAddIcon />} component={RouterLink}
-              to={`/m/parishioners/new?familyId=${f.id}&familyIdTitle=${encodeURIComponent(f.name)}&returnTo=${here}`}>Add member</Button>
+              to={`/m/parishioners/new?familyId=${f.id}&familyIdTitle=${encodeURIComponent(f.name)}${f.phone ? `&phone=${encodeURIComponent(f.phone)}` : ''}&returnTo=${here}`}>Add member</Button>
             <DeleteRecordButton moduleKey="families" id={f.id} title={f.name} afterDelete="/families" />
             </>}
           </>
@@ -145,22 +145,32 @@ export default function FamilyDetailPage() {
           </CardContent>
         </Card>
         <Stack spacing={3}>
-          <Card>
-            <CardContent>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Sacraments & registers</Typography>
-              {registers.isLoading ? <Loading /> : (
-                <RegisterList entries={registers.data ?? []}
-                  empty={registers.data === null ? 'Register links are not available.' : 'No register entries are linked to this family.'} />
-              )}
-            </CardContent>
-          </Card>
           {canEdit && (
             <Card>
               <CardContent>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Family actions</Typography>
                 <Stack spacing={1}>
                   <Button variant="outlined" component={RouterLink} to={`/m/transfers/new?fromFamily=${f.id}&returnTo=${here}`}>Transfer family</Button>
-                  <Button variant="outlined" component={RouterLink} to={`/m/tombs/new?fromFamily=${f.id}&returnTo=${here}`}>Family tomb</Button>
+                  {(() => {
+                    const list = tombs.data?.items ?? []
+                    if (tombs.isLoading) return <Button variant="outlined" disabled>Family tomb</Button>
+                    if (list.length === 0)
+                      return <Button variant="outlined" component={RouterLink} to={`/m/tombs/new?fromFamily=${f.id}&returnTo=${here}`}>Family tomb</Button>
+                    if (list.length === 1) {
+                      const t = list[0]
+                      return (
+                        <Button variant="outlined" component={RouterLink} to={`/m/tombs/${t.id}`}>
+                          Family tomb{t.tombNo ? ` · No. ${t.tombNo}` : ''}
+                        </Button>
+                      )
+                    }
+                    const nos = list.map((t) => t.tombNo).filter(Boolean).join(', ')
+                    return (
+                      <Button variant="outlined" component={RouterLink} to={`/m/tombs?familyId=${f.id}`}>
+                        Family tombs ({tombs.data!.total}){nos ? ` · No. ${nos}` : ''}
+                      </Button>
+                    )
+                  })()}
                 </Stack>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
                   Families are never deleted. To move a member to another family, open the member and choose the new family.
@@ -177,17 +187,21 @@ export default function FamilyDetailPage() {
           <TableHead>
             <TableRow>
               <TableCell>Name</TableCell><TableCell>Relation</TableCell><TableCell>Gender</TableCell>
-              <TableCell>Date of birth</TableCell><TableCell>Age</TableCell><TableCell>Baptism</TableCell>
-              <TableCell>Holy Communion</TableCell><TableCell>Confirmation</TableCell><TableCell>Marriage</TableCell>
-              <TableCell>Mobile</TableCell><TableCell>Baptism record</TableCell>
+              <TableCell>Date of birth</TableCell><TableCell>Age</TableCell><TableCell>Mobile</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {f.members.map((m) => (
-              <TableRow key={m.id} hover className="row-link" onClick={() => nav(`/parishioners/${m.id}`)} sx={{ opacity: m.status === 'Active' ? 1 : 0.6 }}>
+              <TableRow key={m.id} className="row-link" onClick={() => nav(`/parishioners/${m.id}`)} title="Open this member"
+                sx={{
+                  // the highlight itself comes from the theme (class row-link); former members light up fully on hover
+                  opacity: m.status === 'Active' ? 1 : 0.6, '&:hover': { opacity: 1 },
+                  '&:hover .member-name': { color: 'primary.main' },
+                }}>
                 <TableCell>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                    <Link component={RouterLink} to={`/parishioners/${m.id}`} onClick={(e) => e.stopPropagation()}>{m.name}</Link>
+                    <Link component={RouterLink} to={`/parishioners/${m.id}`} onClick={(e) => e.stopPropagation()} underline="none" color="inherit"
+                      className="member-name" sx={{ fontWeight: 650, transition: 'color .12s ease' }}>{m.name}</Link>
                     {m.baptismalName && m.baptismalName !== m.name && <Typography variant="body2" color="text.secondary">({m.baptismalName})</Typography>}
                     {m.isFamilyHead && <Chip size="small" color="primary" variant="outlined" label="Head" />}
                     {m.needsAttention && <Chip size="small" color="error" label="UOR" />}
@@ -198,26 +212,15 @@ export default function FamilyDetailPage() {
                 <TableCell>{genderLabel(m.gender)}</TableCell>
                 <TableCell>{fmtDate(m.dateOfBirth)}</TableCell>
                 <TableCell>{m.status === 'Deceased' ? '' : age(m.dateOfBirth)}</TableCell>
-                <TableCell>{fmtDate(m.baptismDate)}</TableCell>
-                <TableCell>{fmtDate(m.holyCommunionDate)}</TableCell>
-                <TableCell>{fmtDate(m.confirmationDate)}</TableCell>
-                <TableCell>{fmtDate(m.marriageDate)}</TableCell>
                 <TableCell>{m.mobile}</TableCell>
-                <TableCell>
-                  {m.baptismRecordId
-                    ? <Chip size="small" color="primary" variant="outlined" label="View" clickable
-                        onClick={(e) => { e.stopPropagation(); nav(`/m/baptisms/${m.baptismRecordId}`) }} />
-                    : <Typography variant="body2" color="text.disabled">—</Typography>}
-                </TableCell>
               </TableRow>
             ))}
             {f.members.length === 0 && (
-              <TableRow><TableCell colSpan={11}><Typography color="text.secondary" sx={{ py: 2 }}>No members recorded yet.</Typography></TableCell></TableRow>
+              <TableRow><TableCell colSpan={6}><Typography color="text.secondary" sx={{ py: 2 }}>No members recorded yet.</Typography></TableCell></TableRow>
             )}
           </TableBody>
         </Table>
       </Card>
-      <Box sx={{ mt: 2.5 }}><Attachments module="families" recordId={f.id} /></Box>
     </>
   )
 }

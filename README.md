@@ -4,7 +4,7 @@
 It is a web application that runs on the parish PC as a Windows service; staff use it in a browser, and other office PCs (and phones)
 can connect over the local network. No internet and no central server are needed. The records stay on the parish's own PC.
 
-**Current version: 1.5.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+**Current version: 1.7.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## Documents
 
@@ -20,13 +20,13 @@ can connect over the local network. No internet and no central server are needed
 
 ## What it does
 
-- **People:** wards, families and households, members (with a **family tree** for each family), religious members.
-- **Registers (nine):** Baptism, Holy Communion, Confirmation, Betrothal, Marriage, Death, Christian Initiation, Family Tomb, Transfer. A new entry fills in the member's empty dates (never overwrites).
+- **People:** wards, families, members (with a **family tree** for each family), religious members.
+- **Registers (eight):** Baptism, Holy Communion, Confirmation, Betrothal, Marriage, Death, Family Tomb, Transfer. A new entry fills in the member's empty dates (never overwrites).
 - **Certificates:** 18 types. **Issue Certificate** page to pick any certificate, find the person or family and issue it; A4 printing; **Save PDF**, **Share** and **Send to phone** (QR code; a phone on the same Wi-Fi downloads the PDF from the PC); certificate log with CSV download.
 - **Reports:** families, members and register counts for all time or a date range; charts (sacraments by year, members by age, gender); printable family lists by ward with user-chosen columns.
-- **Calendar and dashboard:** birthdays, anniversaries, death anniversaries, ward feast days and parish events; church-season look (Advent, Christmas, Lent, Easter, Pentecost…).
+- **Calendar and dashboard:** birthdays, anniversaries, death anniversaries and parish events.
 - **Parish life:** institutions, informations, activities, administration and accounts (receipts and payment vouchers by financial year), about 58 modules in all.
-- **System:** sign-in with three access levels (Vicar, Parish Secretary, Trustee), activity log, daily automatic backups with restore, photos and documents on records, data review for duplicates, **data clean-up** (finds and safely removes entries that are copies of each other; the old system could save one entry hundreds of times), import of the old `parish.sl3` with a review report.
+- **System:** opens straight on the dashboard (no sign-in); Backups and Data clean-up protected by an administrator password; **Download Backup** in the top bar; activity log, daily automatic backups with restore, photos and documents on records, data review for duplicates, **data clean-up** (finds and safely removes entries that are copies of each other; the old system could save one entry hundreds of times), import of the old `parish.sl3` with a review report.
 
 ## Stack
 
@@ -36,7 +36,7 @@ can connect over the local network. No internet and no central server are needed
 | Database | SQLite via EF Core; schema upgrades via EF Core migrations, applied automatically at start |
 | Frontend | React 19 + TypeScript + MUI, built into the backend's `wwwroot` (one program to install) |
 | Certificates | HTML print templates printed by the browser (renders Malayalam correctly); PDF on demand |
-| Packaging | One self-contained, precompiled `Matricula.exe` (no .NET install needed on the parish PC) and an Inno Setup installer |
+| Packaging | One self-contained, precompiled `CDMS.exe` (no .NET install needed on the parish PC) and an Inno Setup installer |
 
 Details and versions: [docs/tech.md](docs/tech.md).
 
@@ -76,7 +76,7 @@ Requires the .NET 10 SDK and Node 20+. The development copy is completely separa
 | | Installed | Development |
 |---|---|---|
 | Address | http://localhost:8585 | http://localhost:5185 (live web app: 5173) |
-| Data | `C:\ProgramData\Matricula\matricula.db` | `api\App_Data\matricula.db` |
+| Data | `C:\ProgramData\CDMS\cdms.db` | `api\App_Data\matricula.db` |
 
 ```powershell
 .\dev.ps1          # backend + built screens on http://localhost:5185
@@ -102,12 +102,12 @@ After adding or changing entity fields: `dotnet ef migrations add <Name> -o Data
 
 - Work on a branch and open a **pull request** to `main`; never commit data (`*.db`, `App_Data/`, import reports are git-ignored).
 - **Keep [CHANGELOG.md](CHANGELOG.md) up to date:** add each change under *Unreleased*, and give it a version heading when the installer is built.
-- A release is: bump the version (`api/Matricula.Api.csproj`, `deploy/installer/Matricula.iss`, `deploy/build-release.ps1`), update the changelog, then build.
+- A release is: bump the version (`api/Cdms.Api.csproj`, `deploy/installer/CDMS.iss`, `deploy/build-release.ps1`), update the changelog, then build.
 
 ## Build a release and install in a parish
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.5.0   # → deploy\output\CDMS-Setup-1.5.0-x64.exe
+.\deploy\build-release.ps1 -Version 1.7.0   # → deploy\output\CDMS-Setup-1.7.0-x64.exe
 ```
 
 Building: [docs/INSTALL.md](docs/INSTALL.md). Installing in a parish: **[docs/PARISH-INSTALLATION-GUIDE.md](docs/PARISH-INSTALLATION-GUIDE.md)**.

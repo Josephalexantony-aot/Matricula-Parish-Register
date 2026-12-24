@@ -1,4 +1,4 @@
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 /// <summary>Shared helpers so every search box in the app behaves the same way.</summary>
 public static class SearchText

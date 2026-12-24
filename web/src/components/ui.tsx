@@ -3,7 +3,7 @@ import { Box, Typography } from '@mui/material'
 import {
   Archive, BookOpen, Building2, CalendarDays, Church, Cross, Droplets, FileText, Flower2, Gem, GraduationCap, HandCoins,
   HandHeart, Heart, Home, Landmark, LayoutDashboard, Mail, Map, MapPinned, Newspaper, Notebook, Plane, ScrollText, Settings,
-  Shield, Sparkles, Users, UsersRound, Wallet, Wheat, type LucideIcon,
+  Shield, Users, UsersRound, Wallet, Wheat, type LucideIcon,
 } from 'lucide-react'
 import { gradient, type Accent } from '../theme'
 
@@ -67,7 +67,6 @@ export const moduleIcon: Record<string, [LucideIcon, Accent]> = {
   baptisms: [Droplets, 'blue'],
   communions: [Wheat, 'gold'],
   confirmations: [Flower2, 'coral'],
-  initiations: [Sparkles, 'teal'],
   betrothals: [Gem, 'purple'],
   marriages: [Heart, 'coral'],
   deaths: [Cross, 'purple'],

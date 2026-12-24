@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { api, qs, type Paged } from '../api'
 import { Loading, ErrorBox } from './common'
+import { fmtDateTime } from '../format'
 
 export interface AuditEntry {
   id: number
@@ -47,7 +48,7 @@ export function HistoryDialog({ entityId, title, onClose }: { entityId: string; 
             <TableBody>
               {q.data!.items.map((e) => (
                 <TableRow key={e.id} sx={{ verticalAlign: 'top' }}>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{new Date(e.at).toLocaleString()}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{fmtDateTime(e.at)}</TableCell>
                   <TableCell>{e.userName ?? 'system'}</TableCell>
                   <TableCell>{e.action}</TableCell>
                   <TableCell><ChangeList entry={e} /></TableCell>

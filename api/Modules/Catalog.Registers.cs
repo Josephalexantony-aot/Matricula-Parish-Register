@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using static Matricula.Api.Modules.FieldType;
+using Cdms.Api.Data;
+using static Cdms.Api.Modules.FieldType;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 // Sacrament registers (docs/legacy/02-registers-certificates.md §2, rules from §5; developer note: docs/build/registers.md).
 // Legacy had no required fields and no side effects: register saves never change parishioners or families.
@@ -13,9 +13,8 @@ public static partial class Catalog
 {
     static partial void AddRegistersExtra(ModuleRegistry r)
     {
-        // Menu order as the legacy Registers page: Christian Initiation, Baptism, Holy Communion, Confirmation,
+        // Menu order as the legacy Registers page (the Christian Initiation register was removed on 24 Dec 2026): Baptism, Holy Communion, Confirmation,
         // Betrothal, Marriage, Death, Family Tomb, Transfer.
-        AddInitiations(r);
         AddBaptisms(r);
         AddCommunions(r);
         AddConfirmations(r);
@@ -33,9 +32,15 @@ public static partial class Catalog
     private static FieldDef[] RegisterBlock(string label = "Registration No.") =>
     [
         new("registrationNo", label) { List = true, Search = true, Section = "Register", Help = RegNoHelp, MaxLength = 50 },
-        new("bookNo", "Book No.", Integer),
-        new("pageNo", "Page No."),
+        // Book No. and Page No. were removed from all registers (24 Dec 2026); the columns and their values stay in the database.
     ];
+
+    /// <summary>Marks the named fields as not shown on the form for a new record.</summary>
+    private static FieldDef[] HideOnNew(FieldDef[] fields, params string[] keys)
+    {
+        foreach (var f in fields.Where(f => keys.Contains(f.Key))) f.HideOnNew = true;
+        return fields;
+    }
 
     private static FieldDef PersonLink() =>
         new("parishionerId", "Parishioner", Reference) { Ref = "parishioners", Help = "Link to the person in the parish directory, if they are a parishioner." };
@@ -61,86 +66,20 @@ public static partial class Catalog
         yield return new($"{p}DateOfBaptism", $"{who} date of baptism", Date) { NotFuture = true };
         if (betrothal)
         {
-            yield return new($"{p}ConfirmationDate", $"{who} confirmation date") { Help = "Free text (dd/mm/yyyy)." };
+            yield return new($"{p}DateOfConfirmation", $"{who} confirmation date", Date) { NotFuture = true };
             yield return new($"{p}PlaceOfBaptism", $"{who} place of baptism");
         }
     }
 
     // ------------------------------------------------------------------ registers
 
-    private static void AddInitiations(ModuleRegistry r) => r.Add<InitiationRecord>(new ModuleDef
-    {
-        Key = "initiations", Title = "Christian Initiation Register", Singular = "Christian Initiation record", Menu = "Registers", AllowDelete = true, Order = 110, Icon = "initiation",
-        Description = "Combined register of baptism, first communion and confirmation (Syro-Malabar format).",
-        TitleField = "title", SubtitleField = "houseName", DefaultSort = "dateOfBaptism",
-        Fields =
-        [
-            .. RegisterBlock("Register No."),
-            new("title", "Name") { ReadOnly = true, Help = "Civil name (baptism name), filled in on save." },
-            PersonLink(), FamilyLink(),
-            new("houseName", "Family name") { List = true, Search = true, Section = "Child" },
-            new("baptismName", "Baptismal name") { Search = true },
-            new("civilName", "Civil name") { Search = true },
-            new("gender", "Gender", Sex) { Filter = true },
-            new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
-            new("placeOfBirth", "Place of birth"),
-            new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true, List = true, Filter = true },
-            new("panchayat", "Panchayat / Municipality"),
-            new("panchayatRegNo", "Panchayat birth reg. No."),
-            new("addressHouseName", "House name", Text) { Section = "Address" },
-            new("addressPlace", "Place"),
-            new("pinCode", "PIN code"),
-            new("district", "District"),
-            new("state", "State"),
-            new("country", "Country"),
-            new("fatherName", "Name of father") { Search = true, Section = "Father" },
-            new("fatherBaptismalName", "Baptismal name of father"),
-            new("fatherFamilyName", "Family name of father"),
-            new("fatherTitle", "Title of father"),
-            new("fatherProfession", "Profession of father"),
-            new("fatherReligion", "Religion of father"),
-            new("fatherBornOn", "Father born on", Date) { NotFuture = true },
-            new("fatherBornAt", "Father born at"),
-            new("fatherBaptisedAt", "Father baptised at"),
-            new("motherName", "Name of mother") { Search = true, Section = "Mother" },
-            new("motherBaptismalName", "Baptismal name of mother"),
-            new("motherFamilyName", "Family name of mother"),
-            new("motherTitle", "Title of mother"),
-            new("motherProfession", "Profession of mother"),
-            new("motherReligion", "Religion of mother"),
-            new("motherBornOn", "Mother born on", Date) { NotFuture = true },
-            new("motherBornAt", "Mother born at"),
-            new("motherBaptisedAt", "Mother baptised at"),
-            new("godfatherName", "Name of godfather") { Section = "Godparents" },
-            new("godfatherFamilyName", "Family name of godfather"),
-            new("godfatherParish", "Parish of godfather"),
-            new("godmotherName", "Name of godmother"),
-            new("godmotherFamilyName", "Family name of godmother"),
-            new("godmotherParish", "Parish of godmother"),
-            new("minister", "Minister") { Section = "Sacraments" },
-            new("designationPlace", "Designation & place of minister"),
-            new("baptisedAt", "Baptised at"),
-            new("parish", "Parish"),
-            new("diocese", "Diocese"),
-            new("fromOtherParish", "From other parish"),
-            new("vicar", "Vicar"),
-            new("holyCommunionInfo", "Holy communion date") { Help = "Free text." },
-            new("confirmationInfo", "Confirmation date") { Help = "Free text." },
-            new("remarks", "Remarks", LongText) { Wide = true, Section = "Remarks" },
-        ],
-        Validate = RegisterValidate<InitiationRecord>((x, ctx) =>
-        {
-            RequireName(ctx, x.BaptismName, x.CivilName, "baptismName");
-            NotBefore(ctx, "dateOfBaptism", x.DateOfBaptism, x.DateOfBirth, "Date of baptism", "the date of birth");
-        }),
-        BeforeSave = RegisterBeforeSave<InitiationRecord>(x => x.DateOfBaptism, x => x.Title = PersonTitle(x.CivilName, x.BaptismName)),
-    });
-
     private static void AddBaptisms(ModuleRegistry r) => r.Add<BaptismRecord>(new ModuleDef
     {
         Key = "baptisms", Title = "Baptism Register", Singular = "Baptism record", Menu = "Registers", AllowDelete = true, Order = 120, Icon = "water",
         TitleField = "baptismName", SubtitleField = "houseName", DefaultSort = "dateOfBaptism",
-        Fields =
+        // Not on the new-baptism form (23–24 Dec 2026): the member link ("Reg id" in the old system), parish,
+        // from other parish, vicar. They stay on Edit; the member link is still filled in when the entry is added from a member.
+        Fields = HideOnNew(
         [
             .. RegisterBlock(),
             PersonLink(), FamilyLink(),
@@ -157,14 +96,14 @@ public static partial class Catalog
             new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true, List = true, Filter = true, Section = "Baptism" },
             new("baptisedAt", "Place of baptism"),
             new("baptisedBy", "Baptised by"),
-            new("godfather", "Godfather (name, house name, parish)") { Search = true },
-            new("godmother", "Godmother (name, house name, parish)") { Search = true },
+            new("godfather", "Godfather (parish, house name, name)") { Search = true },
+            new("godmother", "Godmother (parish, house name, name)") { Search = true },
             new("vicar", "Vicar"),
             new("fromOtherParish", "From other parish"),
             new("confirmationInfo", "Confirmation date") { Section = "Later sacraments & remarks", Help = "Free text." },
             new("holyCommunionInfo", "Holy communion date") { Help = "Free text." },
             new("remarks", "Remarks", LongText) { Wide = true, Help = "Marginal notes (e.g. marriage) are kept here." },
-        ],
+        ], "parishionerId", "parish", "fromOtherParish", "vicar"),
         Validate = RegisterValidate<BaptismRecord>((x, ctx) =>
             NotBefore(ctx, "dateOfBaptism", x.DateOfBaptism, x.DateOfBirth, "Date of baptism", "the date of birth")),
         BeforeSave = RegisterBeforeSave<BaptismRecord>(x => x.DateOfBaptism, null),
@@ -174,7 +113,10 @@ public static partial class Catalog
     {
         Key = "communions", Title = "Holy Communion Register", Singular = "Holy Communion record", Menu = "Registers", AllowDelete = true, Order = 130, Icon = "communion",
         TitleField = "title", SubtitleField = "houseName", DefaultSort = "dateOfCommunion",
-        Fields =
+        // Not on the new Holy Communion form (24 Dec 2026): the member link ("reg id" / parishioner), family,
+        // vicar, celebrant. They stay on Edit; an entry added from a member is still linked to the member and family.
+        // (The old register's "surname" held the civil name; it was merged into Civil name on import.)
+        Fields = HideOnNew(
         [
             .. RegisterBlock(),
             new("title", "Name") { ReadOnly = true, Help = "Civil name (baptism name), filled in on save." },
@@ -194,7 +136,7 @@ public static partial class Catalog
             new("celebrant", "Celebrant"),
             new("vicar", "Vicar"),
             new("remarks", "Remarks", LongText) { Wide = true },
-        ],
+        ], "parishionerId", "familyId", "vicar", "celebrant"),
         Validate = RegisterValidate<HolyCommunionRecord>((x, ctx) =>
         {
             RequireName(ctx, x.BaptismName, x.CivilName, "civilName");
@@ -207,7 +149,9 @@ public static partial class Catalog
     {
         Key = "confirmations", Title = "Confirmation Register", Singular = "Confirmation record", Menu = "Registers", AllowDelete = true, Order = 140, Icon = "confirmation",
         TitleField = "title", SubtitleField = "houseName", DefaultSort = "dateOfConfirmation",
-        Fields =
+        // Not on the new Confirmation form (24 Dec 2026): the godparent, the member link ("reg id"), family, vicar, from other
+        // parish. They stay on Edit; an entry added from a member is still linked to the member and family.
+        Fields = HideOnNew(
         [
             .. RegisterBlock(),
             new("title", "Name") { ReadOnly = true, Help = "Civil name (baptism name), filled in on save." },
@@ -229,7 +173,7 @@ public static partial class Catalog
             new("vicar", "Vicar"),
             new("fromOtherParish", "From other parish"),
             new("remarks", "Remarks", LongText) { Wide = true },
-        ],
+        ], "godparent", "parishionerId", "familyId", "vicar", "fromOtherParish"),
         Validate = RegisterValidate<ConfirmationRecord>((x, ctx) =>
         {
             RequireName(ctx, x.BaptismName, x.CivilName, "civilName");
@@ -245,7 +189,10 @@ public static partial class Catalog
         Key = "betrothals", Title = "Betrothal Register", Singular = "Betrothal record", Menu = "Registers", AllowDelete = true, Order = 150, Icon = "rings",
         Description = "Betrothals, including one-sided NOC (Form A) entries where only one party is filled in.",
         TitleField = "title", DefaultSort = "dateOfBetrothal",
-        Fields =
+        // Dates are real dates (24 Dec 2026): each party's confirmation date, the three banns Sundays and the proposed marriage
+        // date; old free-text entries were carried over (BetrothalDates). Not on the new form: the groom's and bride's member
+        // links ("male / female reg id"), vicar, remarks — they stay on Edit.
+        Fields = HideOnNew(
         [
             .. RegisterBlock(),
             new("title", "Couple") { ReadOnly = true, Help = "Groom & bride, filled in on save." },
@@ -256,13 +203,15 @@ public static partial class Catalog
             new("minister", "Minister"),
             new("witness1", "Witness 1", LongText) { Help = "Diocese, parish, house name, name of father, name." },
             new("witness2", "Witness 2", LongText) { Help = "Diocese, parish, house name, name of father, name." },
-            new("dateOfBanns", "Date of banns") { Help = "Free text; several dates may be listed." },
-            new("proposedMarriagePlace", "Proposed marriage place"),
-            new("proposedMarriageDate", "Proposed marriage date") { Help = "Free text." },
+            new("bannsDate1", "First Sunday", Date) { Section = "Date of banns" },
+            new("bannsDate2", "Second Sunday", Date),
+            new("bannsDate3", "Third Sunday", Date),
+            new("proposedMarriagePlace", "Proposed marriage place") { Section = "Proposed marriage" },
+            new("dateOfProposedMarriage", "Proposed marriage date", Date),
             new("permissionDetails", "Details of permission / dispensation", LongText) { Wide = true },
             new("vicar", "Vicar"),
             new("remarks", "Remarks", LongText) { Wide = true },
-        ],
+        ], "groomParishionerId", "brideParishionerId", "vicar", "remarks"),
         Validate = RegisterValidate<BetrothalRecord>((x, ctx) =>
         {
             if (ctx.IsNew && Blank(x.GroomBaptismName, x.GroomCivilName, x.BrideBaptismName, x.BrideCivilName))
@@ -280,7 +229,10 @@ public static partial class Catalog
     {
         Key = "marriages", Title = "Marriage Register", Singular = "Marriage record", Menu = "Registers", AllowDelete = true, Order = 160, Icon = "marriage",
         TitleField = "title", SubtitleField = "placeOfMarriage", DefaultSort = "dateOfMarriage",
-        Fields =
+        // Not on the new Marriage form (24 Dec 2026): celebrants, vicar, date of betrothal, from other parish, conversion — they stay
+        // on Edit, and no marriage certificate prints them. (Book/page No. were removed from all registers; this form never had
+        // confirmation dates: Forms D/E read them from the groom's and bride's member records.)
+        Fields = HideOnNew(
         [
             .. RegisterBlock(),
             new("familySlNo", "Family Sl. No.", Integer),
@@ -298,7 +250,7 @@ public static partial class Catalog
             new("fromOtherParish", "From other parish"),
             new("conversion", "Conversion"),
             new("remarks", "Remarks", LongText) { Wide = true },
-        ],
+        ], "celebrants", "vicar", "dateOfBetrothal", "fromOtherParish", "conversion"),
         Validate = RegisterValidate<MarriageRecord>((x, ctx) =>
         {
             if (ctx.IsNew && Blank(x.GroomBaptismName, x.GroomCivilName, x.BrideBaptismName, x.BrideCivilName))
@@ -317,7 +269,9 @@ public static partial class Catalog
     {
         Key = "deaths", Title = "Death Register", Singular = "Death record", Menu = "Registers", AllowDelete = true, Order = 170, Icon = "cross",
         TitleField = "title", SubtitleField = "houseName", DefaultSort = "dateOfDeath",
-        Fields =
+        // Date of baptism added (24 Dec 2026). Not on the new Death form: from other parish, vicar, the member link ("reg id"),
+        // family — they stay on Edit; an entry added from a member is still linked to the member and family.
+        Fields = HideOnNew(
         [
             .. RegisterBlock(),
             new("title", "Name") { ReadOnly = true, Help = "Civil name (baptism name), filled in on save." },
@@ -332,6 +286,7 @@ public static partial class Catalog
             new("parish", "Parish"),
             new("diocese", "Diocese"),
             new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
+            new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true },
             new("fromOtherParish", "From other parish", Bool),
             new("dateOfDeath", "Date of death", Date) { NotFuture = true, List = true, Filter = true, Section = "Death & funeral" },
             new("causeOfDeath", "Cause of death"),
@@ -340,7 +295,7 @@ public static partial class Catalog
             new("minister", "Minister"),
             new("vicar", "Vicar"),
             new("remarks", "Remarks", LongText) { Wide = true },
-        ],
+        ], "fromOtherParish", "vicar", "parishionerId", "familyId"),
         Validate = RegisterValidate<DeathRecord>((x, ctx) =>
         {
             RequireName(ctx, x.BaptismName, x.CivilName, "civilName");
@@ -354,24 +309,36 @@ public static partial class Catalog
     {
         Key = "tombs", Title = "Family Tomb Register", Singular = "Family tomb", Menu = "Registers", AllowDelete = true, Order = 180, Icon = "tomb",
         TitleField = "familyName", SubtitleField = "tombNo", DefaultSort = "registrationDate",
-        Fields =
+        // Not on the new Family tomb form (24 Dec 2026): fee paid by, ownership fee paid, paid on, burial details (they stay on Edit).
+        Fields = HideOnNew(
         [
             new("registrationDate", "Registration date", Date) { NotFuture = true, List = true, Filter = true, Section = "Tomb" },
             new("orderNo", "Order No.") { List = true, Search = true, Help = "Number of the order (Orders register) for this tomb." },
             new("tombNo", "Tomb No.") { List = true, Search = true },
-            new("familyId", "Family", Reference) { Ref = "families", Filter = true },
-            new("familyName", "Family name") { Required = true, List = true, Search = true },
+            // The family is chosen from the list (required); its name is copied into "familyName" on save, which the list,
+            // the search and the title use (and which older entries without a linked family still have). 24 Dec 2026.
+            new("familyId", "Family name", Reference) { Ref = "families", Filter = true, Required = true },
+            new("familyName", "Family name") { List = true, Search = true, Hidden = true },
             new("feePaidBy", "Fee paid by") { Section = "Fee" },
             new("ownershipFee", "Ownership fee paid", FieldType.Decimal),
             new("paidOn", "Paid on", Date) { NotFuture = true },
             new("burialDetails", "Burial details", LongText) { Wide = true, Section = "Burials" },
-            new("membersToBeBuried", "Members to be buried", LongText) { Wide = true },
+            new("membersToBeBuried", "Members to be buried", LongText) { Wide = true, Input = "familyMembers",
+                Help = "Pick members of the family (several can be added); a name can also be typed." },
             new("remarks", "Remarks", LongText) { Wide = true },
-        ],
+        ], "feePaidBy", "ownershipFee", "paidOn", "burialDetails"),
         Validate = (rec, ctx) =>
         {
             var x = (FamilyTombRecord)rec;
             if (x.OwnershipFee < 0) ctx.Error("ownershipFee", "The fee cannot be negative.");
+            if (x.FamilyId is null) ctx.Error("familyId", "Choose the family.");
+            return Task.CompletedTask;
+        },
+        BeforeSave = (rec, ctx) =>
+        {
+            var x = (FamilyTombRecord)rec;
+            var name = x.FamilyId is Guid id ? ctx.Db.Families.Where(f => f.Id == id).Select(f => f.Name).FirstOrDefault() : null;
+            if (!string.IsNullOrWhiteSpace(name)) x.FamilyName = name;
             return Task.CompletedTask;
         },
     });
@@ -379,6 +346,9 @@ public static partial class Catalog
     private static void AddTransfers(ModuleRegistry r) => r.Add<TransferRecord>(new ModuleDef
     {
         Key = "transfers", Title = "Transfer Register", Singular = "Transfer record", Menu = "Registers", AllowDelete = true, Order = 190, Icon = "transfer",
+        // Not on the Registers page (24 Dec 2026): a transfer is made from the family's page (Transfer family). Entries,
+        // the transfer certificate and the register list (/m/transfers) still work.
+        HiddenInMenu = true,
         Description = "Families leaving the parish. Saving an entry does not change the family's or members' status.",
         TitleField = "familyName", SubtitleField = "headOfFamily", DefaultSort = "dateOfTransfer",
         Fields =

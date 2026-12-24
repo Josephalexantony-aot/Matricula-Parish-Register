@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Import;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
+using Cdms.Api.Data;
+using Cdms.Api.Import;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 public record SettingsInput(
     string ParishName, string? ChurchName, string? Place, string? Address, string? Forane, string? Diocese, string? Rite,
@@ -115,7 +115,7 @@ public static class ApiEndpoints
             db.Log("SettingsChanged", "Parish settings updated");
             await db.SaveChangesAsync();
             return Results.Ok(s);
-        }).RequireAuthorization(Policies.Admin);
+        });
 
         api.MapGet("/wards", async (ParishDbContext db) =>
             await db.Wards.AsNoTracking().OrderBy(w => w.WardNo).Select(w => new { w.Id, w.WardNo, w.Name }).ToListAsync());
@@ -137,7 +137,7 @@ public static class ApiEndpoints
                 node["OpenIssues"] = flags.Count(f => f);
             }
             return Results.Text(node.ToJsonString(), "application/json");
-        }).RequireAuthorization(Policies.Admin);
+        });
     }
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

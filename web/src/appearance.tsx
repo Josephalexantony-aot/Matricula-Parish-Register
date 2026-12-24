@@ -1,11 +1,10 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
-import { Box, ButtonBase, FormControlLabel, IconButton, MenuItem, Popover, Switch, TextField, Tooltip, Typography } from '@mui/material'
+import { createContext, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { Box, ButtonBase, FormControlLabel, IconButton, Popover, Switch, Tooltip, Typography } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
 import { Check, Palette as PaletteIcon, RotateCcw } from 'lucide-react'
-import { churchSeason, previewSeason, type ChurchSeason, type SeasonTheme } from './liturgy'
 
 /**
- * Light-mode colour themes, the church-season look and the grayscale option.
+ * Light-mode colour themes (Sunset, Blue sky, Ocean) and the grayscale option.
  * Dark mode is deliberately NOT affected by any of this: it keeps its own look (see index.css, `html.dark`).
  * Choices are remembered per browser, like the light/dark switch.
  */
@@ -25,68 +24,17 @@ export interface ThemePalette {
 }
 
 export const PALETTES: ThemePalette[] = [
-  { key: 'champagne', label: 'Champagne', primary: '#4f46e5', rgb: '79, 70, 229', base: '#f7f3ec',
-    mesh: ['246, 214, 160', '160, 205, 255', '205, 185, 255', '255, 236, 214'], glow: ['246, 197, 107', '170, 150, 255'] },
-  { key: 'ocean', label: 'Ocean', primary: '#0b72b9', rgb: '11, 114, 185', base: '#eef6fa',
-    mesh: ['150, 215, 235', '150, 190, 255', '150, 235, 215', '220, 240, 250'], glow: ['90, 190, 230', '110, 160, 255'] },
-  { key: 'rose', label: 'Rose', primary: '#be3a68', rgb: '190, 58, 104', base: '#fbf1f3',
-    mesh: ['250, 190, 205', '235, 200, 250', '255, 215, 190', '255, 235, 240'], glow: ['240, 130, 160', '200, 150, 240'] },
-  { key: 'forest', label: 'Forest', primary: '#1b7f55', rgb: '27, 127, 85', base: '#f0f5ee',
-    mesh: ['190, 225, 185', '170, 225, 215', '235, 235, 175', '245, 245, 225'], glow: ['110, 190, 130', '90, 190, 180'] },
   { key: 'sunset', label: 'Sunset', primary: '#c2531c', rgb: '194, 83, 28', base: '#fbf0e6',
     mesh: ['255, 205, 160', '255, 185, 170', '255, 225, 150', '255, 240, 220'], glow: ['255, 150, 90', '250, 120, 120'] },
   { key: 'sky', label: 'Blue sky', primary: '#1c7ed6', rgb: '28, 126, 214', base: '#e3f1fd',
     mesh: ['132, 196, 250', '104, 176, 245', '186, 222, 252', '232, 244, 255'], glow: ['255, 255, 255', '110, 185, 250'] },
+  { key: 'ocean', label: 'Ocean', primary: '#0b72b9', rgb: '11, 114, 185', base: '#eef6fa',
+    mesh: ['150, 215, 235', '150, 190, 255', '150, 235, 215', '220, 240, 250'], glow: ['90, 190, 230', '110, 160, 255'] },
 ]
 
-/** Liturgical colours, softened to match the glass look. Ordinary Time has none: it uses the chosen colour theme. */
-export const SEASON_PALETTES: Record<Exclude<SeasonTheme, 'ordinary'>, ThemePalette> = {
-  advent: { key: 'advent', label: 'Advent', primary: '#6b3fa0', rgb: '107, 63, 160', base: '#f3eefa',
-    mesh: ['205, 180, 240', '170, 160, 235', '235, 190, 225', '240, 230, 250'], glow: ['150, 110, 215', '210, 140, 210'] },
-  gaudete: { key: 'gaudete', label: 'Gaudete (rose)', primary: '#b5477a', rgb: '181, 71, 122', base: '#fbeef4',
-    mesh: ['250, 195, 215', '230, 185, 240', '255, 215, 205', '255, 238, 245'], glow: ['235, 130, 170', '215, 150, 235'] },
-  christmas: { key: 'christmas', label: 'Christmas', primary: '#b3282d', rgb: '179, 40, 45', base: '#fbf6ec',
-    mesh: ['246, 214, 150', '190, 225, 200', '250, 190, 190', '255, 245, 225'], glow: ['240, 190, 90', '200, 70, 70'] },
-  lent: { key: 'lent', label: 'Lent / Great Fast', primary: '#5b4a8a', rgb: '91, 74, 138', base: '#f1eff4',
-    mesh: ['200, 190, 225', '185, 190, 215', '215, 200, 220', '235, 232, 240'], glow: ['150, 135, 190', '170, 170, 200'] },
-  holyWeek: { key: 'holyWeek', label: 'Holy Week', primary: '#9b2335', rgb: '155, 35, 53', base: '#f6eeee',
-    mesh: ['230, 190, 195', '210, 185, 205', '225, 200, 190', '245, 235, 235'], glow: ['190, 90, 100', '160, 120, 150'] },
-  goodFriday: { key: 'goodFriday', label: 'Good Friday', primary: '#4a4a55', rgb: '74, 74, 85', base: '#eeeeef',
-    mesh: ['205, 205, 210', '195, 195, 205', '210, 200, 205', '235, 235, 238'], glow: ['150, 150, 160', '170, 160, 170'] },
-  easter: { key: 'easter', label: 'Easter', primary: '#9a6a0a', rgb: '154, 106, 10', base: '#fcf8ec',
-    mesh: ['255, 236, 170', '200, 230, 250', '235, 245, 200', '255, 250, 235'], glow: ['245, 200, 90', '160, 215, 245'] },
-  pentecost: { key: 'pentecost', label: 'Pentecost', primary: '#c0392b', rgb: '192, 57, 43', base: '#fbf0ea',
-    mesh: ['255, 190, 150', '255, 170, 150', '255, 215, 150', '255, 240, 225'], glow: ['255, 120, 70', '255, 170, 60'] },
-}
-
-/** What the "Seasonal look" setting can be: follow the church year, switch it off, or show one season (to preview it). */
-export type SeasonMode = 'auto' | 'off' | Exclude<SeasonTheme, 'ordinary'>
-export const SEASON_CHOICES: { value: SeasonMode; label: string }[] = [
-  { value: 'auto', label: 'Automatic — follow the church year' },
-  { value: 'off', label: 'Off — always use my colour theme' },
-  { value: 'advent', label: 'Preview: Advent' },
-  { value: 'gaudete', label: 'Preview: Gaudete Sunday' },
-  { value: 'christmas', label: 'Preview: Christmas' },
-  { value: 'lent', label: 'Preview: Lent / Great Fast' },
-  { value: 'holyWeek', label: 'Preview: Holy Week' },
-  { value: 'goodFriday', label: 'Preview: Good Friday' },
-  { value: 'easter', label: 'Preview: Easter' },
-  { value: 'pentecost', label: 'Preview: Pentecost' },
-]
-
-/** Fonts for the seasonal wishes ("Blessed Advent…"). All are bundled with the app, so they work offline. Malayalam uses a matching Malayalam face. */
-export const WISH_FONTS = [
-  { key: 'script', label: 'Script', en: '"Great Vibes", cursive', ml: '"Chilanka", "Nirmala UI", sans-serif', size: 34, weight: 400 },
-  { key: 'handwritten', label: 'Handwritten', en: '"Dancing Script", cursive', ml: '"Chilanka", "Nirmala UI", sans-serif', size: 28, weight: 600 },
-  { key: 'classic', label: 'Classic italic', en: '"Playfair Display", Georgia, serif', ml: '"Manjari", "Nirmala UI", sans-serif', size: 24, weight: 600 },
-  { key: 'plain', label: 'Plain', en: 'inherit', ml: '"Nirmala UI", "Noto Sans Malayalam", sans-serif', size: 16, weight: 650 },
-] as const
-export type WishFont = (typeof WISH_FONTS)[number]['key']
-
-interface Appearance { palette: string; gray: boolean; season: SeasonMode; decor: boolean; wishFont: WishFont }
-const DEFAULT: Appearance = { palette: 'champagne', gray: false, season: 'auto', decor: true, wishFont: 'script' }
-const STORAGE = 'matricula.appearance'
-const RITE_STORAGE = 'matricula.rite'
+interface Appearance { palette: string; gray: boolean }
+const DEFAULT: Appearance = { palette: 'sky', gray: false }
+const STORAGE = 'cdms.appearance'
 
 function load(): Appearance {
   try {
@@ -94,30 +42,15 @@ function load(): Appearance {
     return {
       palette: PALETTES.some((p) => p.key === v?.palette) ? v!.palette! : DEFAULT.palette,
       gray: !!v?.gray,
-      season: SEASON_CHOICES.some((c) => c.value === v?.season) ? v!.season! : DEFAULT.season,
-      decor: v?.decor ?? DEFAULT.decor,
-      wishFont: WISH_FONTS.some((f) => f.key === v?.wishFont) ? v!.wishFont! : DEFAULT.wishFont,
     }
   } catch { return DEFAULT }
 }
 
 export const paletteOf = (key: string) => PALETTES.find((p) => p.key === key) ?? PALETTES[0]
-const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` }
-
-/** The season whose look applies right now, and which palette that gives. */
-function effectiveLook(a: Appearance, rite: string | null): { season: ChurchSeason; palette: ThemePalette; seasonal: boolean } {
-  const today = churchSeason(new Date(), rite)
-  const forced = a.season !== 'auto' && a.season !== 'off'
-  // A previewed season shows its name, week and greeting too, so the whole look can be judged.
-  const season = forced ? previewSeason(a.season as SeasonTheme, rite) : today
-  const theme: SeasonTheme | null = a.season === 'off' ? null : forced ? (a.season as SeasonTheme) : today.theme
-  if (theme && theme !== 'ordinary') return { season, palette: SEASON_PALETTES[theme], seasonal: true }
-  return { season, palette: paletteOf(a.palette), seasonal: false }
-}
 
 /** Writes the look into the page: CSS variables for the background and accent, and the flags the CSS reads. */
-function apply(a: Appearance, look: { palette: ThemePalette; seasonal: boolean }, seasonKey: string) {
-  const p = look.palette
+function apply(a: Appearance) {
+  const p = paletteOf(a.palette)
   const r = document.documentElement
   r.style.setProperty('--m-base', p.base)
   p.mesh.forEach((c, i) => r.style.setProperty(`--m${i + 1}`, c))
@@ -126,37 +59,18 @@ function apply(a: Appearance, look: { palette: ThemePalette; seasonal: boolean }
   r.style.setProperty('--accent-rgb', p.rgb)
   r.dataset.palette = p.key
   if (a.gray) r.dataset.gray = 'on'; else delete r.dataset.gray
-  r.dataset.season = look.seasonal ? seasonKey : 'none'
 }
 
 // Applied before the first paint, so the page never flashes the default colours.
-if (typeof document !== 'undefined') {
-  const a = load()
-  const rite = localStorage.getItem(RITE_STORAGE)
-  const look = effectiveLook(a, rite)
-  apply(a, look, a.season === 'auto' || a.season === 'off' ? look.season.theme : a.season)
-}
+if (typeof document !== 'undefined') apply(load())
 
 interface Ctx {
-  /** the colour theme the user picked */
+  /** the colour theme the user picked (also the one shown) */
   palette: ThemePalette
-  /** the palette actually shown now (a church-season look overrides the picked theme) */
   effective: ThemePalette
-  /** true while a church-season look is replacing the picked theme */
-  seasonal: boolean
-  /** today's church season */
-  season: ChurchSeason
-  seasonMode: SeasonMode
-  decor: boolean
-  wishFont: WishFont
   gray: boolean
-  setWishFont: (f: WishFont) => void
   setPalette: (key: string) => void
   setGray: (on: boolean) => void
-  setSeasonMode: (m: SeasonMode) => void
-  setDecor: (on: boolean) => void
-  /** the parish's rite (Settings), which names the seasons */
-  setRite: (rite: string | null) => void
   reset: () => void
 }
 const AppearanceContext = createContext<Ctx | null>(null)
@@ -169,77 +83,44 @@ export function useAppearance() {
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [a, setA] = useState<Appearance>(load)
-  const [rite, setRiteState] = useState<string | null>(() => localStorage.getItem(RITE_STORAGE))
-  const [today, setToday] = useState(dayKey)
-  // The season can change while the app stays open overnight.
-  useEffect(() => {
-    const id = setInterval(() => setToday(dayKey()), 10 * 60 * 1000)
-    return () => clearInterval(id)
-  }, [])
-  const look = useMemo(() => effectiveLook(a, rite), [a, rite, today]) // eslint-disable-line react-hooks/exhaustive-deps
-  const seasonKey = a.season === 'auto' || a.season === 'off' ? look.season.theme : a.season
-  useLayoutEffect(() => { apply(a, look, seasonKey); localStorage.setItem(STORAGE, JSON.stringify(a)) }, [a, look, seasonKey])
+  useLayoutEffect(() => { apply(a); localStorage.setItem(STORAGE, JSON.stringify(a)) }, [a])
 
   const value = useMemo<Ctx>(() => ({
     palette: paletteOf(a.palette),
-    effective: look.palette,
-    seasonal: look.seasonal,
-    season: look.season,
-    seasonMode: a.season,
-    decor: a.decor,
-    wishFont: a.wishFont,
-    setWishFont: (wishFont) => setA((x) => ({ ...x, wishFont })),
+    effective: paletteOf(a.palette),
     gray: a.gray,
     setPalette: (key) => setA((x) => ({ ...x, palette: key })),
     setGray: (gray) => setA((x) => ({ ...x, gray })),
-    setSeasonMode: (season) => setA((x) => ({ ...x, season })),
-    setDecor: (decor) => setA((x) => ({ ...x, decor })),
-    setRite: (r) => { setRiteState(r); if (r) localStorage.setItem(RITE_STORAGE, r); else localStorage.removeItem(RITE_STORAGE) },
     reset: () => setA(DEFAULT),
-  }), [a, look])
+  }), [a])
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>
 }
 
-// ---------------------------------------------------------------------------------------------- decorations
+// ---------------------------------------------------------------------------------------------- mist
 
-const STAR = 'M5 0 L6.1 3.9 L10 5 L6.1 6.1 L5 10 L3.9 6.1 L0 5 L3.9 3.9Z'
-const DECOR: Partial<Record<string, { mode: 'fall' | 'rise' | 'twinkle'; color: string; count: number }>> = {
-  christmas: { mode: 'fall', color: '#d9a63a', count: 44 },
-  easter: { mode: 'rise', color: '#e0b43a', count: 38 },
-  pentecost: { mode: 'rise', color: '#ef6a3a', count: 34 },
-  advent: { mode: 'twinkle', color: '#8a63c4', count: 30 },
-  gaudete: { mode: 'twinkle', color: '#d0629a', count: 30 },
+/** Banks of white mist: [top %, width vw, height vh, drift seconds, start offset s, opacity, start x vw]. Sunset hugs the horizon; Ocean layers wisps up the screen. */
+type Bank = [number, number, number, number, number, number, number]
+const MIST: Record<string, Bank[]> = {
+  sunset: [
+    [66, 90, 30, 120, -30, 0.55, -10], [76, 110, 28, 150, -90, 0.6, 20], [56, 70, 22, 100, -55, 0.4, 55],
+    [84, 100, 26, 135, -20, 0.62, 40], [40, 60, 18, 115, -70, 0.3, 10], [70, 80, 24, 160, -110, 0.45, 70],
+  ],
+  ocean: [
+    [10, 80, 20, 130, -40, 0.42, 5], [28, 100, 24, 160, -100, 0.4, 45], [47, 70, 20, 110, -25, 0.45, 70],
+    [62, 110, 26, 150, -75, 0.5, 15], [80, 90, 24, 125, -50, 0.55, 50], [38, 60, 16, 95, -15, 0.32, 90],
+  ],
 }
 
-/** Soft seasonal ornaments behind the glass (light mode only; hidden in dark mode, in print and by "reduce motion"). */
-export function SeasonDecor() {
-  const { seasonal, decor, season } = useAppearance()
-  const key = season.theme
-  const spec = seasonal && decor ? DECOR[key] : undefined
-  const items = useMemo(() => {
-    if (!spec) return []
-    // Fixed pseudo-random numbers, so the scatter is the same on every visit (no layout jumping).
-    const rnd = (i: number, k: number) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x) }
-    const twinkle = spec.mode === 'twinkle'
-    return Array.from({ length: spec.count }, (_, i) => ({
-      left: twinkle ? 2 + rnd(i, 1) * 95 : (i * 61.8 + 6) % 98,
-      y: twinkle ? 3 + rnd(i, 2) * 90 : (i * 53 + 7) % 90,
-      size: twinkle ? 8 + Math.round(rnd(i, 3) * 16) : 8 + ((i * 7) % 5) * 4 + (i % 4 === 0 ? 5 : 0),
-      // Twinkling stars: each has its own slow cycle (7-16 s) and a random start, so they never blink together.
-      dur: twinkle ? 7 + rnd(i, 4) * 9 : 18 + ((i * 7) % 16),
-      delay: twinkle ? -rnd(i, 5) * 16 : -((i * 3.7) % 26),
-      dx: ((i % 2) * 2 - 1) * (20 + ((i * 11) % 60)),
-      op: 0.3 + ((i * 13) % 32) / 100,
-    }))
-  }, [spec])
-  if (!spec) return null
+/** Soft white mist drifting behind the glass for the Sunset and Ocean themes (light mode only; still when "reduce motion" is on; never printed). */
+export function MistDecor() {
+  const { effective } = useAppearance()
+  const banks = MIST[effective.key]
+  if (!banks) return null
   return (
-    <div className={`season-decor ${spec.mode}`} style={{ color: spec.color }} aria-hidden="true">
-      {items.map((s, i) => (
-        <span key={i} style={{ left: `${s.left}%`, ['--y' as string]: `${s.y}%`, width: s.size, height: s.size, opacity: s.op,
-          animationDuration: `${s.dur}s`, animationDelay: `${s.delay}s`, ['--dx' as string]: `${s.dx}px` }}>
-          <svg viewBox="0 0 10 10" width="100%" height="100%"><path d={STAR} fill="currentColor" /></svg>
-        </span>
+    <div className="mist" aria-hidden="true">
+      {banks.map(([top, w, h, dur, delay, op, x], i) => (
+        <span key={`${effective.key}-${i}`} style={{ top: `${top}%`, width: `${w}vw`, height: `${h}vh`, opacity: op,
+          animationDuration: `${dur}s`, animationDelay: `${delay}s`, ['--x' as string]: `${x}vw` }} />
       ))}
     </div>
   )
@@ -348,16 +229,15 @@ function Swatch({ p, size = 44 }: { p: ThemePalette; size?: number }) {
   )
 }
 
-/** Palette icon for the top bar: opens the colour theme / season / grayscale chooser. */
+/** Palette icon for the top bar: opens the colour theme / grayscale chooser. */
 export function AppearanceButton({ buttonSx }: { buttonSx?: object }) {
-  const { palette, seasonal, season, seasonMode, decor, gray, wishFont, setWishFont, setPalette, setGray, setSeasonMode, setDecor, reset } = useAppearance()
-  const preview = seasonMode !== 'auto' && seasonMode !== 'off'
+  const { palette, gray, setPalette, setGray, reset } = useAppearance()
   const { mode, systemMode } = useColorScheme()
   const dark = (mode === 'system' ? systemMode : mode) === 'dark'
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   return (
     <>
-      <Tooltip title="Colour theme & church season">
+      <Tooltip title="Colour theme">
         <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="Colour theme" sx={buttonSx}><PaletteIcon size={19} /></IconButton>
       </Tooltip>
       <Popover open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
@@ -366,7 +246,7 @@ export function AppearanceButton({ buttonSx }: { buttonSx?: object }) {
             <Typography sx={{ fontWeight: 700, flex: 1 }}>Colour theme</Typography>
             <Tooltip title="Back to the default look"><IconButton size="small" onClick={reset}><RotateCcw size={15} /></IconButton></Tooltip>
           </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, opacity: seasonal ? 0.55 : 1 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
             {PALETTES.map((p) => {
               const on = p.key === palette.key
               return (
@@ -381,28 +261,6 @@ export function AppearanceButton({ buttonSx }: { buttonSx?: object }) {
                 </ButtonBase>
               )
             })}
-          </Box>
-          {seasonal && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>A church-season look is showing now, so your colour theme is on hold. Set “Seasonal look” to Off to use it.</Typography>}
-
-          <Box sx={{ mt: 1.75, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
-            <Typography sx={{ fontWeight: 700, mb: 0.5 }}>Seasonal look</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-              {preview ? 'Previewing' : 'Today'}: <b>{season.name}</b>{season.detail ? ` · ${season.detail}` : ''}. Colours and decorations follow the church year (Ordinary Time uses your colour theme).
-            </Typography>
-            <TextField select value={seasonMode} onChange={(e) => setSeasonMode(e.target.value as SeasonMode)}>
-              {SEASON_CHOICES.map((c) => <MenuItem key={c.value} value={c.value}>{c.label}</MenuItem>)}
-            </TextField>
-            <FormControlLabel sx={{ m: 0, mt: 0.5, width: '100%', justifyContent: 'space-between' }} labelPlacement="start" disabled={seasonMode === 'off'}
-              control={<Switch size="small" checked={decor} onChange={(e) => setDecor(e.target.checked)} />}
-              label={<Typography variant="body2">Seasonal decorations</Typography>} />
-            <TextField select size="small" fullWidth label="Greeting font" value={wishFont} onChange={(e) => setWishFont(e.target.value as WishFont)} sx={{ mt: 1.25 }}>
-              {WISH_FONTS.map((f) => (
-                <MenuItem key={f.key} value={f.key}>
-                  <span style={{ fontFamily: f.en, fontSize: Math.min(f.size, 26), fontWeight: f.weight }}>Blessed Advent</span>
-                  <span style={{ marginLeft: 10, opacity: 0.6, fontSize: 12 }}>{f.label}</span>
-                </MenuItem>
-              ))}
-            </TextField>
           </Box>
 
           <Box sx={{ mt: 1, pt: 1.25, borderTop: 1, borderColor: 'divider' }}>

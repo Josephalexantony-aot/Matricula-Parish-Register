@@ -3,14 +3,14 @@ CDMS Parish Info is installed and running.
 Open it at http://localhost:8585 (a shortcut was added to the Start menu).
 
 FIRST STEPS (new installation)
-1. Create the Vicar's account (the first screen asks for it).
+1. CDMS opens straight on the dashboard - there is no sign-in.
 2. Open Parish settings and fill in the parish name, place, diocese and vicar - they are printed on every certificate.
 3. If the old records were imported, check System > Import report and System > Data review together with the parish staff.
-4. Add accounts for the parish secretary and others under System > Users.
+4. Open Administrator > Backups and set the administrator password. Only Backups and Data clean-up need it; keep it safe.
 
-IF THIS REPLACED "PARISHNEXT" (the name before version 1.1.0)
-Your records, accounts and settings were copied across and are all here - sign in as before.
-The old data folder C:\ProgramData\ParishNext was left untouched as a backup. After a week of normal use you can delete it.
+IF THIS REPLACED AN EARLIER VERSION
+Your records, backups and settings were copied across to C:\ProgramData\CDMS and are all here.
+The old data folder in C:\ProgramData (from before version 1.7.0) was left untouched as a backup. After a week of normal use you can delete it.
 
 IF THE EARLIER CDMS PARISH INFO PROGRAM IS ON THIS COMPUTER
 After checking the imported records, stop using it, so that all new entries go into CDMS.
@@ -19,6 +19,6 @@ An administrator can turn it off in PowerShell (Run as administrator):
 Its data in \database\parish.sl3 is left untouched as an archive.
 
 YOUR DATA
-All records are in C:\ProgramData\Matricula\matricula.db.
-A backup is made automatically every day (System > Backups). Copy a backup to a USB drive regularly.
+All records are in C:\ProgramData\CDMS\cdms.db.
+A backup is made automatically every day (Administrator > Backups). Use Download Backup in the top bar to copy one to a USB drive every week.
 Uninstalling the program does NOT delete this data.

@@ -1,6 +1,6 @@
-using Matricula.Api.Data;
+using Cdms.Api.Data;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 public enum FieldType
 {
@@ -38,6 +38,12 @@ public sealed record FieldDef(string Key, string Label, FieldType Type = FieldTy
     public bool ReadOnly { get; init; }
     /// <summary>Takes the full width of the form.</summary>
     public bool Wide { get; init; }
+    /// <summary>Not shown on the form for a new record (still on Edit; a value passed in, e.g. the member link, is still saved).</summary>
+    public bool HideOnNew { get; set; }
+    /// <summary>Never shown on a form or a record page (kept for the title, list and search, e.g. a name filled in on save).</summary>
+    public bool Hidden { get; init; }
+    /// <summary>A special input on the form, e.g. "familyMembers": pick members of the family chosen in the form (stored as "name, name").</summary>
+    public string? Input { get; init; }
     /// <summary>Malayalam text: rendered with a Malayalam-capable font.</summary>
     public bool Malayalam { get; init; }
 }
@@ -58,6 +64,11 @@ public sealed class ModuleDef
     public string? Description { get; init; }
     public string? Icon { get; init; }
     public string DefaultSort { get; init; } = "createdAt";
+    /// <summary>
+    /// Extra sort orders for list columns that are worked out rather than stored (e.g. "living" on Members): sort key →
+    /// an expression on the entity (e.g. <c>x => x.Status == Deceased ? 1 : 0</c>). Rows that tie are ordered by the title.
+    /// </summary>
+    public IReadOnlyDictionary<string, System.Linq.Expressions.LambdaExpression>? ExtraSorts { get; init; }
     public bool DefaultSortDesc { get; init; } = true;
     public int Order { get; init; }
     /// <summary>Hidden from the menu (reached from other screens only).</summary>

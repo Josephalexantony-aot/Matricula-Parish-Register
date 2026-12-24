@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 /// <summary>
 /// "Parish Today" / calendar: generated per request (the legacy app needed a stored row per day).
@@ -37,7 +37,7 @@ public static class CalendarEndpoints
         ("profession", ["DateOfProfession", "ProfessionDate"]),
     ];
 
-    private static readonly string[] KindOrder = ["feast", "event", "birthday", "wedding", "death", "ordination", "profession"];
+    private static readonly string[] KindOrder = ["event", "birthday", "wedding", "death", "ordination", "profession"];
 
     public static void MapCalendar(this WebApplication app)
     {
@@ -86,16 +86,6 @@ public static class CalendarEndpoints
                     foreach (var (id, day, years) in hits)
                         Add(day, new(kind, titles.GetValueOrDefault(id) ?? def.Singular, def.Title, years, def.Key, id, PathOf(def, id)));
                 }
-
-            // ---- ward feast days (day and month, every year)
-            var wards = await db.Wards.AsNoTracking().Where(w => w.FeastDay != null && w.FeastDay != "").ToListAsync();
-            foreach (var w in wards)
-                if (FeastDays.TryParse(w.FeastDay, out var fm, out var fd))
-                    for (var y = start.Year; y <= end.Year; y++)
-                    {
-                        var day = fm == 2 && fd == 29 && !DateTime.IsLeapYear(y) ? new DateOnly(y, 2, 28) : new DateOnly(y, fm, fd);
-                        Add(day, new("feast", $"Feast of {w.Name} ward", $"Ward {w.WardNo}", null, "wards", w.Id, $"/m/wards/{w.Id}"));
-                    }
 
             // ---- dated records (events, meetings, visits, diary, tasks)
             foreach (var (key, propName) in EventSources)

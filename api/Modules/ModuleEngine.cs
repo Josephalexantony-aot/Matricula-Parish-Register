@@ -3,9 +3,9 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 /// <param name="NameOnly">Search only the record's own name (title and subtitle, e.g. the person and house) — not parents, godparents, places and the like.</param>
 public record ListQuery(string? Q, int Page, int PageSize, string? Sort, bool? Desc, Dictionary<string, string> Filters, bool NameOnly = false);
@@ -18,6 +18,8 @@ public interface IModuleHandler
     Task<(Guid? Id, Dictionary<string, string[]> Errors, List<string> Notes)> SaveAsync(ParishDbContext db, Guid? id, JsonElement body);
     Task<bool> DeleteAsync(ParishDbContext db, Guid id);
     Task<Dictionary<Guid, string>> TitlesAsync(ParishDbContext db, IEnumerable<Guid> ids);
+    /// <summary>Like <see cref="TitlesAsync"/> but the title field only, without the subtitle in brackets (e.g. the family name without the head).</summary>
+    Task<Dictionary<Guid, string>> NamesAsync(ParishDbContext db, IEnumerable<Guid> ids);
     Task<object> LookupAsync(ParishDbContext db, string? q, int take = 20);
     /// <summary>For each of <paramref name="ids"/> that is referenced through <paramref name="fieldKey"/>, how many rows reference it.</summary>
     Task<Dictionary<Guid, int>> CountReferencesAsync(ParishDbContext db, string fieldKey, IReadOnlyCollection<Guid> ids);
@@ -44,9 +46,14 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         query = ApplyFilters(query, q.Filters);
         var total = await query.CountAsync();
 
-        var sortKey = q.Sort is not null && (_props.ContainsKey(q.Sort) || q.Sort is "createdAt" or "updatedAt") ? q.Sort : Def.DefaultSort;
-        var desc = q.Desc ?? (q.Sort is null ? Def.DefaultSortDesc : false);
-        query = OrderBy(query, sortKey, desc, q.Sort is null ? NameMatchRank(q.Q) : null);
+        if (q.Sort is not null && Def.ExtraSorts?.TryGetValue(q.Sort, out var extra) == true)
+            query = OrderByExpression(query, extra, q.Desc ?? false, Def.TitleField);
+        else
+        {
+            var sortKey = q.Sort is not null && (_props.ContainsKey(q.Sort) || q.Sort is "createdAt" or "updatedAt") ? q.Sort : Def.DefaultSort;
+            var desc = q.Desc ?? (q.Sort is null ? Def.DefaultSortDesc : false);
+            query = OrderBy(query, sortKey, desc, q.Sort is null ? NameMatchRank(q.Q) : null);
+        }
 
         var pageSize = Math.Clamp(q.PageSize, 1, 200);
         var rows = await query.Skip((Math.Max(q.Page, 1) - 1) * pageSize).Take(pageSize).ToListAsync();
@@ -161,6 +168,20 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         return ordered.ThenBy(x => x.Id);
     }
 
+    /// <summary>Orders by a worked-out value (see <see cref="ModuleDef.ExtraSorts"/>), then by the title field.</summary>
+    private static IQueryable<T> OrderByExpression(IQueryable<T> query, System.Linq.Expressions.LambdaExpression key, bool desc, string titleField)
+    {
+        var method = typeof(Queryable).GetMethods().First(m => m.Name == (desc ? "OrderByDescending" : "OrderBy") && m.GetParameters().Length == 2)
+            .MakeGenericMethod(typeof(T), key.ReturnType);
+        var ordered = (IOrderedQueryable<T>)method.Invoke(null, [query, key])!;
+        var p = Expression.Parameter(typeof(T), "x");
+        var title = Expression.Property(p, Pascal(titleField));
+        var thenBy = typeof(Queryable).GetMethods().First(m => m.Name == "ThenBy" && m.GetParameters().Length == 2)
+            .MakeGenericMethod(typeof(T), title.Type);
+        ordered = (IOrderedQueryable<T>)thenBy.Invoke(null, [ordered, Expression.Lambda(title, p)])!;
+        return ordered.ThenBy(x => x.Id);
+    }
+
     // ------------------------------------------------------------------ read
     public async Task<Dictionary<string, object?>?> GetAsync(ParishDbContext db, Guid id)
     {
@@ -189,7 +210,12 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         {
             var ids = items.Select(i => i[f.Key]).OfType<Guid>().Distinct().ToList();
             var titles = ids.Count == 0 ? [] : await registry.Get(f.Ref!).TitlesAsync(db, ids);
-            foreach (var i in items) i[f.Key + "Title"] = i[f.Key] is Guid g && titles.TryGetValue(g, out var t) ? t : null;
+            var names = ids.Count == 0 ? [] : await registry.Get(f.Ref!).NamesAsync(db, ids);
+            foreach (var i in items)
+            {
+                i[f.Key + "Title"] = i[f.Key] is Guid g && titles.TryGetValue(g, out var t) ? t : null;
+                i[f.Key + "Name"] = i[f.Key] is Guid g2 && names.TryGetValue(g2, out var nm) ? nm : null;   // without the bracketed subtitle
+            }
         }
     }
 
@@ -198,6 +224,13 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         var list = ids.ToList();
         var rows = await db.Set<T>().AsNoTracking().Where(x => list.Contains(x.Id)).ToListAsync();
         return rows.ToDictionary(r => r.Id, Title);
+    }
+
+    public async Task<Dictionary<Guid, string>> NamesAsync(ParishDbContext db, IEnumerable<Guid> ids)
+    {
+        var list = ids.ToList();
+        var rows = await db.Set<T>().AsNoTracking().Where(x => list.Contains(x.Id)).ToListAsync();
+        return rows.ToDictionary(r => r.Id, r => _props[Def.TitleField].GetValue(r)?.ToString() ?? "");
     }
 
     public async Task<object> LookupAsync(ParishDbContext db, string? q, int take = 20)

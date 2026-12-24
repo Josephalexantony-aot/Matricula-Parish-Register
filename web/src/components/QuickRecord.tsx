@@ -19,6 +19,7 @@ const ITEMS: [string, string][] = [
 export const CTA = {
   quick: { bg: 'linear-gradient(135deg, #22b8ee 0%, #0b78d6 100%)', shadow: 'rgba(11,120,214,0.55)' },
   issue: { bg: 'linear-gradient(135deg, #5873f2 0%, #2236a6 100%)', shadow: 'rgba(34,54,166,0.55)' },
+  backup: { bg: 'linear-gradient(135deg, #2fc49a 0%, #0f8a68 100%)', shadow: 'rgba(15,138,104,0.5)' },
 }
 
 export const bigButtonSx = (c: { bg: string; shadow: string }) => ({

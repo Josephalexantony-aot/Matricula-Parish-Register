@@ -1,7 +1,7 @@
-using Matricula.Api.Data;
-using static Matricula.Api.Modules.FieldType;
+using Cdms.Api.Data;
+using static Cdms.Api.Modules.FieldType;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 // Institutions menu: institutions & members, convent members, pious organisations & members, Sunday school,
 // family groups & members (spec 01-parish-core §8, §9, §14, §15, §16).

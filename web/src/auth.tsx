@@ -1,111 +1,144 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material'
+import { KeyRound, Lock, ShieldCheck } from 'lucide-react'
 import { ApiError, api } from './api'
 import { SERIF } from './theme'
 import { Loading } from './components/common'
-import { CdmsIdentity } from './components/Identity'
+import { CdmsLogo } from './components/Identity'
 
-export interface User { id: string; userName: string; displayName: string; role: 'Admin' | 'Clerk' | 'Viewer' }
-
-interface AuthState { setupRequired: boolean; user: User | null }
-
-interface AuthContextValue {
-  user: User
-  isAdmin: boolean
+/**
+ * There is no sign-in: the app opens straight to the dashboard and everyone can work with the records.
+ * Only the system administrator's pages (Backups, Data clean-up) ask for the administrator password — see AdminGate.
+ */
+interface AccessValue {
+  /** may add and edit records (always true: there is no sign-in) */
   canEdit: boolean
-  logout: () => Promise<void>
+  /** may delete records, change parish settings, see the activity log (always true: there is no sign-in) */
+  isAdmin: boolean
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null)
+const AccessContext = createContext<AccessValue>({ canEdit: true, isAdmin: true })
 
 export function useAuth() {
-  const v = useContext(AuthContext)
-  if (!v) throw new Error('useAuth outside AuthGate')
-  return v
+  return useContext(AccessContext)
 }
 
-/** Shows first-run setup, the login screen, or the app — depending on the server's auth state. */
 export function AuthGate({ children }: { children: ReactNode }) {
-  const qc = useQueryClient()
-  const state = useQuery({ queryKey: ['auth'], queryFn: () => api.get<AuthState>('/auth/state'), staleTime: Infinity })
+  return <AccessContext.Provider value={{ canEdit: true, isAdmin: true }}>{children}</AccessContext.Provider>
+}
 
+// ============================================================================ administrator pages
+
+interface AdminState { passwordSet: boolean; unlocked: boolean }
+
+export function useAdminState() {
+  const qc = useQueryClient()
+  const state = useQuery({ queryKey: ['admin-state'], queryFn: () => api.get<AdminState>('/admin/state'), staleTime: 0 })
+  // A 401 from an administrator page means the unlock has run out (30 idle minutes): ask for the password again.
   useEffect(() => {
-    const expired = () => qc.invalidateQueries({ queryKey: ['auth'] })
+    const expired = () => qc.invalidateQueries({ queryKey: ['admin-state'] })
     window.addEventListener('auth-expired', expired)
     return () => window.removeEventListener('auth-expired', expired)
   }, [qc])
-
-  if (state.isLoading) return <Loading />
-  if (state.error || !state.data) return <Box sx={{ p: 4 }}><Alert severity="error">Cannot reach the CDMS server. Is the CDMS service running?</Alert></Box>
-
-  // Set the signed-in state directly from the server's answer (re-fetching after qc.clear() left the old screen
-  // showing), and drop every other cached query so nothing from a previous user is shown.
-  const switchUser = (user: User | null) => {
-    qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' })
-    qc.setQueryData<AuthState>(['auth'], { setupRequired: false, user })
-  }
-  const done = (user: User) => switchUser(user)
-  if (state.data.setupRequired) return <SetupScreen onDone={done} />
-  if (!state.data.user) return <LoginScreen onDone={done} />
-
-  const user = state.data.user
-  const value: AuthContextValue = {
-    user,
-    isAdmin: user.role === 'Admin',
-    canEdit: user.role === 'Admin' || user.role === 'Clerk',
-    logout: async () => { await api.post('/auth/logout', {}); switchUser(null) },
-  }
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return state
 }
 
-function Shell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+/** Shows its page only after the administrator password is entered (or set, on a new installation). */
+export function AdminGate({ title, children }: { title: string; children: ReactNode }) {
+  const qc = useQueryClient()
+  const state = useAdminState()
+  const [changing, setChanging] = useState(false)
+  const lock = useMutation({
+    mutationFn: () => api.post('/admin/lock', {}),
+    onSuccess: () => { qc.removeQueries({ queryKey: ['backups'] }); qc.removeQueries({ queryKey: ['cleanup-scan'] }); qc.invalidateQueries({ queryKey: ['admin-state'] }) },
+  })
+
+  if (state.isLoading) return <Loading />
+  if (state.error || !state.data) return <Alert severity="error">Cannot reach the CDMS server. Is the CDMS service running?</Alert>
+  if (!state.data.unlocked) return <UnlockCard title={title} setup={!state.data.passwordSet} />
+
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-      <Card sx={{ width: '100%', maxWidth: 430, borderRadius: '26px' }}>
-        <CardContent sx={{ p: 4.5 }}>
-          <Box sx={{ mb: 3 }}><CdmsIdentity size="login" /></Box>
-          <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 26, lineHeight: 1.1 }}>{title}</Typography>
-          <Typography color="text.secondary" sx={{ mb: 3, mt: 0.5 }}>{subtitle}</Typography>
-          {children}
+    <>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2, px: 1.5, py: 1, borderRadius: '14px',
+        background: 'rgba(15,159,110,0.10)', border: '1px solid rgba(15,159,110,0.25)' }}>
+        <ShieldCheck size={18} color="#0f9f6e" />
+        <Typography variant="body2" sx={{ fontWeight: 600, flex: 1 }}>Administrator pages are open on this computer. They lock again after 30 idle minutes.</Typography>
+        <Button size="small" startIcon={<KeyRound size={15} />} onClick={() => setChanging(true)}>Change password</Button>
+        <Button size="small" variant="outlined" startIcon={<Lock size={15} />} onClick={() => lock.mutate()} disabled={lock.isPending}>Lock now</Button>
+      </Box>
+      {children}
+      {changing && <ChangeAdminPasswordDialog onClose={() => setChanging(false)} />}
+    </>
+  )
+}
+
+function UnlockCard({ title, setup }: { title: string; setup: boolean }) {
+  const qc = useQueryClient()
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const mismatch = setup && confirm.length > 0 && confirm !== password
+  const go = useMutation({
+    mutationFn: () => api.post(setup ? '/admin/setup' : '/admin/unlock', { password }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-state'] }),
+  })
+  const errs = go.error instanceof ApiError ? go.error.fieldErrors : {}
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'center', pt: { xs: 2, md: 6 } }}>
+      <Card sx={{ width: '100%', maxWidth: 440, borderRadius: '26px' }}>
+        <CardContent sx={{ p: 4 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+            <CdmsLogo size={64} />
+            <Box>
+              <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 26, lineHeight: 1.1 }}>{title}</Typography>
+              <Typography variant="body2" color="text.secondary">For the system administrator only</Typography>
+            </Box>
+          </Box>
+          <Typography color="text.secondary" sx={{ mb: 2.5 }}>
+            {setup
+              ? 'No administrator password has been set yet. Choose one now (at least 8 characters). Keep it safe: it opens Backups and Data clean-up.'
+              : 'Enter the administrator password to open this page.'}
+          </Typography>
+          <Stack component="form" spacing={2} onSubmit={(e) => { e.preventDefault(); if (!mismatch) go.mutate() }}>
+            {go.error && !Object.keys(errs).length && <Alert severity="error">{go.error.message}</Alert>}
+            <TextField label={setup ? 'New administrator password' : 'Administrator password'} type="password" value={password} autoFocus
+              onChange={(e) => setPassword(e.target.value)} error={!!errs.password} helperText={errs.password?.[0] ?? (setup ? 'At least 8 characters' : ' ')}
+              autoComplete={setup ? 'new-password' : 'current-password'} />
+            {setup && <TextField label="Repeat the password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+              error={mismatch} helperText={mismatch ? 'The passwords do not match' : ' '} autoComplete="new-password" />}
+            <Button type="submit" variant="contained" size="large" startIcon={<Lock size={17} />} disabled={go.isPending || !password || mismatch || (setup && !confirm)}>
+              {setup ? 'Set password and open' : 'Open'}
+            </Button>
+          </Stack>
         </CardContent>
       </Card>
     </Box>
   )
 }
 
-function LoginScreen({ onDone }: { onDone: (user: User) => void }) {
-  const [userName, setUserName] = useState('')
-  const [password, setPassword] = useState('')
-  const login = useMutation({ mutationFn: () => api.post<User>('/auth/login', { userName, password }), onSuccess: onDone })
+function ChangeAdminPasswordDialog({ onClose }: { onClose: () => void }) {
+  const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' })
+  const [done, setDone] = useState(false)
+  const save = useMutation({ mutationFn: () => api.post('/admin/change-password', form), onSuccess: () => setDone(true) })
+  const errs = save.error instanceof ApiError ? save.error.fieldErrors : {}
+  const mismatch = form.confirm.length > 0 && form.confirm !== form.newPassword
   return (
-    <Shell title="Sign in" subtitle="Enter your user name and password to continue">
-      <Stack component="form" spacing={2} onSubmit={(e) => { e.preventDefault(); login.mutate() }}>
-        {login.error && <Alert severity="error">{login.error.message}</Alert>}
-        <TextField label="User name" value={userName} onChange={(e) => setUserName(e.target.value)} autoFocus autoComplete="username" />
-        <TextField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-        <Button type="submit" variant="contained" size="large" disabled={login.isPending || !userName || !password}>Sign in</Button>
-      </Stack>
-    </Shell>
-  )
-}
-
-function SetupScreen({ onDone }: { onDone: (user: User) => void }) {
-  const [form, setForm] = useState({ userName: '', displayName: '', password: '', confirm: '' })
-  const setup = useMutation({ mutationFn: () => api.post<User>('/auth/setup', form), onSuccess: onDone })
-  const errs = setup.error instanceof ApiError ? setup.error.fieldErrors : {}
-  const mismatch = form.confirm.length > 0 && form.confirm !== form.password
-  const bind = (k: keyof typeof form) => ({ value: form[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value })) })
-  return (
-    <Shell title="Welcome to CDMS" subtitle="First-time setup: create the Vicar's account — it has full access and can add the parish secretary and others later.">
-      <Stack component="form" spacing={2} onSubmit={(e) => { e.preventDefault(); if (!mismatch) setup.mutate() }}>
-        {setup.error && !Object.keys(errs).length && <Alert severity="error">{setup.error.message}</Alert>}
-        <TextField label="Your name" {...bind('displayName')} autoFocus helperText="e.g. Fr. Joseph (Vicar)" />
-        <TextField label="User name" {...bind('userName')} error={!!errs.userName} helperText={errs.userName?.[0] ?? 'Used to sign in'} />
-        <TextField label="Password" type="password" {...bind('password')} error={!!errs.password} helperText={errs.password?.[0] ?? 'At least 8 characters'} />
-        <TextField label="Repeat password" type="password" {...bind('confirm')} error={mismatch} helperText={mismatch ? 'Passwords do not match' : ' '} />
-        <Button type="submit" variant="contained" size="large" disabled={setup.isPending || !form.userName || !form.password || mismatch}>Create Vicar's account</Button>
-      </Stack>
-    </Shell>
+    <Dialog open onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogTitle>Change the administrator password</DialogTitle>
+      <DialogContent>
+        {done ? <Alert severity="success">Password changed.</Alert> : (
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {save.error && !Object.keys(errs).length && <Alert severity="error">{save.error.message}</Alert>}
+            <TextField label="Current password" type="password" value={form.currentPassword} onChange={(e) => setForm({ ...form, currentPassword: e.target.value })} error={!!errs.currentPassword} helperText={errs.currentPassword?.[0]} />
+            <TextField label="New password" type="password" value={form.newPassword} onChange={(e) => setForm({ ...form, newPassword: e.target.value })} error={!!errs.password} helperText={errs.password?.[0] ?? 'At least 8 characters'} />
+            <TextField label="Repeat the new password" type="password" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} error={mismatch} helperText={mismatch ? 'The passwords do not match' : ' '} />
+          </Stack>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>{done ? 'Close' : 'Cancel'}</Button>
+        {!done && <Button variant="contained" onClick={() => save.mutate()} disabled={save.isPending || mismatch || !form.newPassword || !form.confirm}>Change</Button>}
+      </DialogActions>
+    </Dialog>
   )
 }

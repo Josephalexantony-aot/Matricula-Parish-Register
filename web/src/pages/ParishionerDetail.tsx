@@ -1,16 +1,18 @@
-import { Link as RouterLink, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Attachments } from '../components/attachments'
 import { DeleteRecordButton } from '../components/deleteRecord'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import AddIcon from '@mui/icons-material/Add'
-import { Alert, Box, Breadcrumbs, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Typography } from '@mui/material'
+import { Alert, Box, Breadcrumbs, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { ChevronDown, ChevronUp, Cross, Printer } from 'lucide-react'
 import { useAuth } from '../auth'
-import { api, type ParishionerDetail } from '../api'
+import { api, type LinkedRegisterEntry, type ParishionerDetail } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
-import { IssueCertificateButton } from '../components/certificates'
+import { CertificatePreview } from '../components/CertificatePreview'
 import { age, fmtDate } from '../format'
-import { useModule, type RecordData } from '../meta'
+import { useMeta, useModule, type CertificateTypeRef, type ModuleDef, type RecordData } from '../meta'
 import { FieldSections, RegisterList, StatusTag, useLinkedRegisters } from './FamilyDetail'
 
 const MAL_FONT = '"Nirmala UI", "Noto Sans Malayalam", "Segoe UI", sans-serif'
@@ -26,10 +28,55 @@ const NEW_ENTRIES: { module: string; label: string }[] = [
 
 type Extra = Pick<ParishionerDetail, 'certificates' | 'religious'> & { person: Omit<ParishionerDetail, 'certificates' | 'religious'> }
 
+/** Shown at once on the member page; the rest open with "Show more". */
+const KEY_FIELDS = ['familyId', 'familyPosition', 'gender', 'dateOfBirth', 'baptismalName', 'fatherName', 'motherName', 'spouseName', 'baptismDate', 'mobile', 'phone', 'status']
+
+/** Registers whose certificates can be issued to a person, in the order they are listed. */
+const CERT_REGISTERS = ['baptisms', 'communions', 'confirmations', 'betrothals', 'marriages', 'deaths']
+
+interface CertRow {
+  key: string
+  type: CertificateTypeRef
+  module: string
+  recordId: string | null
+  party: string | null
+  /** e.g. "Reg. 12/1998" when the person has several entries in one register */
+  note: string | null
+  /** why it cannot be issued (no register entry) */
+  missing: string | null
+}
+
+/** Every certificate that can be issued to this person: the member certificates, and those of the registers they have an entry in. */
+function certificateRows(modules: ModuleDef[], personId: string, entries: LinkedRegisterEntry[]): CertRow[] {
+  const rows: CertRow[] = []
+  const member = modules.find((m) => m.key === 'parishioners')
+  for (const t of member?.certificates ?? [])
+    rows.push({ key: `parishioners-${t.key}`, type: t, module: 'parishioners', recordId: personId, party: null, note: null, missing: null })
+  for (const key of CERT_REGISTERS) {
+    const m = modules.find((x) => x.key === key)
+    if (!m || m.certificates.length === 0) continue
+    const mine = entries.filter((e) => e.module === key)
+    for (const t of m.certificates) {
+      for (const e of mine) {
+        // Two-party registers (betrothal, marriage): the certificate is for the groom or the bride, whichever this member is.
+        const party = t.parties ? (e.role?.toLowerCase().startsWith('bride') ? 'Bride' : 'Groom') : null
+        rows.push({ key: `${key}-${t.key}-${e.id}`, type: t, module: key, recordId: e.id, party, note: mine.length > 1 ? e.title : null, missing: null })
+      }
+    }
+  }
+  return rows
+}
+
 export default function ParishionerDetailPage() {
   const { id } = useParams()
   const { canEdit } = useAuth()
   const { module } = useModule('parishioners')
+  const meta = useMeta()
+  // Opened from the Members list: the breadcrumb leads back there (with its search) instead of to the family.
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const fromMembers = !!from && from.startsWith('/parishioners')
+  const [more, setMore] = useState(false)
+  const [cert, setCert] = useState<CertRow | null>(null)
   const extra = useQuery({ queryKey: ['parishioner', id], queryFn: () => api.get<Extra>(`/parishioners/${id}`) })
   const rec = useQuery({ queryKey: ['m', 'parishioners', id], queryFn: () => api.get<RecordData>(`/m/parishioners/${id}`) })
   const registers = useLinkedRegisters(`/parishioners/${id}/registers`)
@@ -46,12 +93,21 @@ export default function ParishionerDetailPage() {
     module: 'baptisms', moduleTitle: 'Baptism register', id: b.id, title: b.registrationNo ? `Reg. ${b.registrationNo}` : b.baptismName, date: b.dateOfBaptism, role: null,
   }))
   const baptismCount = entries.filter((e) => e.module === 'baptisms').length
+  const keyFields = (module?.fields ?? []).filter((f) => KEY_FIELDS.includes(f.key))
+    .sort((a, b) => KEY_FIELDS.indexOf(a.key) - KEY_FIELDS.indexOf(b.key)).map((f) => ({ ...f, section: null }))
+  const certRows = certificateRows(meta.data?.modules ?? [], p.id, entries)
+  const issued = (row: CertRow) => certificates.filter((c) => c.typeKey === row.type.key && (row.recordId === null || c.sourceId === row.recordId)
+    && (!row.party || !c.party || c.party === row.party))
 
   return (
     <>
       <Breadcrumbs sx={{ mb: 1 }}>
-        <Link component={RouterLink} to="/families" underline="hover" color="inherit">Families</Link>
-        {p.family && <Link component={RouterLink} to={`/families/${p.family.id}`} underline="hover" color="inherit">{p.family.name}</Link>}
+        {fromMembers
+          ? <Link component={RouterLink} to={from!} underline="hover" color="inherit">Members</Link>
+          : [
+              <Link key="f" component={RouterLink} to="/families" underline="hover" color="inherit">Families</Link>,
+              p.family && <Link key="fam" component={RouterLink} to={`/families/${p.family.id}`} underline="hover" color="inherit">{p.family.name}</Link>,
+            ]}
         <Typography color="text.primary">{p.name}</Typography>
       </Breadcrumbs>
       <PageHeader
@@ -60,6 +116,17 @@ export default function ParishionerDetailPage() {
             <span>{p.name}</span>
             {p.nameMalayalam && <span style={{ fontFamily: MAL_FONT, fontSize: '0.8em' }}>{p.nameMalayalam}</span>}
             {p.isFamilyHead && <Chip size="small" color="primary" variant="outlined" label="Head of family" />}
+            {/* a priest, sister or brother from this parish: gold badge with a softly glowing cross */}
+            {religious.length > 0 && (
+              <Chip size="small" className="religious-badge"
+                icon={<Cross size={15} strokeWidth={2.6} className="glow-cross" />}
+                label={religious[0].category ? `Religious member · ${religious[0].category}` : 'Religious member'}
+                sx={(t) => ({
+                  fontWeight: 700, color: t.palette.mode === 'dark' ? '#f6d48a' : '#8a5a00',
+                  background: t.palette.mode === 'dark' ? 'rgba(246,197,107,0.14)' : 'linear-gradient(135deg, #fff6df, #fde7b0)',
+                  border: '1px solid rgba(217,150,43,0.55)', '& .MuiChip-icon': { color: '#d9962b', ml: '6px' },
+                })} />
+            )}
             {p.needsAttention && <Chip size="small" color="error" label="UOR" />}
             <StatusTag status={p.status} />
           </Stack>
@@ -73,7 +140,6 @@ export default function ParishionerDetailPage() {
         ].filter(Boolean).join('   ·   ')}
         actions={canEdit && (
           <>
-            {module && r && <IssueCertificateButton types={module.certificates} record={r} />}
             <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/parishioners/${p.id}/edit?returnTo=${here}`}>Edit</Button>
             <DeleteRecordButton moduleKey="parishioners" id={p.id} title={p.name} afterDelete={p.family ? `/families/${p.family.id}` : '/parishioners'} />
           </>
@@ -82,11 +148,65 @@ export default function ParishionerDetailPage() {
       {!p.family && <Alert severity="warning" sx={{ mb: 2 }}>This person is not linked to any family (flagged during import). Edit the record and choose the family.</Alert>}
 
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' } }}>
-        <Card>
-          <CardContent>
-            {module && r ? <FieldSections fields={module.fields} record={r} /> : rec.error ? <ErrorBox error={rec.error} /> : <Loading />}
-          </CardContent>
-        </Card>
+        <Stack spacing={3} sx={{ minWidth: 0 }}>
+          {/* the important details; the rest open with Show more */}
+          <Card>
+            <CardContent>
+              {module && r ? (
+                <>
+                  <FieldSections fields={keyFields} record={r} />
+                  {more && <><Divider sx={{ my: 2 }} /><FieldSections fields={module.fields} record={r} skip={KEY_FIELDS} /></>}
+                  <Box sx={{ textAlign: 'center', mt: 1.5 }}>
+                    <Button size="small" onClick={() => setMore((x) => !x)} endIcon={more ? <ChevronUp size={16} /> : <ChevronDown size={16} />}>
+                      {more ? 'Show less' : 'Show more'}
+                    </Button>
+                  </Box>
+                </>
+              ) : rec.error ? <ErrorBox error={rec.error} /> : <Loading />}
+            </CardContent>
+          </Card>
+
+          {/* every certificate that can be issued to this person */}
+          <Card sx={{ overflowX: 'auto' }}>
+            <CardContent sx={{ pb: 1 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Certificates</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                Issue opens the certificate as it will print; you can correct its details first. Register certificates (baptism, marriage…) appear here
+                once the member has an entry in that register — add one under <i>Sacraments &amp; registers</i>.
+              </Typography>
+            </CardContent>
+            <Table size="small">
+              <TableHead>
+                <TableRow><TableCell>Certificate</TableCell><TableCell>Issued</TableCell><TableCell align="right">Certificate</TableCell></TableRow>
+              </TableHead>
+              <TableBody>
+                {certRows.map((row) => {
+                  const done = issued(row)
+                  return (
+                    <TableRow key={row.key} sx={{ opacity: row.missing ? 0.55 : 1 }}>
+                      <TableCell>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.type.name}{row.party ? ` (${row.party})` : ''}</Typography>
+                        {(row.note || row.missing) && <Typography variant="caption" color="text.secondary">{row.missing ?? row.note}</Typography>}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {done.length === 0
+                          ? <Typography variant="body2" color="text.secondary">—</Typography>
+                          : <Link href={`/certificates/${done[0].id}/print`} target="_blank" underline="hover" color="inherit" title={`No. ${done[0].serialNo} — open to reprint`}>
+                              {fmtDate(done[0].issueDate)}{done.length > 1 ? ` (${done.length}×)` : ''}
+                            </Link>}
+                      </TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        {!row.missing && row.recordId && (
+                          canEdit && <Button size="small" variant="contained" startIcon={<Printer size={15} />} onClick={() => setCert(row)}>Issue</Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </Card>
+        </Stack>
 
         <Stack spacing={3}>
           <Card>
@@ -132,26 +252,12 @@ export default function ParishionerDetailPage() {
               )}
             </CardContent>
           </Card>
-
-          <Card>
-            <CardContent>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Certificates issued</Typography>
-              {certificates.length === 0
-                ? <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>None.</Typography>
-                : (
-                  <List dense disablePadding>
-                    {certificates.map((c) => (
-                      <ListItemButton key={c.id} component="a" href={`/certificates/${c.id}/print`} target="_blank">
-                        <ListItemText primary={`${c.certificateType} · No. ${c.serialNo}`} secondary={fmtDate(c.issueDate)} />
-                      </ListItemButton>
-                    ))}
-                  </List>
-                )}
-            </CardContent>
-          </Card>
         </Stack>
       </Box>
       <Box sx={{ mt: 2.5 }}><Attachments module="parishioners" recordId={p.id} /></Box>
+      {cert && cert.recordId && (
+        <CertificatePreview type={cert.type} module={cert.module} recordId={cert.recordId} party={cert.party} onClose={() => setCert(null)} />
+      )}
     </>
   )
 }

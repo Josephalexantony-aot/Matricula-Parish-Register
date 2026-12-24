@@ -94,7 +94,7 @@ export function RecordView({ m, r, actions, children }: { m: ModuleDef; r: Recor
       } />
       <Card>
         <CardContent>
-          {sections(m.fields).map((s, i) => (
+          {sections(m.fields).map((g) => ({ ...g, fields: g.fields.filter((f) => !f.hidden) })).filter((g) => g.fields.length > 0).map((s, i) => (
             <Fragment key={i}>
               {i > 0 && <Divider sx={{ my: 2 }} />}
               {s.title && <Typography variant="overline" color="text.secondary">{s.title}</Typography>}
@@ -161,13 +161,14 @@ export function RecordForm({ m, record, initial }: { m: ModuleDef; record?: Reco
       <Card component="form" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         <CardContent>
           {save.error && <Alert severity="error" sx={{ mb: 2 }}>{Object.keys(errors).length ? 'Please correct the highlighted fields.' : save.error.message}</Alert>}
-          {sections(m.fields).map((s, i) => (
+          {/* a new record leaves out the fields marked hideOnNew (still saved if passed in, e.g. the member link) */}
+          {sections(m.fields).map((g) => ({ ...g, fields: g.fields.filter((f) => !f.hidden && (!isNew || !f.hideOnNew)) })).filter((g) => g.fields.length > 0).map((s, i) => (
             <Fragment key={i}>
               {s.title && <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mt: i ? 2 : 0, mb: 1 }}>{s.title}</Typography>}
               <Box sx={grid}>
                 {s.fields.map((f) => (
                   <Box key={f.key} sx={f.wide || f.type === 'LongText' ? { gridColumn: '1 / -1' } : undefined}>
-                    <FieldInput field={f} value={form[f.key]} error={errors[f.key]?.[0]}
+                    <FieldInput field={f} value={form[f.key]} error={errors[f.key]?.[0]} record={form}
                       refTitle={form[`${f.key}Title`] as string | null}
                       onChange={(v) => setForm((x) => ({ ...x, [f.key]: v }))} />
                   </Box>

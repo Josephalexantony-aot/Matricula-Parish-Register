@@ -1,4 +1,4 @@
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 /// <summary>Single-row table: details of the parish this install belongs to (used on certificates).</summary>
 public class ParishSettings

@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 public static class ReportEndpoints
 {
@@ -32,13 +32,13 @@ public static class ReportEndpoints
             if (reg.TryGet("religiousMembers", out var rel))
                 people.Add(Row("religious", "No. of Religious Members", await Total(rel, db, []), "/m/religiousMembers", null));
 
-            // Old wording, old order (the old page had no Initiation / Family Tomb lines; they are added at the end).
-            string[] order = ["baptisms", "confirmations", "communions", "betrothals", "marriages", "deaths", "transfers", "initiations", "tombs"];
+            // Old wording, old order (the old page had no Family Tomb line; it is added at the end). The Christian Initiation register was removed.
+            string[] order = ["baptisms", "confirmations", "communions", "betrothals", "marriages", "deaths", "transfers", "tombs"];
             var labels = new Dictionary<string, string>
             {
                 ["baptisms"] = "Baptisms", ["confirmations"] = "Confirmations", ["communions"] = "Holy Communions", ["betrothals"] = "Betrothals",
                 ["marriages"] = "Marriages", ["deaths"] = "Deaths", ["transfers"] = "Transfer Registered",
-                ["initiations"] = "Christian Initiations", ["tombs"] = "Family Tombs",
+                ["tombs"] = "Family Tombs",
             };
             var registers = new List<object>();
             foreach (var key in order)

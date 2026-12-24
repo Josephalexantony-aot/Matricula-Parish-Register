@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 /// <summary>Rich family / parishioner views used by the custom Families and Parishioner screens.</summary>
 public static class ParishEndpoints
@@ -48,6 +48,10 @@ public static class ParishEndpoints
                     f.Id, f.FamilyNo, f.RegisterBookNo, f.RegisterPageNo, f.Name, f.NameMalayalam, f.HeadPerson, f.HouseNo, f.Place, f.Phone, f.Status,
                     ward = f.Ward == null ? null : new { f.Ward.WardNo, f.Ward.Name },
                     memberCount = f.Members.Count(m => m.Status == PersonStatus.Active),
+                    // Names for the list's members drop-down (current members, head first, as on the family page).
+                    members = f.Members.Where(m => m.Status == PersonStatus.Active)
+                        .OrderByDescending(m => m.IsFamilyHead).ThenBy(m => m.SortOrder).ThenBy(m => m.DateOfBirth)
+                        .Select(m => new { m.Id, m.Name, m.FamilyPosition, m.IsFamilyHead }),
                 })
                 .ToListAsync();
             return new { total, page, pageSize, items };
@@ -117,7 +121,7 @@ public static class ParishEndpoints
             var certificates = await db.Certificates.AsNoTracking()
                 .Where(c => c.ParishionerId == id)
                 .OrderByDescending(c => c.SerialNo)
-                .Select(c => new { c.Id, c.SerialNo, c.CertificateType, c.IssueDate })
+                .Select(c => new { c.Id, c.SerialNo, c.TypeKey, c.CertificateType, c.IssueDate, c.SourceId, c.Party })
                 .ToListAsync();
             var religious = await db.Set<ReligiousMember>().AsNoTracking()
                 .Where(r => r.ParishionerId == id)

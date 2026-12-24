@@ -1,16 +1,18 @@
+import { DateInput } from '../components/DateInput'
+import { CompletenessCard } from '../components/Completeness'
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Box, Button, ButtonBase, Card, Chip, Skeleton, Stack, TextField, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, Card, Chip, Skeleton, Stack, Typography } from '@mui/material'
 import {
-  ArrowRightLeft, BarChart3, ChevronRight, Church, Cross, Droplets, Flame, Flower2, Gem, Heart, Home, Plane, Printer, Sparkles, UserMinus, Users, Wheat, type LucideIcon,
+  ArrowRightLeft, BarChart3, ChevronRight, Church, Cross, Droplets, Flame, Flower2, Gem, Heart, Home, Plane, Printer, UserMinus, Users, Wheat, type LucideIcon,
 } from 'lucide-react'
 import { api, qs } from '../api'
 import { CHART_COLORS, Donut, LineChart, type Series } from '../components/charts'
 import { ErrorBox } from '../components/common'
 import { IconBadge, SectionTitle } from '../components/ui'
-import { fmtDate } from '../format'
+import { fmtDate, fmtDateOf } from '../format'
 import { SERIF, type Accent } from '../theme'
 
 interface Row { key: string; label: string; value: number; link: string; note?: string | null }
@@ -29,7 +31,7 @@ const LOOK: Record<string, { icon: LucideIcon; accent: Accent }> = {
   deceased: { icon: UserMinus, accent: 'purple' },
   baptisms: { icon: Droplets, accent: 'blue' }, confirmations: { icon: Flame, accent: 'coral' }, communions: { icon: Wheat, accent: 'gold' },
   betrothals: { icon: Gem, accent: 'purple' }, marriages: { icon: Heart, accent: 'coral' }, deaths: { icon: Flower2, accent: 'purple' },
-  transfers: { icon: ArrowRightLeft, accent: 'teal' }, initiations: { icon: Sparkles, accent: 'gold' }, tombs: { icon: Cross, accent: 'blue' },
+  transfers: { icon: ArrowRightLeft, accent: 'teal' }, tombs: { icon: Cross, accent: 'blue' },
 }
 const look = (key: string) => LOOK[key] ?? { icon: BarChart3, accent: 'blue' as Accent }
 
@@ -107,8 +109,8 @@ export default function ReportsPage() {
             })}
           </Stack>
           <Box sx={{ flex: 1 }} />
-          <TextField size="small" type="date" label="From" value={from} onChange={(e) => setFrom(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ maxWidth: 170 }} />
-          <TextField size="small" type="date" label="To" value={to} onChange={(e) => setTo(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} sx={{ maxWidth: 170 }} />
+          <DateInput size="small" label="From" value={from || null} onChange={(v) => setFrom(v ?? '')} sx={{ maxWidth: 190 }} />
+          <DateInput size="small" label="To" value={to || null} onChange={(v) => setTo(v ?? '')} sx={{ maxWidth: 190 }} />
         </Stack>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
           The dates apply to the register tiles below (each entry counted by its own date: baptism date, marriage date…). Families, members and the charts are not affected.
@@ -207,7 +209,7 @@ export default function ReportsPage() {
           <style>{`.report-print { display: none } @media print { @page { size: A4 portrait; margin: 14mm } #root { display: none !important } html, body { background: #fff !important } .report-print { display: block !important; color: #111; font-family: "Segoe UI", Arial, sans-serif } }`}</style>
           <div className="report-print">
             <h2 style={{ textAlign: 'center', margin: '0 0 2mm' }}>REPORT</h2>
-            <div style={{ textAlign: 'center', fontSize: '10pt', color: '#444', marginBottom: '8mm' }}>Register entries: {period} · printed {new Date().toLocaleDateString()}</div>
+            <div style={{ textAlign: 'center', fontSize: '10pt', color: '#444', marginBottom: '8mm' }}>Register entries: {period} · printed {fmtDateOf(new Date())}</div>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11pt' }}>
               <tbody>
                 {[...data.people, ...data.registers].map((r) => (
@@ -219,6 +221,8 @@ export default function ReportsPage() {
         </>,
         document.body,
       )}
+      {/* how complete the records are (moved here from the dashboard) */}
+      <Box sx={{ mt: 3 }}><CompletenessCard /></Box>
     </>
   )
 }

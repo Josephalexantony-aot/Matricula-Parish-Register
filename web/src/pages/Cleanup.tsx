@@ -99,7 +99,7 @@ export default function CleanupPage() {
 
       <Alert severity="info" icon={<ShieldCheck size={20} />} sx={{ mb: 3 }}>
         <b>How this stays safe.</b> Looking changes nothing. When you clean up, a <b>full backup is taken first</b> (you can go back to it in{' '}
-        <Link component={RouterLink} to="/backups">System → Backups</Link>), <b>one copy of every group always stays</b>, and a copy that a certificate was issued from, or that has
+        <Link component={RouterLink} to="/backups">Administrator → Backups</Link>), <b>one copy of every group always stays</b>, and a copy that a certificate was issued from, or that has
         photos or documents, is <b>never removed</b>. Every clean-up is written to the <Link component={RouterLink} to="/activity">Activity log</Link>.
         A register is a legal record: check the list with the vicar, and the register book where in doubt, before you clean.
       </Alert>
@@ -199,7 +199,7 @@ export default function CleanupPage() {
                 <Typography variant="h6">{result.removed.toLocaleString()} extra copies removed from {result.groupsCleaned} group{result.groupsCleaned === 1 ? '' : 's'}</Typography>
               </Stack>
               <Alert severity="info" icon={<ArchiveRestore size={20} />}>
-                A backup was taken first: <b>{result.backup}</b>. To undo, open <Link component={RouterLink} to="/backups" onClick={() => setResult(null)}>System → Backups</Link> and restore it.
+                A backup was taken first: <b>{result.backup}</b>. To undo, open <Link component={RouterLink} to="/backups" onClick={() => setResult(null)}>Administrator → Backups</Link> and restore it.
               </Alert>
               {result.changedSinceScan > 0 && <Alert severity="warning">{result.changedSinceScan} chosen group(s) had changed since the scan and were left alone. Scan again.</Alert>}
               {result.skipped.length > 0 && (

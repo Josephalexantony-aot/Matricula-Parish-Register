@@ -1,8 +1,8 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
 
-namespace Matricula.Api.Import;
+namespace Cdms.Api.Import;
 
 // Parish extras (religious members, ward units, foranes, relations) and institutions
 // (institutions, convent, pious organisations, Sunday school, family groups). Spec: docs/legacy/01-parish-core.md.

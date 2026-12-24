@@ -3,9 +3,9 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
 
-namespace Matricula.Api.Import;
+namespace Cdms.Api.Import;
 
 public record ImportIssue(string Severity, string Table, long? LegacyId, string Kind, string Message);
 
@@ -55,7 +55,7 @@ public partial class LegacyImporter(ParishDbContext db)
 
         db.AuditEnabled = false; // one "Import" audit entry instead of thousands of "Create" entries
         _r.SourcePath = Path.GetFullPath(legacyPath);
-        var snapshot = Path.Combine(Path.GetTempPath(), $"matricula-import-{Guid.NewGuid():N}.sl3");
+        var snapshot = Path.Combine(Path.GetTempPath(), $"cdms-import-{Guid.NewGuid():N}.sl3");
         File.Copy(legacyPath, snapshot);
         try
         {

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 // Informations, Activities, Administration and Accounts (legacy spec 03).
 // Module entities: plain Guid? links (shown as Reference fields), no navigation properties.

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Attachments } from '../components/attachments'
 import { DeleteRecordButton } from '../components/deleteRecord'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import AddIcon from '@mui/icons-material/Add'
@@ -15,7 +14,6 @@ import { age, fmtDate } from '../format'
 import { useMeta, useModule, type CertificateTypeRef, type ModuleDef, type RecordData } from '../meta'
 import { FieldSections, RegisterList, StatusTag, useLinkedRegisters } from './FamilyDetail'
 
-const MAL_FONT = '"Nirmala UI", "Noto Sans Malayalam", "Segoe UI", sans-serif'
 
 const NEW_ENTRIES: { module: string; label: string }[] = [
   { module: 'baptisms', label: 'Baptism' },
@@ -114,7 +112,6 @@ export default function ParishionerDetailPage() {
         title={
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <span>{p.name}</span>
-            {p.nameMalayalam && <span style={{ fontFamily: MAL_FONT, fontSize: '0.8em' }}>{p.nameMalayalam}</span>}
             {p.isFamilyHead && <Chip size="small" color="primary" variant="outlined" label="Head of family" />}
             {/* a priest, sister or brother from this parish: gold badge with a softly glowing cross */}
             {religious.length > 0 && (
@@ -254,7 +251,6 @@ export default function ParishionerDetailPage() {
           </Card>
         </Stack>
       </Box>
-      <Box sx={{ mt: 2.5 }}><Attachments module="parishioners" recordId={p.id} /></Box>
       {cert && cert.recordId && (
         <CertificatePreview type={cert.type} module={cert.module} recordId={cert.recordId} party={cert.party} onClose={() => setCert(null)} />
       )}

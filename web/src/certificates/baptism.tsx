@@ -20,7 +20,7 @@ export default function Baptism({ b, s }: TemplateProps) {
           ['Date of Birth', dt(s.dateOfBirth)],
           ['Place of Baptism', v(s, 'baptisedAt')],
           ['Date of Baptism', dt(s.dateOfBaptism)],
-          ['Date of Confirmation', dt(s.confirmationInfo)],
+          ['Date of Confirmation', dt(s.dateOfConfirmation)],
           ['Godfather :Name, Parish, Family', v(s, 'godfather')],
           ['Godmother :Name, Parish, Family', v(s, 'godmother')],
           ['Baptized By', v(s, 'baptisedBy')],

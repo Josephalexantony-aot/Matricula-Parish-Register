@@ -7,6 +7,7 @@ import { ErrorBox, Loading, PageHeader } from '../components/common'
 import { FieldInput } from '../components/fields'
 import { useMeta, type FieldDef, type ModuleDef } from '../meta'
 import { sections } from './ModuleRecord'
+import { useFamilyPhone } from '../familyPhone'
 
 /**
  * "New member" — the old system's +R form ("New Entry with Registers"): every member field, plus optional sections for
@@ -97,6 +98,8 @@ function MemberEntry({ member, modules }: { member: ModuleDef; modules: ModuleDe
     }
     return v
   })
+  // Phone No. follows the chosen family's phone when it is empty
+  useFamilyPhone(m, (phone) => setM((x) => ({ ...x, phone })))
   const [sec, setSec] = useState<Record<string, Values>>({})
   // On by default: a switched-on section becomes a register entry when anything in it is filled (its date or a detail);
   // empty sections are skipped. Switch one off to keep its date on the member only.

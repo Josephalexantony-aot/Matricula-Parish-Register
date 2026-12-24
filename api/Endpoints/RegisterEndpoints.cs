@@ -97,7 +97,6 @@ public static class RegisterEndpoints
 
     // ------------------------------------------------------------------ prefill
 
-    private static string? FormatDate(DateOnly? d) => d?.ToString("dd/MM/yyyy");
 
     private static void PrefillPerson(Dictionary<string, object?> v, string module, Parishioner? p, Family? f, ParishSettings? s)
     {
@@ -119,8 +118,8 @@ public static class RegisterEndpoints
         switch (module)
         {
             case "baptisms":
-                v["confirmationInfo"] = FormatDate(p.ConfirmationDate);
-                v["holyCommunionInfo"] = FormatDate(p.HolyCommunionDate);
+                v["dateOfConfirmation"] = p.ConfirmationDate;
+                v["dateOfHolyCommunion"] = p.HolyCommunionDate;
                 break;
             case "communions":
                 v["dateOfCommunion"] = p.HolyCommunionDate;
@@ -151,8 +150,8 @@ public static class RegisterEndpoints
         v[side + "DateOfBirth"] = p.DateOfBirth;
         v[side + "DateOfBaptism"] = p.BaptismDate;
         v["vicar"] = s?.VicarName;
-        if (module == "betrothals") v[side + "DateOfConfirmation"] = p.ConfirmationDate;
-        else v["dateOfMarriage"] = p.MarriageDate;
+        v[side + "DateOfConfirmation"] = p.ConfirmationDate;
+        if (module != "betrothals") v["dateOfMarriage"] = p.MarriageDate;
     }
 
     private static async Task PrefillFamily(Dictionary<string, object?> v, string module, Family? f, ParishSettings? s, ParishDbContext db)

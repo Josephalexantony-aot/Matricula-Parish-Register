@@ -43,8 +43,12 @@ public class BaptismRecord : Record, IRegisterEntry
     public string? BaptisedAt { get; set; }
     public string? Vicar { get; set; }
     public string? FromOtherParish { get; set; }
+    /// <summary>Old free text (kept); the date itself is <see cref="DateOfConfirmation"/>.</summary>
     public string? ConfirmationInfo { get; set; }
+    /// <summary>Old free text (kept); the date itself is <see cref="DateOfHolyCommunion"/>.</summary>
     public string? HolyCommunionInfo { get; set; }
+    public DateOnly? DateOfConfirmation { get; set; }
+    public DateOnly? DateOfHolyCommunion { get; set; }
     public string? Remarks { get; set; }
 }
 
@@ -283,6 +287,8 @@ public class MarriageRecord : Record, IRegisterEntry
     public string? GroomDiocese { get; set; }
     public DateOnly? GroomDateOfBirth { get; set; }
     public DateOnly? GroomDateOfBaptism { get; set; }
+    /// <summary>Printed on Forms D and E; when empty the certificate uses the groom's member record.</summary>
+    public DateOnly? GroomDateOfConfirmation { get; set; }
 
     public Guid? BrideParishionerId { get; set; }
     /// <summary>The bride's family before the marriage.</summary>
@@ -296,6 +302,8 @@ public class MarriageRecord : Record, IRegisterEntry
     public string? BrideDiocese { get; set; }
     public DateOnly? BrideDateOfBirth { get; set; }
     public DateOnly? BrideDateOfBaptism { get; set; }
+    /// <summary>Printed on Forms D and E; when empty the certificate uses the bride's member record.</summary>
+    public DateOnly? BrideDateOfConfirmation { get; set; }
 
     public DateOnly? DateOfMarriage { get; set; }
     public string? PlaceOfMarriage { get; set; }

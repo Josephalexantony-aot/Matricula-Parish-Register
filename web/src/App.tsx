@@ -1,12 +1,12 @@
-import { useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert, Badge, Box, Snackbar, Button, ButtonBase, Collapse, Divider, IconButton, InputBase, Popover, Tooltip, Typography,
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
 import { Eraser, X,
-  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, Home, LayoutDashboard, Lock, LockOpen,
+  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, House, Houses, Lock, LockOpen,
   AlertTriangle, Church, MapPinned, Moon, ScrollText, Search, Settings as SettingsIcon, Sun, Users, type LucideIcon,
 } from 'lucide-react'
 import { api, qs, type Settings } from './api'
@@ -15,7 +15,9 @@ import { listPath, useMeta } from './meta'
 import { SERIF, glassSx, type Accent } from './theme'
 import { IconBadge, menuIcon } from './components/ui'
 import { AppearanceButton, MistDecor, SkyClouds } from './appearance'
-import { CdmsIdentity } from './components/Identity'
+import { CdmsIdentity, CdmsLogo } from './components/Identity'
+import { Splash } from './components/Splash'
+import { CTA, CtaIcon, bigButtonSx } from './components/QuickRecord'
 import { todayIso } from './format'
 import Dashboard from './pages/Dashboard'
 import Families from './pages/Families'
@@ -43,7 +45,11 @@ import ReportsPage from './pages/Reports'
 import { AuditLogPage, BackupsPage } from './pages/Admin'
 
 const SIDEBAR = 284
+const SIDEBAR_COLLAPSED = 84
 const GAP = 16
+/** The sidebar shows only icons when collapsed (click the logo to switch); remembered on this computer. */
+const Collapsed = createContext(false)
+const COLLAPSE_KEY = 'cdms.sidebarCollapsed'
 
 export default function App() {
   const { pathname } = useLocation()
@@ -54,6 +60,8 @@ export default function App() {
   return (
     <>
       <ModeClass />
+      {/* the opening animation, once per browser tab */}
+      <Splash />
       <Notifier />
       <div className="mesh-bg" />
       <MistDecor />
@@ -101,10 +109,24 @@ function useResolvedMode(): 'light' | 'dark' {
 function Shell() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // Leaving the administrator's pages (Backups, Data clean-up) locks them again at once.
+  const qcShell = useQueryClient()
+  const lastPath = useRef(pathname)
+  useEffect(() => {
+    const adminPage = (p: string) => p === '/backups' || p.startsWith('/backups/') || p === '/cleanup' || p.startsWith('/cleanup/')
+    if (adminPage(lastPath.current) && !adminPage(pathname))
+      void api.post('/admin/lock', {}).catch(() => undefined).then(() => qcShell.invalidateQueries({ queryKey: ['admin-state'] }))
+    lastPath.current = pathname
+  }, [pathname, qcShell])
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(COLLAPSE_KEY) === '1' } catch { return false } })
+  useEffect(() => { try { localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0') } catch { /* private mode */ } }, [collapsed])
+  const width = collapsed ? SIDEBAR_COLLAPSED : SIDEBAR
   return (
     <Box sx={{ minHeight: '100vh' }}>
-      <Sidebar />
-      <Box sx={{ ml: `${SIDEBAR + GAP * 2}px`, mr: `${GAP}px`, pt: `${GAP}px`, pb: 4, minWidth: 0 }}>
+      <Collapsed.Provider value={collapsed}>
+        <Sidebar onToggle={() => setCollapsed((c) => !c)} />
+      </Collapsed.Provider>
+      <Box sx={{ ml: `${width + GAP * 2}px`, mr: `${GAP}px`, pt: `${GAP}px`, pb: 4, minWidth: 0, transition: 'margin-left .28s ease' }}>
         <Header />
         <Box component="main" sx={{ mt: 3, px: { xs: 0.5, md: 1 } }}>
           <Routes>
@@ -150,9 +172,10 @@ function Shell() {
 function NavLink({ to, label, sub, icon, accent, active, dense }: {
   to: string; label: string; sub?: string; icon?: LucideIcon; accent?: Accent; active: boolean; dense?: boolean
 }) {
-  return (
-    <ButtonBase component={RouterLink} to={to} sx={(t) => ({
-      width: '100%', justifyContent: 'flex-start', gap: 1.5, px: 1.25, py: dense ? 0.6 : 0.9, borderRadius: '14px', mb: 0.25,
+  const collapsed = useContext(Collapsed)
+  const link = (
+    <ButtonBase component={RouterLink} to={to} aria-label={label} sx={(t) => ({
+      width: '100%', justifyContent: collapsed ? 'center' : 'flex-start', gap: 1.5, px: 1.25, py: dense ? 0.6 : 0.9, borderRadius: '14px', mb: 0.25,
       color: 'text.primary', textAlign: 'left', transition: 'background .18s ease, box-shadow .18s ease',
       '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.75)' },
       ...(active && {
@@ -163,15 +186,19 @@ function NavLink({ to, label, sub, icon, accent, active, dense }: {
       }),
     })}>
       {icon ? <IconBadge icon={icon} accent={accent} size={dense ? 26 : 32} /> : <Box sx={{ width: 26 }} />}
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" noWrap sx={{ fontWeight: active ? 700 : 550, fontSize: dense ? 13 : 14 }}>{label}</Typography>
-        {sub && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', lineHeight: 1.2 }}>{sub}</Typography>}
-      </Box>
+      {!collapsed && (
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="body2" noWrap sx={{ fontWeight: active ? 700 : 550, fontSize: dense ? 13 : 14 }}>{label}</Typography>
+          {sub && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', lineHeight: 1.2 }}>{sub}</Typography>}
+        </Box>
+      )}
     </ButtonBase>
   )
+  return collapsed ? <Tooltip title={label} placement="right">{link}</Tooltip> : link
 }
 
-function Sidebar() {
+function Sidebar({ onToggle }: { onToggle: () => void }) {
+  const collapsed = useContext(Collapsed)
   const { pathname } = useLocation()
   const admin = useAdminState()
   const lock = () => api.post('/admin/lock', {}).then(() => admin.refetch())
@@ -195,20 +222,30 @@ function Sidebar() {
 
   return (
     <Box component="nav" sx={(t) => ({
-      position: 'fixed', top: GAP, bottom: GAP, left: GAP, width: SIDEBAR, borderRadius: '24px', display: 'flex', flexDirection: 'column',
-      zIndex: 10, overflow: 'hidden', ...glassSx(t.palette.mode),
+      position: 'fixed', top: GAP, bottom: GAP, left: GAP, width: collapsed ? SIDEBAR_COLLAPSED : SIDEBAR, borderRadius: '24px', display: 'flex', flexDirection: 'column',
+      zIndex: 10, overflow: 'hidden', transition: 'width .28s ease', ...glassSx(t.palette.mode),
     })}>
-      {/* Brand: the application name; the parish name sits under it */}
-      <Box sx={{ px: 2.25, pt: 2.25, pb: 1.5 }}>
-        <CdmsIdentity size="sidebar" />
-        <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 21, lineHeight: 1.15, mt: 1.25 }} noWrap title={parishName}>{parishName}</Typography>
-      </Box>
+      {/* Brand: the application name; the parish name sits under it. Clicking it collapses / expands the menu. */}
+      <Tooltip title={collapsed ? 'Expand the menu' : 'Collapse the menu (icons only)'} placement="right">
+        <ButtonBase onClick={onToggle} aria-label={collapsed ? 'Expand the menu' : 'Collapse the menu'} aria-expanded={!collapsed}
+          sx={{ display: 'block', textAlign: 'left', px: collapsed ? 0 : 2.25, pt: 2.25, pb: 1.5, borderRadius: '24px 24px 12px 12px',
+            '&:hover': { backgroundColor: 'rgba(var(--accent-rgb), 0.06)' } }}>
+          {collapsed
+            ? <Box sx={{ display: 'grid', placeItems: 'center' }}><CdmsLogo size={52} /></Box>
+            : (
+              <>
+                <CdmsIdentity size="sidebar" />
+                <Typography sx={{ fontFamily: SERIF, fontWeight: 700, fontSize: 21, lineHeight: 1.15, mt: 1.25 }} noWrap title={parishName}>{parishName}</Typography>
+              </>
+            )}
+        </ButtonBase>
+      </Tooltip>
 
       {/* Navigation */}
-      <Box sx={{ flex: 1, overflowY: 'auto', px: 1.25, pb: 1 }}>
-        <NavLink to="/" label="Dashboard" icon={LayoutDashboard} accent="blue" active={active('/')} />
+      <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: 1.25, pb: 1 }}>
+        <NavLink to="/" label="Home" icon={House} accent="blue" active={active('/')} />
         <NavLink to="/m/wards" label="Wards" sub={wards.data ? `${wards.data.total} wards` : undefined} icon={MapPinned} accent="teal" active={active('/m/wards')} />
-        <NavLink to="/families" label="Families" icon={Home} accent="gold" active={active('/families')} />
+        <NavLink to="/families" label="Families" icon={Houses} accent="gold" active={active('/families')} />
         <NavLink to="/parishioners" label="Members" icon={Users} accent="blue" active={active('/parishioners')} />
         <NavLink to="/m/religiousMembers" label="Religious members" icon={Church} accent="purple" active={active('/m/religiousMembers')} />
         <NavLink to="/registers" label="Registers" sub={registerKeys.size ? `${(meta.data?.modules ?? []).filter((m) => registerKeys.has(m.key) && !m.hiddenInMenu).length} registers` : undefined} icon={BookOpen} accent="purple" active={onRegisters} />
@@ -221,6 +258,14 @@ function Sidebar() {
         {groups.map((g) => {
           const [Icon, accent] = menuIcon[g.menu] ?? [Users, 'blue']
           const isOpen = open[g.menu] ?? g.modules.some((m) => active(listPath(m)) || active(`/m/${m.key}`))
+          if (collapsed) return (
+            <Tooltip key={g.menu} title={g.menu} placement="right">
+              <ButtonBase aria-label={g.menu} onClick={() => { setOpen((o) => ({ ...o, [g.menu]: true })); onToggle() }}
+                sx={{ width: '100%', justifyContent: 'center', py: 0.7, borderRadius: '12px', mb: 0.25, '&:hover': { background: 'rgba(var(--accent-rgb),0.08)' } }}>
+                <IconBadge icon={Icon} accent={accent} size={26} />
+              </ButtonBase>
+            </Tooltip>
+          )
           return (
             <Box key={g.menu}>
               <ButtonBase onClick={() => setOpen((o) => ({ ...o, [g.menu]: !isOpen }))}
@@ -240,7 +285,7 @@ function Sidebar() {
         })}
 
         <Divider sx={{ my: 1.5, mx: 1 }} />
-        <Typography variant="overline" color="text.secondary" sx={{ px: 1.5, fontSize: 10.5 }}>System</Typography>
+        {!collapsed && <Typography variant="overline" color="text.secondary" sx={{ px: 1.5, fontSize: 10.5 }}>System</Typography>}
         <NavLink to="/attention" label="Needs attention" icon={AlertTriangle} accent="coral" active={active('/attention')} dense />
         <NavLink to="/activity" label="Activity log" icon={History} accent="purple" active={active('/activity')} dense />
         <NavLink to="/review" label="Data review" icon={CopyCheck} accent="coral" active={active('/review')} dense />
@@ -248,8 +293,8 @@ function Sidebar() {
 
         {/* The system administrator's pages: they ask for the administrator password */}
         <Divider sx={{ my: 1.5, mx: 1 }} />
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, px: 1.5 }}>
-          <Typography variant="overline" color="text.secondary" sx={{ fontSize: 10.5, flex: 1 }}>Administrator</Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: 0.75, px: collapsed ? 0 : 1.5 }}>
+          {!collapsed && <Typography variant="overline" color="text.secondary" sx={{ fontSize: 10.5, flex: 1 }}>Administrator</Typography>}
           {admin.data?.unlocked
             ? <Tooltip title="Open on this computer. Click to lock now."><IconButton size="small" onClick={() => void lock()} sx={{ color: 'success.main' }}><LockOpen size={14} /></IconButton></Tooltip>
             : <Tooltip title="Needs the administrator password"><Box component="span" sx={{ display: 'inline-flex', color: 'text.secondary', p: 0.6 }}><Lock size={14} /></Box></Tooltip>}
@@ -260,8 +305,9 @@ function Sidebar() {
 
       {/* Light / dark */}
       <Box sx={{ p: 1.25 }}>
-        <ButtonBase onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')} sx={(t) => ({
-          width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 1.25, p: 1.25, borderRadius: '18px',
+        <ButtonBase onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')} aria-label={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          title={collapsed ? (mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme') : undefined} sx={(t) => ({
+          width: '100%', display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: 1.25, p: collapsed ? 0.75 : 1.25, borderRadius: '18px',
           background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
           border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.9)'}`,
         })}>
@@ -271,7 +317,7 @@ function Sidebar() {
           })}>
             {mode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </Box>
-          <Typography variant="body2" sx={{ fontWeight: 650 }}>{mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}</Typography>
+          {!collapsed && <Typography variant="body2" sx={{ fontWeight: 650 }}>{mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}</Typography>}
         </ButtonBase>
       </Box>
     </Box>
@@ -360,13 +406,12 @@ function Header() {
 
       {/* A fresh copy of all the records, taken now and downloaded (to keep on a USB drive) */}
       <Tooltip title="Downloads a copy of all the records as they are now. Keep it on a USB drive or another computer.">
-        <Box component="a" href="/api/backup/download" download sx={(t) => ({
-          ...pill(t), display: 'inline-flex', textDecoration: 'none', color: '#fff', cursor: 'pointer', border: 0,
-          background: 'linear-gradient(135deg, #2fc49a 0%, #0f8a68 100%)', boxShadow: '0 8px 18px -8px rgba(15,138,104,0.6), inset 0 1px 0 rgba(255,255,255,0.35)',
-          transition: 'transform .15s ease, box-shadow .15s ease', '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 10px 22px -8px rgba(15,138,104,0.7), inset 0 1px 0 rgba(255,255,255,0.35)' },
-        })}>
-          <DatabaseBackup size={16} />Download Backup
-        </Box>
+        {/* same look as the old dashboard call-to-action: blue gradient, icon in a circle with light waves spreading from it */}
+        <Button component="a" href="/api/backup/download" download className="cta-wave"
+          sx={{ ...bigButtonSx(CTA.issue), height: 42, fontSize: 13.5, pl: 0.75, pr: 2, display: { xs: 'none', md: 'inline-flex' } }}>
+          <CtaIcon icon={DatabaseBackup} />
+          Download Backup
+        </Button>
       </Tooltip>
     </Box>
   )

@@ -17,9 +17,9 @@ public sealed class DatabaseMigrationService(IServiceScopeFactory scopes, ILogge
         var db = scope.ServiceProvider.GetRequiredService<ParishDbContext>();
         await db.Database.MigrateAsync(cancellationToken);
         log.LogInformation("Database is up to date");
-        // Old free-text betrothal dates → the real date fields (only ever fills empty ones).
-        var (filled, unreadable) = await BetrothalDates.FillAsync(db, cancellationToken);
-        if (filled + unreadable > 0) log.LogInformation("Betrothal dates: {Filled} carried over from the old text, {Unreadable} not readable as dates (left as text)", filled, unreadable);
+        // Old free-text dates (betrothal, baptism, convent) → the real date fields (only ever fills empty ones).
+        var (filled, unreadable) = await LegacyDates.FillAsync(db, cancellationToken);
+        if (filled + unreadable > 0) log.LogInformation("Old text dates: {Filled} carried over, {Unreadable} not readable as dates (left as text)", filled, unreadable);
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

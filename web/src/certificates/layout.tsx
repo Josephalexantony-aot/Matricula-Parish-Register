@@ -89,12 +89,13 @@ function Footer({ b }: { b: CertificateBundle }) {
         <tr>
           <td style={td}>Date: {dt(c.issueDate)}</td>
           <td style={td} />
-          <td style={{ ...td, textAlign: 'right' }}>{signer}</td>
+          {/* the signature block sits at the right; the name and "Vicar" under it are left-aligned within it */}
+          <td style={{ ...td, textAlign: 'left', paddingLeft: '10mm' }}>{signer}</td>
         </tr>
         <tr>
           <td style={td} />
           <td style={{ ...td, textAlign: 'center' }}>Seal</td>
-          <td style={{ ...td, textAlign: 'right' }}>{c.issuedBy ?? ''}</td>
+          <td style={{ ...td, textAlign: 'left', paddingLeft: '10mm' }}>{c.issuedBy ?? ''}</td>
         </tr>
       </tbody>
     </table>

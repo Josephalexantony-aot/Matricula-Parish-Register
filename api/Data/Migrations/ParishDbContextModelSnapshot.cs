@@ -301,6 +301,12 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("DateOfConfirmation")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("DateOfHolyCommunion")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Diocese")
                         .HasColumnType("TEXT");
 
@@ -931,6 +937,9 @@ namespace Cdms.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("DateTo")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("FeastDay")
@@ -2275,6 +2284,9 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<DateOnly?>("BrideDateOfBirth")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("BrideDateOfConfirmation")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("BrideDiocese")
                         .HasColumnType("TEXT");
 
@@ -2327,6 +2339,9 @@ namespace Cdms.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("GroomDateOfBirth")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("GroomDateOfConfirmation")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("GroomDiocese")

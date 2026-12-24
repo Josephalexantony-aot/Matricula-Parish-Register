@@ -128,7 +128,7 @@ export default function FamilyDetailPage() {
           <>
             <Button variant="outlined" startIcon={<Network size={18} />} component={RouterLink} to={`/families/${f.id}/tree`}>Family tree</Button>
             {canEdit && <>
-            {module && r && <IssueCertificateButton types={module.certificates} record={r} />}
+            {module && r && <IssueCertificateButton types={module.certificates} record={r} module="families" />}
             <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/families/${f.id}/edit?returnTo=${here}`}>Edit family</Button>
             <Button variant="contained" startIcon={<PersonAddIcon />} component={RouterLink}
               to={`/m/parishioners/new?familyId=${f.id}&familyIdTitle=${encodeURIComponent(f.name)}${f.phone ? `&phone=${encodeURIComponent(f.phone)}` : ''}&returnTo=${here}`}>Add member</Button>

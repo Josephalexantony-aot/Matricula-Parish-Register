@@ -156,7 +156,7 @@ public static partial class Catalog
                 new("familyId", "Family", Reference) { Ref = "families", List = true, Filter = true, Section = "Person", Help = "To move this member to another family, choose the new family here." },
                 new("name", "Name") { Required = true, List = true, Search = true, MaxLength = 100 },
                 new("baptismalName", "Baptismal name") { Search = true, MaxLength = 100 },
-                new("nameMalayalam", "Name in Malayalam") { Search = true, Malayalam = true, MaxLength = 200 },
+                // Name in Malayalam was removed from the member form (24 Dec 2026); the column and its values stay in the database.
                 new("gender", "Gender", Sex) { Required = true, List = true, Filter = true },
                 new("familyPosition", "Relation to head", Select) { Options = FamilyPositions, AllowOther = true, List = true },
                 new("isFamilyHead", "Head of family", Bool) { Filter = true, Help = "Marking a member as head clears the mark on the other members and updates the family's head name." },

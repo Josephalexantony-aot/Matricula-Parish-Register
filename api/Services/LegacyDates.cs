@@ -6,14 +6,16 @@ using Cdms.Api.Data;
 namespace Cdms.Api.Services;
 
 /// <summary>
-/// The Betrothal Register's confirmation dates, banns dates and proposed marriage date were free text in the old system
-/// ("13/09/2015, 20/09/2015, 27/09/2015"). Since 24 Dec 2026 they are real dates. At start-up this fills each new date that
-/// is still empty from the old text (kept unchanged in its own column), so it is safe to run every time; text that is not
-/// a date is left as it is.
+/// Dates that were free text in the old system are real dates now (entered with the DD-MM-YYYY calendar field):
+/// the Betrothal Register's confirmation, banns and proposed marriage dates ("13/09/2015, 20/09/2015, 27/09/2015"),
+/// the Baptism Register's confirmation and holy communion dates, and a convent member's "To" date.
+/// At start-up this fills each new date that is still empty from the old text (kept unchanged in its own column), so it is
+/// safe to run every time; text that is not a date is left as it is.
 /// </summary>
-public static partial class BetrothalDates
+public static partial class LegacyDates
 {
-    private static readonly string[] Formats = ["d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "yyyy-M-d", "d/M/yy", "d-M-yy"];
+    private static readonly string[] Formats =
+        ["d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "yyyy-M-d", "d/M/yy", "d-M-yy", "yyyy-M-d H:mm:ss", "yyyy-M-dTH:mm:ss", "d/M/yyyy H:mm:ss"];
 
     [GeneratedRegex(@"\s*(?:,|;|&|\band\b)\s*", RegexOptions.IgnoreCase)]
     private static partial Regex Separators();
@@ -55,6 +57,18 @@ public static partial class BetrothalDates
                 else { x.BannsDate1 = banns[0]; x.BannsDate2 = banns.Count > 1 ? banns[1] : null; x.BannsDate3 = banns.Count > 2 ? banns[2] : null; filled++; }
             }
         }
+
+        var baptisms = await db.Set<BaptismRecord>()
+            .Where(x => (x.ConfirmationInfo != null && x.DateOfConfirmation == null) || (x.HolyCommunionInfo != null && x.DateOfHolyCommunion == null))
+            .ToListAsync(ct);
+        foreach (var x in baptisms)
+        {
+            Set(x.ConfirmationInfo, x.DateOfConfirmation, d => x.DateOfConfirmation = d);
+            Set(x.HolyCommunionInfo, x.DateOfHolyCommunion, d => x.DateOfHolyCommunion = d);
+        }
+        var sisters = await db.Set<ConventMember>().Where(x => x.ToDate != null && x.DateTo == null).ToListAsync(ct);
+        foreach (var x in sisters) Set(x.ToDate, x.DateTo, d => x.DateTo = d);
+
         if (filled > 0) await db.SaveChangesAsync(ct);
         return (filled, unreadable);
     }

@@ -65,7 +65,7 @@ public static partial class Catalog
                 new("firstProfessionDate", "Date of first profession", Date),
                 new("finalProfessionDate", "Date of final profession", Date),
                 new("fromDate", "In this convent from", Date) { List = true },
-                new("toDate", "To") { List = true, Help = "Leave empty while she is here." },
+                new("dateTo", "To", Date) { List = true, Help = "Leave empty while she is here." },
                 new("phone", "Phone No.", Phone) { Section = "Feast & contact" },
                 new("feastMonth", "Feast month", Select) { Options = Months },
                 new("feastDay", "Feast day (day of month)", Integer),

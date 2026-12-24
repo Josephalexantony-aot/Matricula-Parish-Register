@@ -139,7 +139,7 @@ public static class AttentionEndpoints
             // ---------------------------------------------------------------- the parish
             var parish = new Group("parishDetails", "Parish details missing", "Printed on every certificate.", "Parish", 1);
             var s = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
-            foreach (var (label, value) in new[] { ("Parish name", s?.ParishName), ("Diocese", s?.Diocese), ("Vicar's name", s?.VicarName), ("Place", s?.Place) })
+            foreach (var (label, value) in new[] { ("Church name", s?.ChurchName), ("Parish", s?.Place), ("Diocese", s?.Diocese) })
                 if (!Has(value)) parish.Add(new(label, "Parish settings", "/settings"));
 
             var groups = new[]

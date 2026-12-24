@@ -64,11 +64,8 @@ public static partial class Catalog
         yield return new($"{p}Diocese", $"{who} diocese");
         yield return new($"{p}DateOfBirth", $"{who} date of birth", Date) { NotFuture = true };
         yield return new($"{p}DateOfBaptism", $"{who} date of baptism", Date) { NotFuture = true };
-        if (betrothal)
-        {
-            yield return new($"{p}DateOfConfirmation", $"{who} confirmation date", Date) { NotFuture = true };
-            yield return new($"{p}PlaceOfBaptism", $"{who} place of baptism");
-        }
+        yield return new($"{p}DateOfConfirmation", $"{who} confirmation date", Date) { NotFuture = true };
+        if (betrothal) yield return new($"{p}PlaceOfBaptism", $"{who} place of baptism");
     }
 
     // ------------------------------------------------------------------ registers
@@ -100,8 +97,8 @@ public static partial class Catalog
             new("godmother", "Godmother (parish, house name, name)") { Search = true },
             new("vicar", "Vicar"),
             new("fromOtherParish", "From other parish"),
-            new("confirmationInfo", "Confirmation date") { Section = "Later sacraments & remarks", Help = "Free text." },
-            new("holyCommunionInfo", "Holy communion date") { Help = "Free text." },
+            new("dateOfConfirmation", "Confirmation date", Date) { Section = "Later sacraments & remarks" },
+            new("dateOfHolyCommunion", "Holy communion date", Date),
             new("remarks", "Remarks", LongText) { Wide = true, Help = "Marginal notes (e.g. marriage) are kept here." },
         ], "parishionerId", "parish", "fromOtherParish", "vicar"),
         Validate = RegisterValidate<BaptismRecord>((x, ctx) =>
@@ -190,7 +187,7 @@ public static partial class Catalog
         Description = "Betrothals, including one-sided NOC (Form A) entries where only one party is filled in.",
         TitleField = "title", DefaultSort = "dateOfBetrothal",
         // Dates are real dates (24 Dec 2026): each party's confirmation date, the three banns Sundays and the proposed marriage
-        // date; old free-text entries were carried over (BetrothalDates). Not on the new form: the groom's and bride's member
+        // date; old free-text entries were carried over (LegacyDates). Not on the new form: the groom's and bride's member
         // links ("male / female reg id"), vicar, remarks — they stay on Edit.
         Fields = HideOnNew(
         [

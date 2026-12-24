@@ -13,7 +13,8 @@ namespace Cdms.Api.Endpoints;
 /// </summary>
 public static class CalendarEndpoints
 {
-    public record CalendarItem(string Kind, string Title, string? Subtitle, int? Years, string Module, Guid Id, string Link);
+    /// <summary>House and Phone (member's mobile, else phone, else the family's phone) are for the printed list.</summary>
+    public record CalendarItem(string Kind, string Title, string? Subtitle, int? Years, string Module, Guid Id, string Link, string? House = null, string? Phone = null);
     public record CalendarDay(DateOnly Date, List<CalendarItem> Items);
 
     /// <summary>Dated records shown on their own day: module key → date property.</summary>
@@ -57,12 +58,13 @@ public static class CalendarEndpoints
             // ---- birthdays and wedding anniversaries of active parishioners
             var people = await db.Parishioners.AsNoTracking()
                 .Where(p => p.Status == PersonStatus.Active && (p.DateOfBirth != null || p.MarriageDate != null))
-                .Select(p => new { p.Id, p.Name, p.SpouseName, p.FamilyId, p.DateOfBirth, p.MarriageDate, House = p.Family != null ? p.Family.Name : null, p.Mobile })
+                .Select(p => new { p.Id, p.Name, p.SpouseName, p.FamilyId, p.DateOfBirth, p.MarriageDate, House = p.Family != null ? p.Family.Name : null, p.Mobile,
+                    Phone = p.Mobile ?? p.Phone ?? (p.Family != null ? p.Family.Phone : null) })
                 .ToListAsync();
 
             foreach (var p in people.Where(p => p.DateOfBirth is not null))
                 foreach (var (day, years) in Anniversaries(p.DateOfBirth!.Value, start, end))
-                    Add(day, new("birthday", p.Name, Join(p.House, p.Mobile), years, "parishioners", p.Id, $"/parishioners/{p.Id}"));
+                    Add(day, new("birthday", p.Name, Join(p.House, p.Mobile), years, "parishioners", p.Id, $"/parishioners/{p.Id}", p.House, p.Phone));
 
             // Both spouses are usually parishioners of the same family with the same date: show the couple once.
             foreach (var couple in people.Where(p => p.MarriageDate is not null).GroupBy(p => (p.FamilyId ?? p.Id, p.MarriageDate)))
@@ -70,7 +72,7 @@ public static class CalendarEndpoints
                 var first = couple.First();
                 var names = couple.Count() > 1 ? string.Join(" & ", couple.Select(c => c.Name)) : first.SpouseName is null ? first.Name : $"{first.Name} & {first.SpouseName}";
                 foreach (var (day, years) in Anniversaries(first.MarriageDate!.Value, start, end))
-                    Add(day, new("wedding", names, first.House, years, "parishioners", first.Id, $"/parishioners/{first.Id}"));
+                    Add(day, new("wedding", names, first.House, years, "parishioners", first.Id, $"/parishioners/{first.Id}", first.House, couple.Select(c => c.Phone).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))));
             }
 
             // ---- death / ordination / profession anniversaries from whichever modules carry those dates

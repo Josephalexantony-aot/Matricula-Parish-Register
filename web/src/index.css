@@ -246,3 +246,14 @@ html.dark[data-palette="sky"] .mesh-bg {
   .logo-halo .logo-ring:nth-of-type(2) { opacity: 0.35; transform: scale(1.15); }
 }
 @media print { .logo-halo .logo-glow, .logo-halo .logo-ring { display: none; } }
+
+/* ---------------------------------------------------------------- Animations switch (colour-theme menu → Animations off)
+   html[data-motion="off"] stops every animation in CDMS, with the same still layouts as Windows' "reduce motion". */
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; }
+html[data-motion="off"] .mist span { transform: translateX(var(--x, 0)); }
+html[data-motion="off"] .sky-cloud { left: var(--x, 0); }
+html[data-motion="off"] .glow-cross { filter: drop-shadow(0 0 3px rgba(246, 185, 59, 0.8)); }
+html[data-motion="off"] .celebrations-track { flex-wrap: wrap !important; justify-content: center !important; width: 100% !important; }
+html[data-motion="off"] .celebration-tile.copy { display: none !important; }
+html[data-motion="off"] .logo-halo .logo-ring { opacity: 0; }
+html[data-motion="off"] .logo-halo .logo-ring:nth-of-type(2) { opacity: 0.35; transform: scale(1.15); }

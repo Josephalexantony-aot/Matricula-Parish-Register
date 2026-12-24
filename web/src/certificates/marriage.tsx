@@ -2,9 +2,12 @@ import { Certificate, Certified, PartyTable, Rows, dt, v, type Row } from './lay
 import { partyRows } from './couple'
 import type { CertificateBundle, Rec, TemplateProps } from './types'
 
-/** Body shared by Form D and Form E: the confirmation dates are read live from the linked parishioners (spec §4.10). */
+/**
+ * Body shared by Form D and Form E. The confirmation dates come from the marriage entry; when one is empty, from the
+ * linked parishioner (spec §4.10), as before.
+ */
 export function MarriageBody({ b, s, remarks }: { b: CertificateBundle; s: Rec; remarks: boolean }) {
-  const confirmation = (side: 'groom' | 'bride') => dt(b.linked[`${side}ParishionerId`]?.confirmationDate)
+  const confirmation = (side: 'groom' | 'bride') => dt(s[`${side}DateOfConfirmation`] || b.linked?.[`${side}ParishionerId`]?.confirmationDate)
   const rows: Row[] = [
     ['Date of Marriage', dt(s.dateOfMarriage)],
     ['Place of Marriage', v(s, 'placeOfMarriage')],

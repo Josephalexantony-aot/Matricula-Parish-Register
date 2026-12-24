@@ -79,16 +79,16 @@ public static class CompletenessEndpoints
 
             // ---- the parish profile (Parish settings)
             var s = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
+            // Forane, rite and the vicar's name are no longer on the Parish settings page (24 Dec 2026), so they are not counted.
             var profile = new[]
             {
-                new Counter("parishName", "Parish name", "once"), new Counter("churchName", "Church name", "once"), new Counter("pplace", "Place", "once"),
-                new Counter("forane", "Forane", "once"), new Counter("diocese", "Diocese", "once"), new Counter("rite", "Rite", "once"),
-                new Counter("pphone", "Parish phone", "once"), new Counter("vicar", "Vicar's name", "once"),
+                new Counter("churchName", "Church name", "once"), new Counter("pplace", "Parish", "once"),
+                new Counter("diocese", "Diocese", "once"), new Counter("pphone", "Parish phone", "once"), new Counter("pemail", "Parish email", "once"),
             };
             if (s is not null)
             {
-                profile[0].Add(true, Has(s.ParishName)); profile[1].Add(true, Has(s.ChurchName)); profile[2].Add(true, Has(s.Place)); profile[3].Add(true, Has(s.Forane));
-                profile[4].Add(true, Has(s.Diocese)); profile[5].Add(true, Has(s.Rite)); profile[6].Add(true, Has(s.Phone)); profile[7].Add(true, Has(s.VicarName));
+                profile[0].Add(true, Has(s.ChurchName)); profile[1].Add(true, Has(s.Place));
+                profile[2].Add(true, Has(s.Diocese)); profile[3].Add(true, Has(s.Phone)); profile[4].Add(true, Has(s.Email));
             }
             else foreach (var c in profile) c.Add(true, false);
 

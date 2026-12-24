@@ -81,13 +81,22 @@ export function CdmsIdentity({ size }: { size: Size }) {
  * The dashboard masthead, without a card around it: the CDMS logo on the left; on the right the full name of CDMS,
  * the diocese, and below them the parish name and place (from Parish settings).
  */
-export function CdmsBanner({ parish, place, diocese }: { parish?: string | null; place?: string | null; diocese?: string | null }) {
-  const dioceseText = diocese ? (/diocese/i.test(diocese) ? diocese : `Diocese of ${diocese}`) : 'Diocese of Kothamangalam'
+/** `layout`: 'left' = logo at the left with the text beside it; 'top' = logo on top, the text centred below it. */
+export function CdmsBanner({ parish, place, parishId, layout = 'left' }: { parish?: string | null; place?: string | null; parishId?: number | null; layout?: 'left' | 'top' }) {
+  const left = layout === 'left'
   const parishLine = [parish, place].filter((x) => x && x.trim()).join(', ')
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: { xs: 2, md: 5 }, flexWrap: { xs: 'wrap', sm: 'nowrap' }, textAlign: { xs: 'center', sm: 'left' } }}>
+    <Box sx={left ? {
+      // logo at the left (8rem in, 3rem down); the text 6rem beside it, every line starting at the same left edge
+      display: 'grid', alignItems: 'center', gap: { xs: 1.5, md: '6rem' }, textAlign: { xs: 'center', md: 'left' },
+      // the logo column includes its 8rem left margin; 6rem between the logo and the text
+      gridTemplateColumns: { xs: '1fr', md: 'calc(275px + 8rem) 1fr' }, justifyItems: { xs: 'center', md: 'flex-start' },
+    } : {
+      // logo on top, the text centred below it
+      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: { xs: 1, md: 1.5 }, textAlign: 'center',
+    }}>
       {/* the logo, with a softly breathing glow and rings rippling out behind it (index.css: .logo-halo) */}
-      <Box className="logo-halo" sx={{ width: { xs: 170, md: 275 }, height: { xs: 170, md: 275 } }}>
+      <Box className="logo-halo" sx={{ width: { xs: 170, md: 275 }, height: { xs: 170, md: 275 }, ...(left && { ml: { md: '8rem' }, mt: { md: '3rem' } }) }}>
         <span className="logo-glow" aria-hidden />
         <span className="logo-ring" aria-hidden />
         <span className="logo-ring" aria-hidden />
@@ -101,21 +110,32 @@ export function CdmsBanner({ parish, place, diocese }: { parish?: string | null;
           fontWeight: 800, fontSize: { xs: 15, md: 23 }, lineHeight: 1.25, letterSpacing: { xs: '0.08em', md: '0.12em' },
           color: t.palette.mode === 'dark' ? '#c9dbf7' : '#0b2a5b',
         })}>{IDENTITY.full}</Typography>
-        {/* a short gold rule */}
-        <Box sx={{ width: 72, height: 2, borderRadius: 2, my: { xs: 1, md: 1.25 }, mx: { xs: 'auto', sm: 0 },
-          background: 'linear-gradient(90deg, #d9962b, #f3c97a)' }} />
-        <Typography sx={(t) => ({
-          fontSize: { xs: 12.5, md: 16 }, fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase',
-          color: t.palette.mode === 'dark' ? '#9fb0cc' : '#4a5a78',
-        })}>
-          {dioceseText}
-        </Typography>
         {parishLine && (
+          // the parish: an elegant italic serif with a deep-navy-to-royal-blue sheen (formal, no ornaments)
           <Typography sx={(t) => ({
-            mt: { xs: 0.75, md: 1 }, fontFamily: SERIF, fontWeight: 700, fontSize: { xs: 24, md: 36 }, lineHeight: 1.1,
-            color: t.palette.mode === 'dark' ? '#eef3fc' : '#0f2347',
+            mt: { xs: 0.5, md: 0.75 }, fontFamily: SERIF, fontStyle: 'italic', fontWeight: 700, fontSize: { xs: 22, md: 31 },
+            lineHeight: 1.15, letterSpacing: '0.01em',
+            backgroundImage: t.palette.mode === 'dark'
+              ? 'linear-gradient(90deg, #f3f6fd 0%, #a9c8f5 55%, #f3f6fd 100%)'
+              : 'linear-gradient(90deg, #0b2a5b 0%, #1d5fbf 55%, #0b2a5b 100%)',
+            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', WebkitTextFillColor: 'transparent',
+            filter: t.palette.mode === 'dark' ? 'none' : 'drop-shadow(0 1px 0 rgba(255,255,255,0.9))',
           })}>
             {parishLine}
+            {/* the parish ID, at the end of the line: smaller, plain and muted (not part of the name's sheen) */}
+            {parishId != null && (
+              <Box component="span" sx={(t) => ({
+                ml: 1.5, display: 'inline-flex', alignItems: 'center', gap: 0.6, verticalAlign: 'middle', position: 'relative', top: '-0.12em',
+                px: 1.1, py: 0.3, borderRadius: 999, whiteSpace: 'nowrap',
+                fontFamily: '"Inter", "Segoe UI", system-ui, sans-serif', fontStyle: 'normal', fontSize: { xs: 12, md: 14 }, fontWeight: 700,
+                letterSpacing: '0.04em', lineHeight: 1.3,
+                color: t.palette.mode === 'dark' ? '#dbe6f7' : '#0b2a5b', WebkitTextFillColor: t.palette.mode === 'dark' ? '#dbe6f7' : '#0b2a5b',
+                background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(11,42,91,0.07)',
+                border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.16)' : 'rgba(11,42,91,0.16)'}`,
+              })}>
+                <Box component="span" sx={{ fontWeight: 600, opacity: 0.7, fontSize: '0.85em', letterSpacing: '0.08em' }}>PARISH ID</Box>{parishId}
+              </Box>
+            )}
           </Typography>
         )}
       </Box>

@@ -42,12 +42,12 @@ public static class CertificateEndpoints
                 })
                 .ToListAsync();
             var types = await db.Certificates.Select(x => x.TypeKey).Distinct().ToListAsync();
-            return new { total, page, pageSize, items, types = CertificateTypes.All.Where(t => types.Contains(t.Key)).Select(t => new { t.Key, t.Name }) };
+            return new { total, page, pageSize, items, types = CertificateTypes.All.Concat(CertificateTypes.Retired).Where(t => types.Contains(t.Key)).Select(t => new { t.Key, t.Name }) };
         });
 
         c.MapPost("/issue", async (ParishDbContext db, ModuleRegistry reg, IssueCertificateInput input) =>
         {
-            var type = CertificateTypes.Find(input.Type);
+            var type = CertificateTypes.FindIssuable(input.Type);
             if (type is null) return Invalid("type", "Unknown certificate type.");
             if (!reg.TryGet(type.Source, out var handler)) return Invalid("type", $"The {type.Source} register is not available yet.");
             var record = await handler.GetAsync(db, input.RecordId);
@@ -55,8 +55,7 @@ public static class CertificateEndpoints
             if (type.Parties is not null && (input.Party is null || !type.Parties.Contains(input.Party)))
                 return Invalid("party", $"Choose who the certificate is for: {string.Join(" or ", type.Parties)}.");
             var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
-            if (string.IsNullOrWhiteSpace(settings?.ParishName))
-                return Invalid("settings", "Enter the parish details in Parish settings before issuing certificates.");
+            // Missing parish details never stop a certificate: the page warns, and the certificate is issued and printed anyway.
 
             var (personId, familyId, name, house) = Describe(type, record, input.Party);
             await using var tx = await db.Database.BeginTransactionAsync();
@@ -74,7 +73,7 @@ public static class CertificateEndpoints
                 Name = name,
                 HouseName = house,
                 IssueDate = input.IssueDate ?? DateOnly.FromDateTime(DateTime.Today),
-                SignedBy = Clean(input.SignedBy) ?? settings.VicarName,
+                SignedBy = Clean(input.SignedBy) ?? settings?.VicarName,
                 IssuedBy = Clean(input.IssuedBy) ?? "Vicar",
                 ReceivedBy = Clean(input.ReceivedBy),
                 Remarks = Clean(input.Remarks),
@@ -94,11 +93,12 @@ public static class CertificateEndpoints
 
         // The same, for a certificate not issued yet (the member page's Preview / Issue): nothing is saved, the
         // certificate No. shows as 0 and the date as today.
-        c.MapGet("/preview", async (ParishDbContext db, ModuleRegistry reg, string type, Guid recordId, string? party) =>
+        // A new, unsaved register entry has no recordId: the bundle then carries everything but the record, which the editor fills in live.
+        c.MapGet("/preview", async (ParishDbContext db, ModuleRegistry reg, string type, Guid? recordId, string? party) =>
         {
-            var t = CertificateTypes.Find(type);
+            var t = CertificateTypes.FindIssuable(type);
             if (t is null || !reg.TryGet(t.Source, out var handler)) return Results.NotFound();
-            var record = await handler.GetAsync(db, recordId);
+            var record = recordId is Guid rid ? await handler.GetAsync(db, rid) : new Dictionary<string, object?>();
             if (record is null) return Results.NotFound();
             var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
             var (personId, familyId, name, house) = Describe(t, record, party);

@@ -8,13 +8,14 @@ import {
 import EditIcon from '@mui/icons-material/EditOutlined'
 import HistoryIcon from '@mui/icons-material/HistoryOutlined'
 import { ApiError, api, qs } from '../api'
+import { useFamilyPhone } from '../familyPhone'
 import { useAuth } from '../auth'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
 import { FieldInput, FieldValue } from '../components/fields'
 import { IssueCertificateButton } from '../components/certificates'
 import { HistoryDialog } from '../components/history'
 import { DeleteRecordButton } from '../components/deleteRecord'
-import { Attachments } from '../components/attachments'
+import { RegisterEditor, usesRegisterEditor } from '../components/RegisterEditor'
 import { listPath, recordPath, useModule, type FieldDef, type ModuleDef, type RecordData } from '../meta'
 
 /** Generic record screen: /m/:module/new, /m/:module/:id and /m/:module/:id/edit */
@@ -41,7 +42,9 @@ function NewRecord({ m }: { m: ModuleDef }) {
   return (
     <>
       {prefill.error && <Alert severity="warning" sx={{ mb: 2 }}>Could not pre-fill the form ({prefill.error.message}). Please fill it in by hand.</Alert>}
-      <RecordForm m={m} initial={prefill.data ?? undefined} />
+      {usesRegisterEditor(m)
+        ? <RegisterEditor m={m} initial={prefill.data ?? undefined} />
+        : <RecordForm m={m} initial={prefill.data ?? undefined} />}
     </>
   )
 }
@@ -50,7 +53,8 @@ function Existing({ m, id, edit }: { m: ModuleDef; id: string; edit: boolean }) 
   const rec = useQuery({ queryKey: ['m', m.key, id], queryFn: () => api.get<RecordData>(`/m/${m.key}/${id}`) })
   if (rec.isLoading) return <Loading />
   if (rec.error || !rec.data) return <ErrorBox error={rec.error} />
-  return edit ? <RecordForm m={m} record={rec.data} /> : <RecordView m={m} r={rec.data} />
+  if (edit) return usesRegisterEditor(m) ? <RegisterEditor m={m} record={rec.data} /> : <RecordForm m={m} record={rec.data} />
+  return <RecordView m={m} r={rec.data} />
 }
 
 function Crumbs({ m, title }: { m: ModuleDef; title: string }) {
@@ -86,7 +90,7 @@ export function RecordView({ m, r, actions, children }: { m: ModuleDef; r: Recor
       <PageHeader title={title} subtitle={subtitle ?? undefined} actions={
         <>
           {actions}
-          {m.certificates.length > 0 && <IssueCertificateButton types={m.certificates} record={r} />}
+          {m.certificates.length > 0 && <IssueCertificateButton types={m.certificates} record={r} module={m.key} />}
           {m.canEdit && <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/${m.key}/${r.id}/edit`}>Edit</Button>}
           {isAdmin && <Button startIcon={<HistoryIcon />} onClick={() => setHistory(true)}>History</Button>}
           <DeleteRecordButton moduleKey={m.key} id={r.id} title={title} afterDelete={listPath(m)} />
@@ -111,7 +115,6 @@ export function RecordView({ m, r, actions, children }: { m: ModuleDef; r: Recor
         </CardContent>
       </Card>
       {children}
-      <Box sx={{ mt: 2.5 }}><Attachments module={m.key} recordId={r.id} /></Box>
       {history && <HistoryDialog entityId={r.id} title={title} onClose={() => setHistory(false)} />}
     </>
   )
@@ -134,6 +137,8 @@ export function RecordForm({ m, record, initial }: { m: ModuleDef; record?: Reco
     }
     return init
   })
+  // Members: an empty Phone No. is filled from the family's phone (on Edit too)
+  useFamilyPhone(m.key === 'parishioners' ? form : {}, (phone) => setForm((x) => ({ ...x, phone })))
   const [saved, setSaved] = useState(false)
   const save = useMutation({
     mutationFn: () => {

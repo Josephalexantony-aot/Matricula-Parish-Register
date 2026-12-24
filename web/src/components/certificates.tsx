@@ -9,9 +9,13 @@ import { useAuth } from '../auth'
 import { todayIso } from '../format'
 import { DateInput } from './DateInput'
 import type { CertificateTypeRef, RecordData } from '../meta'
+import { CertificatePreview } from './CertificatePreview'
 
-/** "Issue certificate" action on records that can produce certificates (one button, or a menu when several types apply). */
-export function IssueCertificateButton({ types, record }: { types: CertificateTypeRef[]; record: RecordData }) {
+/**
+ * "Issue certificate" action on records that can produce certificates (one button, or a menu when several types apply).
+ * Opens the certificate window (the certificate as it prints, its details to correct, then issue straight to the print page).
+ */
+export function IssueCertificateButton({ types, record, module }: { types: CertificateTypeRef[]; record: RecordData; module: string }) {
   const { canEdit } = useAuth()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [type, setType] = useState<CertificateTypeRef | null>(null)
@@ -24,20 +28,22 @@ export function IssueCertificateButton({ types, record }: { types: CertificateTy
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
         {types.map((t) => <MenuItem key={t.key} onClick={() => { setAnchor(null); setType(t) }}>{t.name}</MenuItem>)}
       </Menu>
-      {type && <IssueDialog type={type} record={record} onClose={() => setType(null)} />}
+      {type && <CertificatePreview type={type} module={module} recordId={record.id} onClose={() => setType(null)} />}
     </>
   )
 }
 
 /** `party` pre-selects Groom/Bride; `onIssued` runs after the certificate is issued (the print screen opens in a new tab). */
-export function IssueDialog({ type, record, onClose, party: initialParty, onIssued }: {
+export function IssueDialog({ type, record, onClose, party: initialParty, onIssued, signedBy: initialSigner, issuedBy: initialIssuedBy }: {
   type: CertificateTypeRef; record: RecordData; onClose: () => void; party?: string; onIssued?: () => void
+  /** chosen in the certificate preview */
+  signedBy?: string; issuedBy?: 'Vicar' | 'Asst. Vicar'
 }) {
   const qc = useQueryClient()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const [issueDate, setIssueDate] = useState(todayIso())
-  const [issuedBy, setIssuedBy] = useState<'Vicar' | 'Asst. Vicar'>('Vicar')
-  const [signedBy, setSignedBy] = useState<string | null>(null)
+  const [issuedBy, setIssuedBy] = useState<'Vicar' | 'Asst. Vicar'>(initialIssuedBy ?? 'Vicar')
+  const [signedBy, setSignedBy] = useState<string | null>(initialSigner ?? null)
   const [party, setParty] = useState<string>(initialParty && type.parties?.includes(initialParty) ? initialParty : type.parties?.[0] ?? '')
   const [receivedBy, setReceivedBy] = useState('')
   const [remarks, setRemarks] = useState('')

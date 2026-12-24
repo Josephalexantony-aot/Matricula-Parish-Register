@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Alert, Box, Button, ButtonBase, Card, Pagination, Stack, Typography } from '@mui/material'
@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { api, qs, type Paged } from '../api'
 import { useAuth } from '../auth'
-import { IssueDialog } from '../components/certificates'
+import { CertificatePreview } from '../components/CertificatePreview'
 import { ErrorBox, Loading, SearchBox } from '../components/common'
 import { IconBadge } from '../components/ui'
 import { useDebounced } from '../hooks'
@@ -38,11 +38,12 @@ const LOOK: Record<string, { icon: LucideIcon; accent: Accent; hint: string }> =
 }
 
 /** Groups shown on the page, by the register or list a certificate is issued from. */
-const GROUPS: { title: string; hint: string; icon: LucideIcon; accent: Accent; sources: string[] }[] = [
-  { title: 'Sacraments', hint: 'Baptism, Holy Communion and Confirmation', icon: Droplets, accent: 'blue', sources: ['baptisms', 'communions', 'confirmations'] },
-  { title: 'Betrothal & Marriage', hint: 'Forms A to E and the civil-purpose certificate', icon: Heart, accent: 'coral', sources: ['betrothals', 'marriages'] },
-  { title: 'Death & Transfer', hint: 'Records of those who have died or moved', icon: ArrowRightLeft, accent: 'purple', sources: ['deaths', 'transfers'] },
-  { title: 'Family & Parishioner', hint: 'Issued for a whole family or for one member', icon: Users, accent: 'teal', sources: ['families', 'parishioners'] },
+/** Certificates under "Other certificates"; every other one (except the birth certificate, not offered here) is a sacrament. */
+const OTHER = ['death', 'transfer', 'aalmasthithi', 'godparent', 'conduct', 'parishioner', 'community', 'preMarriage']
+/** Not offered on this page. */
+const GROUPS: { title: string; icon: LucideIcon; accent: Accent; has: (key: string) => boolean }[] = [
+  { title: 'Sacraments', icon: Droplets, accent: 'blue', has: (k) => !OTHER.includes(k) },
+  { title: 'Other certificates', icon: ScrollText, accent: 'teal', has: (k) => OTHER.includes(k) },
 ]
 
 const PAGE_SIZE = 12
@@ -75,6 +76,9 @@ export default function IssueCertificatePage() {
   const [text, setText] = useState('')
   const q = useDebounced(text)
   const [issuing, setIssuing] = useState<RecordData | null>(null)
+  // after a certificate is chosen, scroll down to step 2 (finding the person)
+  const step2 = useRef<HTMLDivElement>(null)
+  const scrollToStep2 = useRef(false)
   const [page, setPage] = useState(1)
 
   const choices = useMemo<Choice[]>(
@@ -96,6 +100,11 @@ export default function IssueCertificatePage() {
   if (meta.error) return <ErrorBox error={meta.error} />
   const pl = picked ? look(picked.type.key) : null
 
+  useEffect(() => {
+    if (!scrollToStep2.current) return
+    scrollToStep2.current = false
+    window.setTimeout(() => step2.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }, [picked?.type.key])
   return (
     <>
       {/* hero */}
@@ -116,7 +125,7 @@ export default function IssueCertificatePage() {
       <Step n={1} title="Which certificate?" note="Pick one. You can change your choice at any time." />
       <Stack spacing={2.25} sx={{ mb: 4 }}>
         {GROUPS.map((g) => {
-          const items = choices.filter((c) => g.sources.includes(c.module.key))
+          const items = choices.filter((c) => g.has(c.type.key))
           if (!items.length) return null
           return (
             <Card key={g.title} sx={{ p: { xs: 1.75, md: 2.5 } }}>
@@ -124,7 +133,6 @@ export default function IssueCertificatePage() {
                 <IconBadge icon={g.icon} accent={g.accent} size={38} />
                 <Box>
                   <Typography variant="h6" sx={{ fontSize: 17, lineHeight: 1.2 }}>{g.title}</Typography>
-                  <Typography variant="body2" color="text.secondary">{g.hint}</Typography>
                 </Box>
               </Stack>
               <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
@@ -132,7 +140,7 @@ export default function IssueCertificatePage() {
                   const on = picked?.type.key === c.type.key
                   const l = look(c.type.key)
                   return (
-                    <ButtonBase key={c.type.key} onClick={() => setParams({ type: c.type.key }, { replace: true })} aria-pressed={on}
+                    <ButtonBase key={c.type.key} onClick={() => { setParams({ type: c.type.key }, { replace: true }); scrollToStep2.current = true }} aria-pressed={on}
                       sx={(t) => ({
                         position: 'relative', display: 'flex', alignItems: 'center', gap: 1.5, textAlign: 'left', justifyContent: 'flex-start',
                         p: 1.75, borderRadius: '18px', minHeight: 84,
@@ -162,6 +170,7 @@ export default function IssueCertificatePage() {
       {/* step 2 */}
       {picked && pl && (
         <>
+          <Box ref={step2} sx={{ scrollMarginTop: '96px' }} />
           <Step n={2} title={`Whose ${picked.type.name}?`} note={picked.module.key === 'families' ? 'Find the family' : picked.module.key === 'parishioners' ? 'Find the member' : `Find the entry in the ${picked.module.title.toLowerCase()}`} />
           <Card sx={{ p: { xs: 1.75, md: 2.5 } }}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
@@ -218,7 +227,11 @@ export default function IssueCertificatePage() {
         </>
       )}
 
-      {picked && issuing && <IssueDialog type={picked.type} record={issuing} onClose={() => setIssuing(null)} />}
+      {/* the same window as on the member page: the certificate as it prints, its details to correct, then issue */}
+      {picked && issuing && (
+        <CertificatePreview type={picked.type} module={picked.module.key} recordId={issuing.id} party={picked.type.parties?.[0] ?? null}
+          onClose={() => setIssuing(null)} />
+      )}
     </>
   )
 }

@@ -22,6 +22,8 @@ export interface Settings {
   printLetterhead: boolean
   letterheadTopMarginMm: number
   certificateBorder: boolean
+  /** the parish ID (from the old system, or entered in Parish settings) */
+  legacyParishId: number | null
 }
 
 export interface Stats {
@@ -196,8 +198,8 @@ export interface BaptismInput {
   baptisedAt: string | null
   vicar: string | null
   fromOtherParish: string | null
-  confirmationInfo: string | null
-  holyCommunionInfo: string | null
+  dateOfConfirmation: string | null
+  dateOfHolyCommunion: string | null
   remarks: string | null
 }
 

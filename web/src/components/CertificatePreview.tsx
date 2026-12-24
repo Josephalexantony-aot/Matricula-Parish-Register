@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Stack, Tooltip, Typography,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, MenuItem, Stack, TextField, Tooltip, Typography,
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/CloseOutlined'
 import { MousePointerClick, ZoomIn, ZoomOut } from 'lucide-react'
@@ -9,10 +9,13 @@ import { ApiError, api, qs } from '../api'
 import { templates, type CertificateBundle } from '../certificates'
 import { dt, sexLabel } from '../certificates/layout'
 import { FieldInput } from './fields'
-import { IssueDialog } from './certificates'
+import { DateInput } from './DateInput'
+import { todayIso } from '../format'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Loading } from './common'
 import { useModule, type CertificateTypeRef, type FieldDef, type RecordData } from '../meta'
 import { sections } from '../pages/ModuleRecord'
+import { sheetBackdrop } from './RegisterEditor'
 
 /**
  * Issuing a certificate from the member page: the real A4 layout on the left, drawn live from the record it is printed
@@ -23,12 +26,19 @@ import { sections } from '../pages/ModuleRecord'
  * (by its value, or by the row's label) and highlights it on the right. Corrections update the certificate as you type;
  * "Save & issue" saves them into the record, then the issue dialog (date, signed by …) issues it and opens the print screen.
  */
-export function CertificatePreview({ type, module, recordId, party, onClose, onIssued }: {
+export function CertificatePreview({ type, module, recordId, party: initialParty, onClose, onIssued, initialIssue }: {
   type: CertificateTypeRef; module: string; recordId: string; party?: string | null
   onClose: () => void; onIssued?: () => void
+  /** Carried over from the register editor's "Save & issue": date of issue and who signs. */
+  initialIssue?: { issueDate: string; issuedBy: 'Vicar' | 'Asst. Vicar'; signedBy: string | null }
 }) {
   const qc = useQueryClient()
+  const nav = useNavigate()
+  const here = useLocation()
   const { module: def } = useModule(module)
+  // groom or bride, for the two-sided betrothal / marriage certificates
+  const [party, setParty] = useState<string | null>(initialParty ?? type.parties?.[0] ?? null)
+  const [issueDate, setIssueDate] = useState(initialIssue?.issueDate ?? todayIso())
   const [zoom, setZoom] = useState(0.8)
   const bundle = useQuery({
     queryKey: ['certificate-preview', type.key, recordId, party ?? null],
@@ -37,7 +47,11 @@ export function CertificatePreview({ type, module, recordId, party, onClose, onI
   })
   const [draft, setDraft] = useState<RecordData | null>(null)
   useEffect(() => { if (bundle.data?.source && !draft) setDraft(bundle.data.source as RecordData) }, [bundle.data, draft])
-  const [issuing, setIssuing] = useState<RecordData | null>(null)
+  // who signs: Vicar / Asst. Vicar and the name printed above it (defaults from Parish settings; editable here)
+  const [issuedBy, setIssuedBy] = useState<'Vicar' | 'Asst. Vicar'>(initialIssue?.issuedBy ?? 'Vicar')
+  const [signer, setSigner] = useState<string | null>(initialIssue?.signedBy ?? null)
+  const parishSigner = bundle.data ? (issuedBy === 'Vicar' ? bundle.data.parish.vicarName : bundle.data.parish.assistantVicarName) ?? '' : ''
+  const signedBy = signer ?? parishSigner
   const [flash, setFlash] = useState<string[]>([])
   const fieldBox = useRef<HTMLDivElement>(null)
 
@@ -54,14 +68,18 @@ export function CertificatePreview({ type, module, recordId, party, onClose, onI
   const original = bundle.data?.source as RecordData | undefined
   const changed = !!draft && !!original && editable.some((f) => (draft[f.key] ?? null) !== (original[f.key] ?? null))
 
+  // Save the corrections (if any), issue the certificate and go straight to its print page.
   const save = useMutation({
     mutationFn: async () => {
       if (changed) await api.put(`/m/${module}/${recordId}`, Object.fromEntries(editable.map((f) => [f.key, draft![f.key] ?? null])))
-      return draft!
+      return api.post<{ id: string; serialNo: number }>('/certificates/issue', {
+        type: type.key, recordId, party: type.parties ? party : null, issueDate, signedBy, issuedBy, receivedBy: null, remarks: null,
+      })
     },
-    onSuccess: (rec) => {
-      if (changed) for (const k of ['m', 'parishioner', 'family', 'families']) qc.invalidateQueries({ queryKey: [k] })
-      setIssuing(rec)
+    onSuccess: (c) => {
+      for (const k of ['m', 'parishioner', 'family', 'families', 'certificates', 'stats']) qc.invalidateQueries({ queryKey: [k] })
+      onIssued?.()
+      nav(`/certificates/${c.id}/print?back=${encodeURIComponent(here.pathname + here.search)}`)
     },
   })
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {}
@@ -84,12 +102,12 @@ export function CertificatePreview({ type, module, recordId, party, onClose, onI
   const b = bundle.data
   // The layout reads the record being edited (for member certificates the member is that record).
   const live: CertificateBundle | null = b && tracked
-    ? { ...b, source: tracked, person: module === 'parishioners' ? tracked : b.person }
+    ? { ...b, source: tracked, person: module === 'parishioners' ? tracked : b.person, family: module === 'families' ? tracked : b.family, certificate: { ...b.certificate, signedBy, issuedBy, issueDate, party: (party as 'Groom' | 'Bride' | null) } }
     : null
 
   return (
     <>
-      <Dialog open={!issuing} onClose={() => { if (!save.isPending) onClose() }} fullScreen>
+      <Dialog open onClose={() => { if (!save.isPending) onClose() }} fullScreen>
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pb: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             Issue: {type.name}{party ? ` — ${party}` : ''}
@@ -110,9 +128,10 @@ export function CertificatePreview({ type, module, recordId, party, onClose, onI
                 : (
                   <>
                     {/* the certificate, as it prints; lines can be clicked */}
-                    <Box sx={{ flex: 1, overflow: 'auto', bgcolor: '#e6e4ea', py: 3, colorScheme: 'light' }}>
+                    <Box sx={{ flex: 1, overflow: 'auto', py: 3, ...sheetBackdrop }}>
                       <Box onClick={onSheetClick} sx={{
-                        zoom, width: 'fit-content', mx: 'auto', boxShadow: '0 10px 40px -10px rgba(0,0,0,0.35)', cursor: 'pointer',
+                        zoom, width: 'fit-content', mx: 'auto', bgcolor: '#fff', colorScheme: 'light', borderRadius: '2px', cursor: 'pointer',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.08), 0 18px 50px -14px rgba(var(--accent-rgb),0.45)',
                         '& tr:hover td, & p:hover': { backgroundColor: 'rgba(28,126,214,0.08)' },
                       }}>
                         <Template b={live} s={live.source!} />
@@ -125,7 +144,31 @@ export function CertificatePreview({ type, module, recordId, party, onClose, onI
                         <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}>
                           <MousePointerClick size={14} /> From the {def.singular.toLowerCase()}. Click a line on the certificate to find it here.
                         </Typography>
-                        {save.error && <Alert severity="error" sx={{ mb: 1.5 }}>{Object.keys(errors).length ? 'Please correct the highlighted fields.' : save.error.message}</Alert>}
+                        {/* missing parish details: a warning only — the certificate can still be issued and printed */}
+                        {b && !b.parish.parishName?.trim() && (
+                          <Alert severity="warning" sx={{ mb: 1.5 }}>
+                            The parish details (name, place, diocese) are not filled in, so the heading prints without them. You can still issue and
+                            print; fill them in under Parish Settings for later certificates.
+                          </Alert>
+                        )}
+                        {/* the signature: who signs, and the name printed above "Vicar" */}
+                        <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>Issue</Typography>
+                        <Stack spacing={1.5} sx={{ mb: 2 }}>
+                          {type.parties && (
+                            <TextField select label="Certificate for" value={party ?? ''} onChange={(e) => setParty(e.target.value)}>
+                              {type.parties.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
+                            </TextField>
+                          )}
+                          <DateInput label="Date of issue" value={issueDate} onChange={(v) => setIssueDate(v ?? todayIso())} />
+                          <TextField select label="Signed by" value={issuedBy} onChange={(e) => { setIssuedBy(e.target.value as 'Vicar' | 'Asst. Vicar'); setSigner(null) }}>
+                            <MenuItem value="Vicar">Vicar</MenuItem>
+                            <MenuItem value="Asst. Vicar">Asst. Vicar</MenuItem>
+                          </TextField>
+                          <TextField label={issuedBy === 'Vicar' ? "Vicar's name" : "Asst. Vicar's name"} value={signedBy} onChange={(e) => setSigner(e.target.value)}
+                            helperText="Printed above the signature line. Defaults to the name in Parish settings." />
+                        </Stack>
+                        <Divider sx={{ mb: 1.5 }} />
+                        {save.error && <Alert severity="error" sx={{ mb: 1.5 }}>{errors.settings?.[0] ?? errors.party?.[0] ?? (Object.keys(errors).length ? 'Please correct the highlighted fields.' : save.error.message)}</Alert>}
                         {shown.length === 0 && <Typography variant="body2" color="text.secondary">This certificate prints no details that can be corrected here.</Typography>}
                         {/* the register's own section headings, keeping only the fields this certificate prints */}
                         {sections(editable).map((g) => ({ ...g, fields: g.fields.filter((f) => usedKeys.includes(f.key)) })).filter((g) => g.fields.length > 0).map((s, i) => (
@@ -152,16 +195,13 @@ export function CertificatePreview({ type, module, recordId, party, onClose, onI
                 )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 1.5 }}>
-          {changed && <Typography variant="body2" color="warning.main" sx={{ mr: 'auto' }}>You have corrected some details: they will be saved in the register.</Typography>}
+          {save.error
+            ? <Typography variant="body2" color="error" sx={{ mr: 'auto' }}>{errors.settings?.[0] ?? errors.party?.[0] ?? (Object.keys(errors).length ? 'Please correct the highlighted fields.' : save.error.message)}</Typography>
+            : changed && <Typography variant="body2" color="warning.main" sx={{ mr: 'auto' }}>You have corrected some details: they will be saved in the register.</Typography>}
           <Button onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button variant="contained" onClick={() => save.mutate()} disabled={!live || save.isPending}>{save.isPending ? 'Saving…' : changed ? 'Save & issue' : 'Issue'}</Button>
+          <Button variant="contained" onClick={() => save.mutate()} disabled={!live || save.isPending}>{save.isPending ? 'Issuing…' : changed ? 'Save & issue' : 'Issue'}</Button>
         </DialogActions>
       </Dialog>
-      {issuing && (
-        <IssueDialog type={type} record={issuing} party={party ?? undefined}
-          onClose={() => { setIssuing(null); onClose() }}
-          onIssued={() => { qc.invalidateQueries({ queryKey: ['parishioner'] }); onIssued?.() }} />
-      )}
     </>
   )
 }
@@ -219,7 +259,7 @@ function printed(f: FieldDef, r: RecordData): string {
  * the column clicked) — checked against every certificate layout. In a sentence (e.g. the conduct certificate): the
  * fields whose values appear in it, longest first.
  */
-function fieldsFor(el: HTMLElement, fields: FieldDef[], r: RecordData): string[] {
+export function fieldsFor(el: HTMLElement, fields: FieldDef[], r: RecordData): string[] {
   const row = el.closest('tr')
   if (row) {
     const cells = [...row.cells]

@@ -1,6 +1,6 @@
 ; Inno Setup script for CDMS Parish Info (Diocese of Kothamangalam).
 ; Build with deploy\build-release.ps1 (it publishes the app first), or:
-;   ISCC.exe /DAppVersion=1.7.0 /DArch=x64 deploy\installer\CDMS.iss
+;   ISCC.exe /DAppVersion=1.8.0 /DArch=x64 deploy\installer\CDMS.iss
 ;
 ; What the installer does:
 ;   - installs the program to C:\Program Files\CDMS (the records live separately in C:\ProgramData\CDMS)
@@ -14,7 +14,7 @@
 ;   - uninstall removes the program and service but KEEPS the records
 
 #ifndef AppVersion
-  #define AppVersion "1.7.0"
+  #define AppVersion "1.8.0"
 #endif
 #ifndef Arch
   #define Arch "x64"

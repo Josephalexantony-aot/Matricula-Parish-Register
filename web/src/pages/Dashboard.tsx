@@ -6,8 +6,8 @@ import {
 import { api, qs, type Settings } from '../api'
 import { useAuth } from '../auth'
 import { CdmsBanner } from '../components/Identity'
+import { useAppearance } from '../appearance'
 import { CelebrationRibbon } from '../components/CelebrationRibbon'
-import { CTA, CtaIcon, bigButtonSx } from '../components/QuickRecord'
 import { ErrorBox } from '../components/common'
 import { IconBadge, Pill, SectionTitle, moduleIcon } from '../components/ui'
 import { fmtDate, todayIso } from '../format'
@@ -46,29 +46,18 @@ const SOFT_BARS_DARK = [
 ]
 
 export default function Dashboard() {
-  const { isAdmin, canEdit } = useAuth()
+  const { isAdmin } = useAuth()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
+  const { heading } = useAppearance()
   const attention = useQuery({ queryKey: ['attention', 'summary'], queryFn: () => api.get<{ total: number; groups: number }>('/attention?summary=true') })
   const { data, isLoading, error } = useQuery({ queryKey: ['stats'], queryFn: () => api.get<DashboardStats>('/stats') })
   if (error) return <ErrorBox error={error} />
 
   return (
     <>
-      {/* Masthead: logo on the left; the full name, the diocese and the parish on the right; Issue Certificate above it */}
+      {/* Masthead: the logo, the full name, the diocese and the parish (layout chosen under the colour-theme button) */}
       <Box sx={{ position: 'relative', mt: { xs: 0.5, md: 1 }, mb: { xs: 2, md: 2 } }}>
-        <Box sx={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: { xs: 2.5, md: 3 },
-        }}>
-          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ml: 'auto' }}>
-            {canEdit && (
-              <Button component={RouterLink} to="/issue" className="cta-wave" sx={bigButtonSx(CTA.issue)}>
-                <CtaIcon icon={ScrollText} />
-                Issue Certificate
-              </Button>
-            )}
-          </Box>
-        </Box>
-        <CdmsBanner parish={settings.data?.churchName || settings.data?.parishName} place={settings.data?.place} diocese={settings.data?.diocese} />
+        <CdmsBanner parish={settings.data?.churchName || settings.data?.parishName} place={settings.data?.place} parishId={settings.data?.legacyParishId} layout={heading} />
         {/* birthdays and wedding anniversaries of this week, as floating tiles */}
         <CelebrationRibbon />
       </Box>

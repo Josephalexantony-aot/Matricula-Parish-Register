@@ -32,8 +32,11 @@ export const PALETTES: ThemePalette[] = [
     mesh: ['150, 215, 235', '150, 190, 255', '150, 235, 215', '220, 240, 250'], glow: ['90, 190, 230', '110, 160, 255'] },
 ]
 
-interface Appearance { palette: string; gray: boolean }
-const DEFAULT: Appearance = { palette: 'sky', gray: false }
+/** The dashboard heading: logo at the left with the text beside it, or logo on top with the text centred under it. */
+export type HeadingLayout = 'left' | 'top'
+/** `motion`: false stops every animation (the opening animation, glows, rings, clouds, mist, floating tiles, waves). */
+interface Appearance { palette: string; gray: boolean; heading: HeadingLayout; motion: boolean }
+const DEFAULT: Appearance = { palette: 'sky', gray: false, heading: 'left', motion: true }
 const STORAGE = 'cdms.appearance'
 
 function load(): Appearance {
@@ -42,6 +45,8 @@ function load(): Appearance {
     return {
       palette: PALETTES.some((p) => p.key === v?.palette) ? v!.palette! : DEFAULT.palette,
       gray: !!v?.gray,
+      heading: v?.heading === 'top' ? 'top' : 'left',
+      motion: v?.motion !== false,
     }
   } catch { return DEFAULT }
 }
@@ -59,6 +64,7 @@ function apply(a: Appearance) {
   r.style.setProperty('--accent-rgb', p.rgb)
   r.dataset.palette = p.key
   if (a.gray) r.dataset.gray = 'on'; else delete r.dataset.gray
+  if (a.motion) delete r.dataset.motion; else r.dataset.motion = 'off'
 }
 
 // Applied before the first paint, so the page never flashes the default colours.
@@ -71,6 +77,10 @@ interface Ctx {
   gray: boolean
   setPalette: (key: string) => void
   setGray: (on: boolean) => void
+  heading: HeadingLayout
+  setHeading: (h: HeadingLayout) => void
+  motion: boolean
+  setMotion: (on: boolean) => void
   reset: () => void
 }
 const AppearanceContext = createContext<Ctx | null>(null)
@@ -91,6 +101,10 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     gray: a.gray,
     setPalette: (key) => setA((x) => ({ ...x, palette: key })),
     setGray: (gray) => setA((x) => ({ ...x, gray })),
+    heading: a.heading,
+    setHeading: (heading) => setA((x) => ({ ...x, heading })),
+    motion: a.motion,
+    setMotion: (motion) => setA((x) => ({ ...x, motion })),
     reset: () => setA(DEFAULT),
   }), [a])
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>
@@ -231,7 +245,7 @@ function Swatch({ p, size = 44 }: { p: ThemePalette; size?: number }) {
 
 /** Palette icon for the top bar: opens the colour theme / grayscale chooser. */
 export function AppearanceButton({ buttonSx }: { buttonSx?: object }) {
-  const { palette, gray, setPalette, setGray, reset } = useAppearance()
+  const { palette, gray, setPalette, setGray, heading, setHeading, motion, setMotion, reset } = useAppearance()
   const { mode, systemMode } = useColorScheme()
   const dark = (mode === 'system' ? systemMode : mode) === 'dark'
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -263,6 +277,43 @@ export function AppearanceButton({ buttonSx }: { buttonSx?: object }) {
             })}
           </Box>
 
+          {/* the dashboard heading: two layouts to choose from */}
+          <Box sx={{ mt: 1.75, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
+            <Typography sx={{ fontWeight: 700, mb: 1 }}>Dashboard heading</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+              {([['left', 'Logo at left', 'Text beside it'], ['top', 'Logo on top', 'Text centred below']] as const).map(([key, label, sub]) => {
+                const on = heading === key
+                return (
+                  <ButtonBase key={key} onClick={() => setHeading(key)} aria-pressed={on} sx={{
+                    flexDirection: 'column', alignItems: 'stretch', gap: 0.75, p: 1, borderRadius: '12px', border: '2px solid',
+                    borderColor: on ? 'rgb(var(--accent-rgb))' : 'divider', background: on ? 'rgba(var(--accent-rgb), 0.08)' : 'transparent',
+                  }}>
+                    {/* a tiny sketch of the layout */}
+                    <Box sx={{ display: 'flex', flexDirection: key === 'top' ? 'column' : 'row', alignItems: 'center', justifyContent: key === 'left' ? 'space-between' : 'center', gap: key === 'top' ? '4px' : 0.5, height: 46 }}>
+                      <Box sx={{ width: key === 'top' ? 16 : 18, height: key === 'top' ? 16 : 18, borderRadius: '50%', background: 'linear-gradient(135deg, #3b6ef5, #d9962b)', flexShrink: 0 }} />
+                      <Box sx={{ display: 'grid', gap: '3px', justifyItems: 'center', flex: key === 'left' ? 1 : undefined }}>
+                        <Box sx={{ width: 34, height: 4, borderRadius: 2, bgcolor: 'text.secondary', opacity: 0.6 }} />
+                        <Box sx={{ width: 22, height: 3, borderRadius: 2, bgcolor: '#d9962b' }} />
+                        <Box sx={{ width: 28, height: 4, borderRadius: 2, bgcolor: 'text.secondary', opacity: 0.35 }} />
+                      </Box>
+                      {key === 'left' && <Box sx={{ width: 18, flexShrink: 0 }} />}
+                    </Box>
+                    <Box sx={{ textAlign: 'center' }}>
+                      <Typography variant="caption" sx={{ fontWeight: on ? 700 : 600, display: 'block', lineHeight: 1.2 }}>{label}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10.5 }}>{sub}</Typography>
+                    </Box>
+                  </ButtonBase>
+                )
+              })}
+            </Box>
+          </Box>
+
+          {/* one switch for every animation */}
+          <Box sx={{ mt: 1, pt: 1.25, borderTop: 1, borderColor: 'divider' }}>
+            <FormControlLabel sx={{ m: 0, width: '100%', justifyContent: 'space-between' }} labelPlacement="start"
+              control={<Switch checked={motion} onChange={(e) => setMotion(e.target.checked)} />}
+              label={<Box><Typography variant="body2" sx={{ fontWeight: 600 }}>Animations</Typography><Typography variant="caption" color="text.secondary">Opening logo animation, glows, clouds, mist, floating tiles. Off: everything stays still.</Typography></Box>} />
+          </Box>
           <Box sx={{ mt: 1, pt: 1.25, borderTop: 1, borderColor: 'divider' }}>
             <FormControlLabel sx={{ m: 0, width: '100%', justifyContent: 'space-between' }} labelPlacement="start"
               control={<Switch checked={gray} onChange={(e) => setGray(e.target.checked)} />}

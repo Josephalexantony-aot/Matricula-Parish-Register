@@ -8,6 +8,7 @@ import { ThemeProvider } from '@mui/material/styles'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource/cormorant-garamond/600.css'
 import '@fontsource/cormorant-garamond/700.css'
+import '@fontsource/cormorant-garamond/700-italic.css'   // the parish name on the dashboard
 import App from './App'
 import { createAppTheme } from './theme'
 import { AppearanceProvider, useAppearance } from './appearance'

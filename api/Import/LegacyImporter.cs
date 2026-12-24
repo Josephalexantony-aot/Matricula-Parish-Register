@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Cdms.Api.Data;
+using Cdms.Api.Services;
 
 namespace Cdms.Api.Import;
 
@@ -300,6 +301,8 @@ public partial class LegacyImporter(ParishDbContext db)
                 HolyCommunionInfo = TextDate(r, "holy_communion_date", "baptism_register"),
                 Remarks = Str(r, "remarks"),
             };
+            b.DateOfConfirmation = LegacyDates.Parse(b.ConfirmationInfo);
+            b.DateOfHolyCommunion = LegacyDates.Parse(b.HolyCommunionInfo);
             if (!map.TryAdd(id, b)) { _r.Warn("baptism_register", id, "Duplicate id", "Duplicate baptism id; kept the first one."); continue; }
             db.BaptismRecords.Add(b);
         }

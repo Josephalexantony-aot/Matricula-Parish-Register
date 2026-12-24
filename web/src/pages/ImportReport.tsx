@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, Box, Card, CardContent, Link, MenuItem, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material'
 import { api, type ImportReport } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
+import { fmtDateTime } from '../format'
 
 const tableNames: Record<string, string> = {
   wards: 'Wards', families: 'Families', parishioners: 'Parishioners', baptism_register: 'Baptism register', certificate_issue: 'Certificates',
@@ -31,7 +32,7 @@ export default function ImportReportPage() {
 
   return (
     <>
-      <PageHeader title="Import report" subtitle={`Imported from ${r.SourcePath} on ${new Date(r.FinishedAt).toLocaleString()}`} />
+      <PageHeader title="Import report" subtitle={`Imported from ${r.SourcePath} on ${fmtDateTime(r.FinishedAt)}`} />
       <Alert severity="info" sx={{ mb: 2 }}>
         Many findings in this list can come from one entry that the old system saved again and again (identical copies). Check{' '}
         <Link component={RouterLink} to="/cleanup">Data clean-up</Link> first: it lists them and removes the extra copies safely, which also shortens the rest of this report.

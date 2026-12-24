@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 
-namespace Matricula.Api.Services;
+namespace Cdms.Api.Services;
 
 public record BackupInfo(string Name, long SizeBytes, DateTime CreatedAt, string Kind);
 
@@ -15,8 +15,8 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
     private const int KeepAutomatic = 30;
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    // Backups made before the program was renamed to Matricula are named parishnext-… and stay usable.
-    [GeneratedRegex(@"^(?:matricula|parishnext)-(auto|manual|before-restore|before-cleanup)-\d{8}-\d{6}\.db$")]
+    // Backups of earlier versions are renamed to cdms-… by the installer when it moves the data (1.7.0).
+    [GeneratedRegex(@"^cdms-(auto|manual|before-restore|before-cleanup)-\d{8}-\d{6}\.db$")]
     private static partial Regex ValidName();
 
     public static bool IsValidName(string name) => ValidName().IsMatch(name);
@@ -40,7 +40,7 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
         try
         {
             Directory.CreateDirectory(Folder);
-            var name = $"matricula-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.db";
+            var name = $"cdms-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.db";
             var target = Path.Combine(Folder, name);
             await using (var conn = new SqliteConnection($"Data Source={dbPath}"))
             {
@@ -58,9 +58,27 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
         finally { Gate.Release(); }
     }
 
+    /// <summary>A consistent copy of the live database in the temp folder, for downloading. The caller deletes it.</summary>
+    public async Task<string> CopyForDownloadAsync()
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            var target = Path.Combine(Path.GetTempPath(), $"cdms-download-{Guid.NewGuid():N}.db");
+            await using var conn = new SqliteConnection($"Data Source={dbPath}");
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "VACUUM INTO $target";
+            cmd.Parameters.AddWithValue("$target", target);
+            await cmd.ExecuteNonQueryAsync();
+            return target;
+        }
+        finally { Gate.Release(); }
+    }
+
     public DateTime? LastAutomatic() => List().Where(b => b.Kind == "Automatic").Select(b => (DateTime?)b.CreatedAt).FirstOrDefault();
 
-    /// <summary>Checks that a file is a Matricula database before it is allowed to replace the live one.</summary>
+    /// <summary>Checks that a file is a CDMS database before it is allowed to replace the live one.</summary>
     public static string? Validate(string file)
     {
         try

@@ -1,9 +1,9 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Matricula.Api.Security;
+using Cdms.Api.Security;
 
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 public partial class ParishDbContext(DbContextOptions<ParishDbContext> options, CurrentUser? currentUser = null) : DbContext(options)
 {
@@ -159,14 +159,14 @@ public partial class ParishDbContext(DbContextOptions<ParishDbContext> options, 
 public static class DbSetup
 {
     /// <summary>
-    /// Default: C:\ProgramData\Matricula\matricula.db — survives app updates/reinstalls and is writable by the service.
+    /// Default: C:\ProgramData\CDMS\cdms.db — survives app updates/reinstalls and is writable by the service.
     /// Override with Database:Path (relative paths are resolved from the app folder).
     /// </summary>
     public static string ResolveDbPath(IConfiguration cfg, string contentRoot)
     {
         var path = cfg["Database:Path"];
         if (string.IsNullOrWhiteSpace(path))
-            path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Matricula", "matricula.db");
+            path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "CDMS", "cdms.db");
         else if (!Path.IsPathRooted(path))
             path = Path.Combine(contentRoot, path);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

@@ -1,24 +1,25 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Security;
-using Matricula.Api.Services;
+using Cdms.Api.Security;
+using Cdms.Api.Services;
 using Microsoft.Extensions.Hosting.WindowsServices;
-using Matricula.Api.Data;
-using Matricula.Api.Endpoints;
-using Matricula.Api.Import;
-using Matricula.Api.Modules;
+using Cdms.Api.Data;
+using Cdms.Api.Endpoints;
+using Cdms.Api.Import;
+using Cdms.Api.Modules;
 
 // When installed as a Windows service the working directory is System32, so anchor paths to the exe folder.
 var contentRoot = WindowsServiceHelpers.IsWindowsService() ? AppContext.BaseDirectory : Directory.GetCurrentDirectory();
 
 if (args.Length > 0 && args[0].Equals("import", StringComparison.OrdinalIgnoreCase))
     return await RunImportAsync(args, contentRoot);
+if (args.Length > 0 && args[0].Equals("reset-admin-password", StringComparison.OrdinalIgnoreCase))
+    return await ResetAdminPasswordAsync(args, contentRoot);
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = contentRoot });
-builder.Host.UseWindowsService(o => o.ServiceName = "Matricula");
+builder.Host.UseWindowsService(o => o.ServiceName = "CDMS");
 
 var dbPath = DbSetup.ResolveDbPath(builder.Configuration, contentRoot);
 builder.Services.AddHttpContextAccessor();
@@ -36,20 +37,20 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
-        o.Cookie.Name = "matricula_auth";
+        // There is no sign-in: this cookie only marks a browser that has unlocked the administrator pages
+        // (Backups, Data clean-up) with the administrator password. It ends after 30 idle minutes.
+        o.Cookie.Name = "cdms_admin";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Strict; // blocks cross-site requests (CSRF) for this cookie-based API
-        o.ExpireTimeSpan = TimeSpan.FromHours(10);
+        o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
         o.SlidingExpiration = true;
         // An API: answer 401/403 instead of redirecting to a login page.
         o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
         o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
     });
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(Policies.Admin, p => p.RequireRole(Roles.Admin))
-    .AddPolicy(Policies.CanEdit, p => p.RequireRole(Roles.Admin, Roles.Clerk))
-    // Every endpoint needs a signed-in user unless it explicitly allows anonymous access.
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+    // Only the administrator pages need the administrator password; everything else is open (no sign-in).
+    .AddPolicy(Policies.Admin, p => p.RequireRole(Roles.Admin));
 
 var app = builder.Build();
 
@@ -58,10 +59,11 @@ app.UseDefaultFiles();
 app.UseStaticFiles(); // the web app's files are public; the data behind /api is not
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapAuth();
+app.MapAdmin();
 app.MapApi();
 app.MapSystem();
 app.MapModules();
+app.MapMemberEntry();
 app.MapCertificates();
 app.MapPhoneShare();
 app.MapRegisters();
@@ -69,22 +71,23 @@ app.MapAttachments();
 app.MapCalendar();
 app.MapReview();
 app.MapCleanup();
-app.MapWards();
+app.MapCompleteness();
+app.MapAttention();
 app.MapReports();
 app.Map("/api/{**rest}", () => Results.NotFound()); // unknown API paths are 404s, never the HTML app
-app.MapFallbackToFile("index.html").AllowAnonymous();
+app.MapFallbackToFile("index.html");
 
 app.Logger.LogInformation("Database: {Path}", dbPath);
 await app.RunAsync();
 return 0;
 
 // ------------------------------------------------------------------------------------------
-// Matricula import <path-to-old-parish.sl3> [--db <new-db-path>]
+// CDMS import <path-to-old-parish.sl3> [--db <new-db-path>]
 static async Task<int> RunImportAsync(string[] args, string contentRoot)
 {
     if (args.Length < 2)
     {
-        Console.Error.WriteLine("Usage: Matricula import <path-to-old parish.sl3> [--db <new database path>]");
+        Console.Error.WriteLine("Usage: CDMS import <path-to-old parish.sl3> [--db <new database path>]");
         return 2;
     }
     var source = args[1];
@@ -123,5 +126,28 @@ static async Task<int> RunImportAsync(string[] args, string contentRoot)
     var reportFile = Path.Combine(Path.GetDirectoryName(dbPath)!, $"import-report-{DateTime.Now:yyyyMMdd-HHmmss}.json");
     await File.WriteAllTextAsync(reportFile, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
     Console.WriteLine($"\nFull report: {reportFile}");
+    return 0;
+}
+
+// ------------------------------------------------------------------------------------------
+// CDMS reset-admin-password [--db <database path>]
+// For a forgotten administrator password. Needs Windows administrator rights on the parish PC (the data folder is
+// protected), so it is as safe as the PC itself. It clears the password; the next visit to Backups or Data clean-up asks
+// for a new one. No records are touched.
+static async Task<int> ResetAdminPasswordAsync(string[] args, string contentRoot)
+{
+    var config = new ConfigurationBuilder().SetBasePath(contentRoot)
+        .AddJsonFile("appsettings.json", optional: true)
+        .AddCommandLine(args.Skip(1).ToArray(), new Dictionary<string, string> { ["--db"] = "Database:Path" })
+        .Build();
+    var dbPath = DbSetup.ResolveDbPath(config, contentRoot);
+    await using var db = new ParishDbContext(DbSetup.Options(dbPath));
+    await db.Database.MigrateAsync();
+    var admins = await db.Users.Where(u => u.Role == Roles.Admin && u.IsActive).ToListAsync();
+    foreach (var u in admins) u.IsActive = false;
+    db.Log("AdminPasswordReset", "Administrator password cleared from the command line on the parish PC");
+    await db.SaveChangesAsync();
+    Console.WriteLine($"Administrator password cleared ({admins.Count} account(s)) in {dbPath}.");
+    Console.WriteLine("Open Backups or Data clean-up in CDMS to set a new one.");
     return 0;
 }

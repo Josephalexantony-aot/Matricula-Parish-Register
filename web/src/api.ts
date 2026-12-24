@@ -22,6 +22,8 @@ export interface Settings {
   printLetterhead: boolean
   letterheadTopMarginMm: number
   certificateBorder: boolean
+  /** the parish ID (from the old system, or entered in Parish settings) */
+  legacyParishId: number | null
 }
 
 export interface Stats {
@@ -51,6 +53,8 @@ export interface FamilyRow {
   status: string
   ward: { wardNo: number; name: string } | null
   memberCount: number
+  /** current members, head of family first */
+  members: { id: string; name: string; familyPosition: string | null; isFamilyHead: boolean }[]
 }
 
 export interface Member {
@@ -143,7 +147,7 @@ export interface ParishionerDetail {
   notes: string | null
   family: { id: string; name: string; familyNo: number | null; status: string; ward: string | null } | null
   baptismRecords: { id: string; registrationNo: string | null; dateOfBaptism: string | null; baptismName: string }[]
-  certificates: { id: string; serialNo: number; certificateType: string; issueDate: string | null }[]
+  certificates: { id: string; serialNo: number; typeKey: string; certificateType: string; issueDate: string | null; sourceId: string | null; party: string | null }[]
   religious: { id: string; name: string; category: string | null; congregation: string | null; ordinationDate: string | null; professionDate: string | null }[]
 }
 
@@ -194,8 +198,8 @@ export interface BaptismInput {
   baptisedAt: string | null
   vicar: string | null
   fromOtherParish: string | null
-  confirmationInfo: string | null
-  holyCommunionInfo: string | null
+  dateOfConfirmation: string | null
+  dateOfHolyCommunion: string | null
   remarks: string | null
 }
 
@@ -261,7 +265,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   })
   if (res.status === 204) return null as T
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text()
-  if (res.status === 401 && !url.startsWith('/auth/')) window.dispatchEvent(new Event('auth-expired'))
+  if (res.status === 401 && !url.startsWith('/admin/')) window.dispatchEvent(new Event('auth-expired'))
   if (!res.ok) {
     const errors: Record<string, string[]> = data?.errors ?? {}
     const first = Object.values(errors)[0]?.[0]

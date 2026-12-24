@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 /// <summary>The rule for when a record may be deleted, shared by the Delete button and the data clean-up.</summary>
 public static class DeleteGuard

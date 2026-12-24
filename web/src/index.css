@@ -135,21 +135,14 @@ html.dark { --accent-rgb: 79, 70, 229 !important; }   /* dark mode keeps its own
 html[data-gray="on"]:not(.dark) { filter: grayscale(1); }
 @media print { html[data-gray="on"] { filter: none !important; } }
 
-/* ---------------------------------------------------------------- seasonal decorations (appearance.tsx › SeasonDecor) */
-.season-decor { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.season-decor span { position: absolute; display: block; will-change: transform; animation-timing-function: linear; animation-iteration-count: infinite; }
-.season-decor.fall span { top: -4%; animation-name: decor-fall; }
-.season-decor.rise span { bottom: -4%; animation-name: decor-rise; }
-.season-decor.twinkle span { top: var(--y); animation-name: decor-twinkle; animation-timing-function: ease-in-out; }
-@keyframes decor-fall { from { transform: translate3d(0, -6vh, 0) rotate(0deg); } to { transform: translate3d(var(--dx), 108vh, 0) rotate(160deg); } }
-@keyframes decor-rise { from { transform: translate3d(0, 6vh, 0) scale(0.7); } 50% { transform: translate3d(calc(var(--dx) * 0.5), -50vh, 0) scale(1); } to { transform: translate3d(var(--dx), -108vh, 0) scale(0.7); } }
-@keyframes decor-twinkle { 0%, 100% { transform: scale(0.7); opacity: 0; } 50% { transform: scale(1.1); opacity: 0.75; } }
-.dark .season-decor { display: none; }                      /* dark mode keeps its own look */
-@media print { .season-decor { display: none !important; } }
-/* "Reduce motion": no animation, just a still scatter of ornaments */
-@media (prefers-reduced-motion: reduce) {
-  .season-decor span { animation: none !important; top: var(--y) !important; bottom: auto !important; }
-}
+/* ---------------------------------------------------------------- mist (appearance.tsx › MistDecor): Sunset and Ocean themes */
+.mist { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.mist span { position: absolute; left: 0; display: block; border-radius: 50%; will-change: transform; animation: mist-drift ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0) 100%); }
+@keyframes mist-drift { from { transform: translateX(-45vw) scaleX(0.9); } to { transform: translateX(75vw) scaleX(1.12); } }
+.dark .mist { display: none; }                              /* dark mode keeps its own look */
+@media print { .mist { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mist span { animation: none !important; transform: translateX(var(--x, 0)); } }
 
 /* Dashboard "Issue Certificate": soft golden light that gently breathes */
 @keyframes issue-glow {
@@ -197,3 +190,70 @@ html.dark[data-palette="sky"] .mesh-bg {
 @keyframes star-twinkle { 0%, 100% { opacity: var(--o, 0.7); transform: scale(1); } 50% { opacity: 0.12; transform: scale(0.6); } }
 @media print { .sky-stars { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .sky-star { animation: none !important; } }
+
+/* Member page: the religious-member badge's cross glows softly (still with "reduce motion") */
+@keyframes cross-glow {
+  0%, 100% { filter: drop-shadow(0 0 1px rgba(246, 185, 59, 0.55)); }
+  50%      { filter: drop-shadow(0 0 4px rgba(246, 185, 59, 0.95)) drop-shadow(0 0 8px rgba(246, 185, 59, 0.55)); }
+}
+.glow-cross { animation: cross-glow 2.4s ease-in-out infinite; }
+.religious-badge { box-shadow: 0 0 12px -3px rgba(246, 185, 59, 0.55); }
+@media (prefers-reduced-motion: reduce) { .glow-cross { animation: none; filter: drop-shadow(0 0 3px rgba(246, 185, 59, 0.8)); } }
+
+/* Dashboard celebrations ribbon (components/CelebrationRibbon.tsx): many tiles drift across, a few float in place */
+@keyframes celebrations-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes celebration-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.celebrations.moving:hover .celebrations-track { animation-play-state: paused; }
+.celebrations:not(.moving) .celebration-tile { animation: celebration-float 4.5s ease-in-out infinite; }
+.celebrations:not(.moving) .celebration-tile:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .celebrations-track { animation: none !important; flex-wrap: wrap !important; justify-content: center !important; width: 100% !important; }
+  .celebration-tile { animation: none !important; }
+  .celebration-tile.copy { display: none !important; }
+}
+
+/* Dashboard logo: a soft glow that breathes, and thin rings rippling out from behind it (smooth, slow, staggered) */
+.logo-halo { position: relative; flex-shrink: 0; display: grid; place-items: center; isolation: isolate; }
+.logo-halo .logo-glow, .logo-halo .logo-ring { position: absolute; inset: 8%; border-radius: 50%; pointer-events: none; z-index: 0; }
+.logo-halo .logo-glow {
+  inset: -6%;
+  background: radial-gradient(closest-side, rgba(74, 152, 245, 0.38), rgba(246, 197, 107, 0.16) 55%, rgba(74, 152, 245, 0) 100%);
+  filter: blur(6px);
+  animation: logo-breathe 6s ease-in-out infinite;
+}
+.logo-halo .logo-ring {
+  border: 1.5px solid rgba(74, 152, 245, 0.55);
+  box-shadow: 0 0 14px rgba(74, 152, 245, 0.25), inset 0 0 10px rgba(246, 197, 107, 0.18);
+  opacity: 0;
+  animation: logo-ripple 7.5s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+.logo-halo .logo-ring:nth-of-type(3) { animation-delay: 2.5s; border-color: rgba(217, 150, 43, 0.5); }
+.logo-halo .logo-ring:nth-of-type(4) { animation-delay: 5s; }
+@keyframes logo-breathe {
+  0%, 100% { transform: scale(0.94); opacity: 0.75; }
+  50%      { transform: scale(1.06); opacity: 1; }
+}
+@keyframes logo-ripple {
+  0%   { transform: scale(0.7); opacity: 0; }
+  12%  { opacity: 0.75; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+.dark .logo-halo .logo-glow { background: radial-gradient(closest-side, rgba(110, 170, 255, 0.34), rgba(246, 197, 107, 0.14) 55%, rgba(110, 170, 255, 0) 100%); }
+.dark .logo-halo .logo-ring { border-color: rgba(140, 185, 255, 0.5); }
+@media (prefers-reduced-motion: reduce) {
+  .logo-halo .logo-glow { animation: none; }
+  .logo-halo .logo-ring { animation: none; opacity: 0; }
+  .logo-halo .logo-ring:nth-of-type(2) { opacity: 0.35; transform: scale(1.15); }
+}
+@media print { .logo-halo .logo-glow, .logo-halo .logo-ring { display: none; } }
+
+/* ---------------------------------------------------------------- Animations switch (colour-theme menu → Animations off)
+   html[data-motion="off"] stops every animation in CDMS, with the same still layouts as Windows' "reduce motion". */
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; }
+html[data-motion="off"] .mist span { transform: translateX(var(--x, 0)); }
+html[data-motion="off"] .sky-cloud { left: var(--x, 0); }
+html[data-motion="off"] .glow-cross { filter: drop-shadow(0 0 3px rgba(246, 185, 59, 0.8)); }
+html[data-motion="off"] .celebrations-track { flex-wrap: wrap !important; justify-content: center !important; width: 100% !important; }
+html[data-motion="off"] .celebration-tile.copy { display: none !important; }
+html[data-motion="off"] .logo-halo .logo-ring { opacity: 0; }
+html[data-motion="off"] .logo-halo .logo-ring:nth-of-type(2) { opacity: 0.35; transform: scale(1.15); }

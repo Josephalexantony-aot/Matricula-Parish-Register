@@ -6,7 +6,7 @@ import { ErrorBox, Loading, PageHeader } from '../components/common'
 
 const empty: Settings = {
   parishName: '', churchName: null, place: null, address: null, forane: null, diocese: null, rite: null, phone: null, email: null,
-  vicarName: null, assistantVicarName: null, printLetterhead: true, letterheadTopMarginMm: 43, certificateBorder: true,
+  vicarName: null, assistantVicarName: null, printLetterhead: true, letterheadTopMarginMm: 43, certificateBorder: true, legacyParishId: null,
 }
 
 export default function SettingsPage() {
@@ -38,22 +38,18 @@ export default function SettingsPage() {
       <Card component="form" sx={{ maxWidth: 860 }} onSubmit={(e) => { e.preventDefault(); save.mutate({ ...form, letterheadTopMarginMm: Number(form.letterheadTopMarginMm) || 0 }) }}>
         <CardContent>
           {save.error && !Object.keys((save.error as ApiError).fieldErrors ?? {}).length && <Alert severity="error" sx={{ mb: 2 }}>{save.error.message}</Alert>}
+          {/* Forane, rite, vicar and assistant vicar are no longer edited here; their saved values are kept (and still printed) */}
           <Typography variant="overline" color="text.secondary">Parish</Typography>
           <Box sx={grid}>
-            <TextField label="Parish name" required {...bind('parishName')} />
+            <TextField label="Parish ID" type="number" value={form.legacyParishId ?? ''} error={!!fieldErr('legacyParishId')}
+              helperText={fieldErr('legacyParishId') ?? (data?.legacyParishId ? 'From the old system' : 'Not set yet — enter it if the diocese has given one')}
+              onChange={(e) => setForm((f) => ({ ...f, legacyParishId: e.target.value === '' ? null : Number(e.target.value) }))} />
             <TextField label="Church name" {...bind('churchName', "e.g. St. Mary's Forane Church")} />
-            <TextField label="Place" {...bind('place')} />
-            <TextField label="Forane" {...bind('forane')} />
+            <TextField label="Parish" required {...bind('place', 'Also used as the parish name (sidebar, certificate heading)')} />
             <TextField label="Diocese" {...bind('diocese')} />
-            <TextField label="Rite" {...bind('rite', 'e.g. Syro-Malabar — printed on the Community certificate')} />
             <TextField label="Phone" {...bind('phone')} />
-            <TextField label="E-mail" {...bind('email')} />
+            <TextField label="Email" type="email" {...bind('email')} />
             <TextField label="Address" {...bind('address')} multiline minRows={2} sx={{ gridColumn: '1 / -1' }} />
-          </Box>
-          <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mt: 3 }}>Signatories</Typography>
-          <Box sx={grid}>
-            <TextField label="Vicar" {...bind('vicarName', 'Default signatory, e.g. Fr. Joseph …')} />
-            <TextField label="Assistant vicar" {...bind('assistantVicarName')} />
           </Box>
           <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mt: 3 }}>Certificate printing</Typography>
           <Box sx={grid}>

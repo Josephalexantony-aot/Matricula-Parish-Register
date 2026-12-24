@@ -4,13 +4,15 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Matricula.Api</RootNamespace>
-    <AssemblyName>Matricula</AssemblyName>
+    <RootNamespace>Cdms.Api</RootNamespace>
+    <AssemblyName>CDMS</AssemblyName>
     <Product>CDMS Parish Info</Product>
     <Company>Diocese of Kothamangalam</Company>
     <Description>CDMS - Centralized Data Management System, Parish Info</Description>
     <!-- Release version; the build script can override it: -p:Version=1.2.0 -->
-    <Version>1.5.0</Version>
+    <Version>1.8.0</Version>
+    <!-- The CDMS logo as the program's icon (Task Manager, Explorer). Made from the logo with the same file the installer uses. -->
+    <ApplicationIcon>..\deploy\installer\CDMS.ico</ApplicationIcon>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 

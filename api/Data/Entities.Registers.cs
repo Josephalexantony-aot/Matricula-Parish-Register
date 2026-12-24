@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 // Sacrament registers (spec: docs/legacy/02-registers-certificates.md §2).
 // Links to the parish directory are plain Guid? columns (no navigation properties) — except the
@@ -43,8 +43,12 @@ public class BaptismRecord : Record, IRegisterEntry
     public string? BaptisedAt { get; set; }
     public string? Vicar { get; set; }
     public string? FromOtherParish { get; set; }
+    /// <summary>Old free text (kept); the date itself is <see cref="DateOfConfirmation"/>.</summary>
     public string? ConfirmationInfo { get; set; }
+    /// <summary>Old free text (kept); the date itself is <see cref="DateOfHolyCommunion"/>.</summary>
     public string? HolyCommunionInfo { get; set; }
+    public DateOnly? DateOfConfirmation { get; set; }
+    public DateOnly? DateOfHolyCommunion { get; set; }
     public string? Remarks { get; set; }
 }
 
@@ -227,6 +231,9 @@ public class BetrothalRecord : Record, IRegisterEntry
     public DateOnly? BrideDateOfBirth { get; set; }
     public DateOnly? BrideDateOfBaptism { get; set; }
     public string? BrideConfirmationDate { get; set; }
+    /// <summary>Confirmation dates as real dates (24 Dec 2026). The old free-text columns above are kept as they were; start-up fills these from them.</summary>
+    public DateOnly? GroomDateOfConfirmation { get; set; }
+    public DateOnly? BrideDateOfConfirmation { get; set; }
     public string? BridePlaceOfBaptism { get; set; }
 
     public DateOnly? DateOfBetrothal { get; set; }
@@ -237,10 +244,16 @@ public class BetrothalRecord : Record, IRegisterEntry
     public string? Witness2 { get; set; }
     /// <summary>Legacy banns_1 (free text, may list several dates).</summary>
     public string? DateOfBanns { get; set; }
+    /// <summary>The three banns Sundays as real dates (from the free-text <see cref="DateOfBanns"/> of old entries).</summary>
+    public DateOnly? BannsDate1 { get; set; }
+    public DateOnly? BannsDate2 { get; set; }
+    public DateOnly? BannsDate3 { get; set; }
     /// <summary>Legacy banns_2.</summary>
     public string? ProposedMarriagePlace { get; set; }
     /// <summary>Legacy banns_3 (free text).</summary>
     public string? ProposedMarriageDate { get; set; }
+    /// <summary>The proposed marriage date as a real date (from the free-text <see cref="ProposedMarriageDate"/> of old entries).</summary>
+    public DateOnly? DateOfProposedMarriage { get; set; }
     /// <summary>Legacy details_of_permission (dispensation).</summary>
     public string? PermissionDetails { get; set; }
     public string? Vicar { get; set; }
@@ -274,6 +287,8 @@ public class MarriageRecord : Record, IRegisterEntry
     public string? GroomDiocese { get; set; }
     public DateOnly? GroomDateOfBirth { get; set; }
     public DateOnly? GroomDateOfBaptism { get; set; }
+    /// <summary>Printed on Forms D and E; when empty the certificate uses the groom's member record.</summary>
+    public DateOnly? GroomDateOfConfirmation { get; set; }
 
     public Guid? BrideParishionerId { get; set; }
     /// <summary>The bride's family before the marriage.</summary>
@@ -287,6 +302,8 @@ public class MarriageRecord : Record, IRegisterEntry
     public string? BrideDiocese { get; set; }
     public DateOnly? BrideDateOfBirth { get; set; }
     public DateOnly? BrideDateOfBaptism { get; set; }
+    /// <summary>Printed on Forms D and E; when empty the certificate uses the bride's member record.</summary>
+    public DateOnly? BrideDateOfConfirmation { get; set; }
 
     public DateOnly? DateOfMarriage { get; set; }
     public string? PlaceOfMarriage { get; set; }
@@ -326,6 +343,8 @@ public class DeathRecord : Record, IRegisterEntry
     public string? Parish { get; set; }
     public string? Diocese { get; set; }
     public DateOnly? DateOfBirth { get; set; }
+    /// <summary>Added 24 Dec 2026.</summary>
+    public DateOnly? DateOfBaptism { get; set; }
     public DateOnly? DateOfDeath { get; set; }
     public string? CauseOfDeath { get; set; }
     public DateOnly? DateOfFuneral { get; set; }

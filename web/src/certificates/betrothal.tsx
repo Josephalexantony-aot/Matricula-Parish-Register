@@ -16,9 +16,9 @@ export default function Betrothal({ b, s }: TemplateProps) {
           ['Minister', v(s, 'minister')],
           ['Witnesses 1', v(s, 'witness1')],
           ['Witnesses 2', v(s, 'witness2')],
-          ['Date of Banns', v(s, 'dateOfBanns')],
+          ['Date of Banns', [dt(s.bannsDate1), dt(s.bannsDate2), dt(s.bannsDate3)].filter(Boolean).join(', ')],
           ['Proposed Marriage Place', v(s, 'proposedMarriagePlace')],
-          ['Proposed Marriage Date', dt(s.proposedMarriageDate)],
+          ['Proposed Marriage Date', dt(s.dateOfProposedMarriage)],
           ['Details of permission', v(s, 'permissionDetails')],
           ['Remarks', v(s, 'remarks')],
         ]}

@@ -23,7 +23,7 @@ export default function NocBetrothal({ b, s }: TemplateProps) {
           ['Diocese', pv(s, side, 'diocese')],
           ['Date of Birth', pd(s, side, 'dateOfBirth')],
           ['Date of Baptism', pd(s, side, 'dateOfBaptism')],
-          ['Confirmation Date', pd(s, side, 'confirmationDate')],
+          ['Confirmation Date', pd(s, side, 'dateOfConfirmation')],
           ['Proposed Date of Betrothal', dt(s.dateOfBetrothal)],
           ['Place of Betrothal', v(s, 'placeOfBetrothal')],
           ['Dispensation/Permission if any', v(s, 'permissionDetails')],

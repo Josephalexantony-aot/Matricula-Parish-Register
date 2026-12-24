@@ -1,4 +1,4 @@
-namespace Matricula.Api.Certificates;
+namespace Cdms.Api.Certificates;
 
 /// <param name="Key">Stable key stored on each issued certificate.</param>
 /// <param name="Name">Name shown in the app.</param>
@@ -15,7 +15,6 @@ public static class CertificateTypes
     public static readonly CertificateType[] All =
     [
         new("baptism", "Baptism Certificate", "baptisms"),
-        new("birth", "Birth Certificate", "baptisms"),
         new("communion", "Holy Communion Certificate", "communions"),
         new("confirmation", "Confirmation Certificate", "confirmations"),
         new("nocBetrothal", "NOC for Betrothal (Form A)", "betrothals", ["Groom", "Bride"], "Issued to one party before the betrothal."),
@@ -34,7 +33,17 @@ public static class CertificateTypes
         new("preMarriage", "Application for Marriage Preparation Course", "parishioners"),
     ];
 
-    public static CertificateType? Find(string key) => All.FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+    /// <summary>No longer issued, but still known so certificates issued earlier (or imported from the old system) reprint.</summary>
+    public static readonly CertificateType[] Retired =
+    [
+        new("birth", "Birth Certificate", "baptisms"),
+    ];
+
+    /// <summary>Any known type, retired ones included (for reprinting and importing).</summary>
+    public static CertificateType? Find(string key) => All.Concat(Retired).FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A type that can be issued now (not retired).</summary>
+    public static CertificateType? FindIssuable(string key) => All.FirstOrDefault(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
     public static IEnumerable<CertificateType> ForModule(string module) => All.Where(t => t.Source == module);
 }

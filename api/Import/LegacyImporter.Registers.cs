@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
 
-namespace Matricula.Api.Import;
+namespace Cdms.Api.Import;
 
 // Sacrament registers other than baptism (docs/legacy/02-registers-certificates.md §2).
 // Legacy reg_id / male_reg_id / female_reg_id → parishioner, family_id → family; LegacyId = legacy id.

@@ -3,14 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, Box, Button, ButtonBase, Card, Link, Skeleton, Typography } from '@mui/material'
 import {
   AlertTriangle, BarChart3, CalendarClock, ChevronRight, Droplets, Home, MapPinned, ScrollText, Users, type LucideIcon} from 'lucide-react'
-import { api, qs } from '../api'
+import { api, qs, type Settings } from '../api'
 import { useAuth } from '../auth'
-import { WISH_FONTS, useAppearance } from '../appearance'
 import { CdmsBanner } from '../components/Identity'
-import { CTA, CtaIcon, QuickRecordButton, bigButtonSx } from '../components/QuickRecord'
+import { useAppearance } from '../appearance'
+import { CelebrationRibbon } from '../components/CelebrationRibbon'
 import { ErrorBox } from '../components/common'
 import { IconBadge, Pill, SectionTitle, moduleIcon } from '../components/ui'
-import { fmtDateLong, todayIso } from '../format'
+import { fmtDate, todayIso } from '../format'
 import { gradient, type Accent } from '../theme'
 import { canReprint } from './Certificates'
 
@@ -46,49 +46,20 @@ const SOFT_BARS_DARK = [
 ]
 
 export default function Dashboard() {
-  const { isAdmin, canEdit } = useAuth()
-  const { season, effective, wishFont } = useAppearance()
-  const wf = WISH_FONTS.find((f) => f.key === wishFont) ?? WISH_FONTS[0]
+  const { isAdmin } = useAuth()
+  const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
+  const { heading } = useAppearance()
+  const attention = useQuery({ queryKey: ['attention', 'summary'], queryFn: () => api.get<{ total: number; groups: number }>('/attention?summary=true') })
   const { data, isLoading, error } = useQuery({ queryKey: ['stats'], queryFn: () => api.get<DashboardStats>('/stats') })
   if (error) return <ErrorBox error={error} />
 
   return (
     <>
-      {/* Masthead: the application's identity, centred, with no card around it; the two big buttons sit in its top corners */}
-      <Box sx={{ position: 'relative', mt: { xs: 0.5, md: 1 }, mb: { xs: 4, md: 5 } }}>
-        <Box sx={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: { xs: 2.5, md: 0 },
-          position: { xs: 'static', md: 'absolute' }, top: 0, left: 0, right: 0, zIndex: 2,
-        }}>
-          <QuickRecordButton />
-          {canEdit && (
-            <Button component={RouterLink} to="/issue" className="cta-wave" sx={{ ...bigButtonSx(CTA.issue), ml: 'auto' }}>
-              <CtaIcon icon={ScrollText} />
-              Issue Certificate
-            </Button>
-          )}
-        </Box>
-        <CdmsBanner />
-        {season.greeting && (
-          /* a soft glow behind the wish: a blurred halo in the season's colour (gold in dark mode) plus a gentle text glow */
-          <Box sx={(t) => ({
-            position: 'relative', mt: 3, textAlign: 'center',
-            '&::before': {
-              content: '""', position: 'absolute', left: '50%', top: '50%', width: 'min(640px, 92%)', height: 96, transform: 'translate(-50%, -50%)', zIndex: 0, pointerEvents: 'none',
-              background: t.palette.mode === 'dark' ? 'radial-gradient(closest-side, rgba(243,201,122,0.34), rgba(243,201,122,0) 100%)' : `radial-gradient(closest-side, rgba(${effective.rgb}, 0.40), rgba(${effective.rgb}, 0) 100%)`,
-              filter: 'blur(12px)',
-            },
-          })}>
-            <Typography sx={{
-              position: 'relative', zIndex: 1, fontFamily: wf.en, fontWeight: wf.weight, fontSize: { xs: wf.size * 0.7, md: wf.size * 0.8 }, lineHeight: 1.25,
-              fontStyle: wf.key === 'classic' ? 'italic' : 'normal',
-              color: (t) => t.palette.mode === 'dark' ? 'secondary.main' : `rgb(${effective.rgb})`,
-              textShadow: (t) => t.palette.mode === 'dark' ? '0 0 16px rgba(243,201,122,0.65), 0 0 4px rgba(243,201,122,0.35)' : `0 0 18px rgba(${effective.rgb}, 0.5), 0 1px 0 rgba(255,255,255,0.8)`,
-            }}>
-              {season.greeting}{season.greetingMl && <Box component="span" sx={{ ml: 1.5, fontFamily: wf.ml, fontStyle: 'normal', fontSize: '0.78em', fontWeight: 400 }}>{season.greetingMl}</Box>}
-            </Typography>
-          </Box>
-        )}
+      {/* Masthead: the logo, the full name, the diocese and the parish (layout chosen under the colour-theme button) */}
+      <Box sx={{ position: 'relative', mt: { xs: 0.5, md: 1 }, mb: { xs: 2, md: 2 } }}>
+        <CdmsBanner parish={settings.data?.churchName || settings.data?.parishName} place={settings.data?.place} parishId={settings.data?.legacyParishId} layout={heading} />
+        {/* birthdays and wedding anniversaries of this week, as floating tiles */}
+        <CelebrationRibbon />
       </Box>
 
       {data && !data.settingsComplete && (
@@ -105,11 +76,9 @@ export default function Dashboard() {
           sub={data && `${data.members.adults.toLocaleString()} adults · ${data.members.youth.toLocaleString()} youth · ${data.members.children.toLocaleString()} children`} />
         <Kpi loading={isLoading} to="/m/wards" icon={MapPinned} accent="teal" label="Active Wards" value={data?.wards}
           sub={data && (data.wardUnits > 0 ? `${data.wardUnits} BCC units` : 'Ward units not set up yet')} />
-        {isAdmin
-          ? <Kpi loading={isLoading} to="/import" icon={AlertTriangle} accent="coral" label="Needs Attention" value={data?.toReview}
-              sub={data && (data.toReview > 0 ? `Import findings to review${data.reviewedIssues > 0 ? ` · ${data.reviewedIssues.toLocaleString()} already reviewed` : ''}` : 'Nothing left to review')} />
-          : <Kpi loading={isLoading} to="/certificates" icon={ScrollText} accent="coral" label="Certificates This Year" value={data?.certificatesThisYear}
-              sub={data && `${data.certificates.toLocaleString()} issued in total`} />}
+        {/* things in the records the vicar can put right (worked out live) */}
+        <Kpi loading={attention.isLoading} to="/attention" icon={AlertTriangle} accent="coral" label="Needs Attention" value={attention.data?.total}
+          sub={attention.data && (attention.data.total > 0 ? `${attention.data.groups} kinds of things to put right` : 'The records are in good order')} />
       </Box>
 
       {/* Bottom row */}
@@ -118,6 +87,7 @@ export default function Dashboard() {
         <QuickActions />
         <RecentEntries stats={data} loading={isLoading} />
       </Box>
+
     </>
   )
 }
@@ -208,7 +178,7 @@ function RecentEntries({ stats, loading }: { stats?: DashboardStats; loading: bo
             <IconBadge icon={r.icon} accent={r.accent} size={36} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" noWrap sx={{ fontWeight: 650 }}>{r.title}</Typography>
-              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{r.kind} · {fmtDateLong(r.date)}</Typography>
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{r.kind} · {fmtDate(r.date)}</Typography>
             </Box>
             <Pill accent={r.pill === 'Issued' ? 'purple' : r.accent === 'coral' ? 'coral' : 'teal'}>{r.pill}</Pill>
           </ButtonBase>
@@ -229,9 +199,9 @@ function QuickActions() {
     queryFn: () => api.get<{ days: { date: string; items: CalendarItem[] }[] }>(`/calendar${qs({ from, to })}`),
     retry: false,
   })
-  // Upcoming: ward feasts and parish events first, then anniversaries/birthdays (birthdays are many — show those only when nothing else is coming).
+  // Upcoming: parish events first, then anniversaries/birthdays (birthdays are many — show those only when nothing else is coming).
   const upcoming = (cal.data?.days ?? []).flatMap((d) => d.items.map((it) => ({ ...it, date: d.date })))
-  const events = upcoming.filter((u) => u.kind === 'event' || u.kind === 'feast')
+  const events = upcoming.filter((u) => u.kind === 'event')
   const shown = (events.length ? events : upcoming).slice(0, 4)
 
   const actions: { label: string; icon: LucideIcon; accent: Accent; to: string; edit?: boolean; important?: boolean }[] = [
@@ -263,7 +233,7 @@ function QuickActions() {
 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 3, mb: 1.25 }}>
         <Typography variant="h6" sx={{ fontSize: 17 }}>Upcoming</Typography>
-        <Link component={RouterLink} to="/calendar" underline="hover" sx={{ fontSize: 13, fontWeight: 700 }}>Calendar</Link>
+        <Link component={RouterLink} to="/calendar" underline="hover" sx={{ fontSize: 13, fontWeight: 700 }}>Parish Today</Link>
       </Box>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {cal.isLoading && <Skeleton width="100%" height={40} />}
@@ -278,7 +248,7 @@ function QuickActions() {
             <Box sx={{ minWidth: 0, textAlign: 'left' }}>
               <Typography variant="body2" noWrap sx={{ fontWeight: 650, fontSize: 13 }}>{u.title}</Typography>
               <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', lineHeight: 1.1 }}>
-                {fmtDateLong(u.date)}{u.kind === 'feast' ? ' · ward feast' : u.kind !== 'event' ? ` · ${u.kind}` : ''}
+                {fmtDate(u.date)}{u.kind !== 'event' ? ` · ${u.kind}` : ''}
               </Typography>
             </Box>
           </ButtonBase>

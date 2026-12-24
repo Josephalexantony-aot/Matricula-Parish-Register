@@ -7,6 +7,7 @@ import { Maximize2, Minimize2, Printer } from 'lucide-react'
 import { api } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
 import { ageOf, buildFamilyTree, type FamilyTree, type TreeMember, type TreePerson, type TreeUnit } from '../familyTree'
+import { fmtDateOf } from '../format'
 
 interface TreeData {
   family: { id: string; name: string; nameMalayalam: string | null; familyNo: number | null; headPerson: string | null; headFatherName: string | null; headMotherName: string | null; status: string; ward: string | null }
@@ -101,7 +102,7 @@ export default function FamilyTreePage() {
           <div className="ftree-print">
             <div style={{ textAlign: 'center', marginBottom: '4mm', fontFamily: 'Segoe UI, Nirmala UI, Arial, sans-serif' }}>
               <div style={{ fontSize: '15pt', fontWeight: 700 }}>{family.name} family{family.nameMalayalam ? ` · ${family.nameMalayalam}` : ''}</div>
-              <div style={{ fontSize: '9pt', color: '#444' }}>{[family.familyNo ? `Family No. ${family.familyNo}` : null, family.ward, new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ')}</div>
+              <div style={{ fontSize: '9pt', color: '#444' }}>{[family.familyNo ? `Family No. ${family.familyNo}` : null, family.ward, fmtDateOf(new Date())].filter(Boolean).join(' · ')}</div>
             </div>
             <div style={{ zoom }}>{content}</div>
             {tree.loose.length > 0 && <div style={{ marginTop: '6mm', fontSize: '9pt' }}>Not placed: {tree.loose.map((p) => p.name).join(', ')}</div>}

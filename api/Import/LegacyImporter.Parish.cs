@@ -1,8 +1,9 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
+using Cdms.Api.Services;
 
-namespace Matricula.Api.Import;
+namespace Cdms.Api.Import;
 
 // Parish extras (religious members, ward units, foranes, relations) and institutions
 // (institutions, convent, pious organisations, Sunday school, family groups). Spec: docs/legacy/01-parish-core.md.
@@ -104,7 +105,7 @@ public partial class LegacyImporter
             DateOfBirth = PDate(r, "date_of_birth", "convent_member", id),
             FirstProfessionDate = PDate(r, "date_of_first_profession", "convent_member", id),
             FinalProfessionDate = PDate(r, "date_of_final_profession", "convent_member", id),
-            FromDate = PDate(r, "from_date", "convent_member", id), ToDate = TextDate(r, "to_date", "convent_member"),
+            FromDate = PDate(r, "from_date", "convent_member", id), ToDate = TextDate(r, "to_date", "convent_member") is var td ? td : null, DateTo = LegacyDates.Parse(td),
             FeastMonth = PMonth(POpt(r, "feast_month")), FeastDay = (int?)POptLong(r, "feast_day") is >= 1 and <= 31 and var fd ? fd : null,
             Notes = PText(r, "notes"),
         });

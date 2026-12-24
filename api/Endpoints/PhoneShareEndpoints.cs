@@ -4,11 +4,11 @@ using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Matricula.Api.Data;
-using Matricula.Api.Security;
-using Matricula.Api.Services;
+using Cdms.Api.Data;
+using Cdms.Api.Security;
+using Cdms.Api.Services;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 /// <summary>
 /// "Send to phone": the browser uploads the certificate PDF, the server keeps it for a few minutes under a secret link, and
@@ -58,10 +58,10 @@ public static class PhoneShareEndpoints
                 lanEnabled,
                 addresses = LocalAddresses(),
             });
-        }).RequireAuthorization(Policies.CanEdit);
+        });
 
         g.MapGet("/{token}/status", (string token, PhoneShareStore store) => Results.Ok(new { status = store.Status(token) }));
-        g.MapDelete("/{token}", (string token, PhoneShareStore store) => { store.Remove(token); return Results.NoContent(); }).RequireAuthorization(Policies.CanEdit);
+        g.MapDelete("/{token}", (string token, PhoneShareStore store) => { store.Remove(token); return Results.NoContent(); });
 
         // The phone's download. No sign-in (a phone has none): the 192-bit random token is the key, and it expires.
         app.MapGet("/d/{token}", (string token, HttpResponse res, PhoneShareStore store) =>

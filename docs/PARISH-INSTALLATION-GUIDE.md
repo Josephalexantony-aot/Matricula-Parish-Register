@@ -8,7 +8,7 @@
 > server and no internet connection is needed (except to send a file by WhatsApp from the PC).
 
 **Time needed:** about 1 hour for a first install with the old records; 10 minutes for an upgrade.
-**People:** the installer, the parish secretary (to check the records) and, at the end, the vicar (to see his account and a certificate).
+**People:** the installer, the parish secretary (to check the records) and, at the end, the vicar (to set the administrator password and see a certificate).
 
 ---
 
@@ -95,15 +95,15 @@ The installer only **reads** this file and never changes it. The backup is a saf
 6. Read the notes on the last page, leave **Open CDMS now** ticked, and click **Finish**. The browser opens **http://localhost:8585**.
 
 > If you see "The CDMS service did not start after three tries": restart the PC, or open PowerShell as administrator and run
-> `Start-Service Matricula`. The records are safe; nothing was deleted. See [section 7](#7-when-something-goes-wrong).
+> `Start-Service CDMS`. The records are safe; nothing was deleted. See [section 7](#7-when-something-goes-wrong).
 
-### 2.4 Create the Vicar's account
+### 2.4 The first screen
 
-The first screen asks for the **Vicar's account**.
+CDMS opens **straight on the dashboard**. There is no sign-in and there are no user accounts: everyone at the parish PC (and on
+office PCs that connect to it) can look up, add and edit records and issue certificates.
 
-- **User name** (at least 3 characters) and **password** (at least **8 characters**).
-- The vicar chooses the password. Nobody else needs to know it; the system stores only a one-way scramble and **cannot show or reset it**.
-- **Create a second account at once** (step 2.7) with Vicar-level access for a trusted deputy. If the only password is forgotten, there is no reset by e-mail.
+Only two pages belong to the **system administrator** and ask for the **administrator password**: *Administrator → Backups* and
+*Administrator → Data clean-up*. The password is set the first time one of them is opened (step 2.7).
 
 ### 2.5 Fill in the parish details
 
@@ -124,20 +124,19 @@ Open **Parish Settings** and enter everything collected in section 1: parish nam
    | **Transferred Members** | Often higher. The old line counted only members still marked "transfer", not those already moved. |
 
 2. Open **System → Import report**. It lists records the old system let through without checking. **Nothing was dropped.** The commonest are entries linked to a family that was deleted in the old system. They are kept without a family. Show the secretary, and leave the list; she can fix them over time.
-3. Open **System → Data clean-up** *before* judging the numbers. The old system could save one entry again and again, so some parishes' records contain **hundreds of identical copies** of the same entry (one parish had about 2,800), which inflate the counts and make up most of the import report. The screen lists them and shows which copy is kept. Show the list to the vicar (use **Download list** for a printout), and let an administrator run **Clean up…** once he agrees. A full backup is taken first, one copy of each group always stays, and nothing a certificate was issued from is removed. Groups of 10 or more identical copies are suggested; smaller groups are never ticked, and are checked against the register book. After a clean-up the **Needs Attention** number on the dashboard falls by itself (it counts only findings whose record still exists and has not been edited since the import).
+3. Open **Administrator → Data clean-up** *before* judging the numbers. The old system could save one entry again and again, so some parishes' records contain **hundreds of identical copies** of the same entry (one parish had about 2,800), which inflate the counts and make up most of the import report. The screen lists them and shows which copy is kept. Show the list to the vicar (use **Download list** for a printout), and run **Clean up…** once he agrees (it needs the administrator password). A full backup is taken first, one copy of each group always stays, and nothing a certificate was issued from is removed. Groups of 10 or more identical copies are suggested; smaller groups are never ticked, and are checked against the register book. After a clean-up the **Needs Attention** number on the dashboard falls by itself (it counts only findings whose record still exists and has not been edited since the import).
 4. Open **System → Data review**. It lists members who appear **twice** in the same register (often an entry plus a "Copy"). Do not merge them by guessing: the right entry has to be checked against the physical register book.
 
-### 2.7 Add accounts
+### 2.7 Set the administrator password
 
-Open **System → Users** and create an account for each person:
+Open **Administrator → Backups**. On a new installation it asks to **set** the administrator password (at least **8 characters**).
 
-| Level | Give it to | Can do |
-|---|---|---|
-| **Vicar** | The vicar and one trusted deputy | Everything, including deleting, settings, users, backups |
-| **Parish Secretary** | The office staff | Add and edit records, issue certificates, upload documents |
-| **Trustee (view only)** | Trustees, ward leaders | Look up records, print lists, reprint certificates |
-
-Each person gets **their own** account, so the activity log names who did what. Do not share one password.
+- The vicar (or whoever looks after the system) chooses it. Write it down and keep it somewhere safe outside the office: the system
+  stores only a one-way scramble and **cannot show it**.
+- Once entered, the administrator pages stay open on that computer for 30 idle minutes, until the browser is closed, or until
+  **Lock now** is clicked. **Change password** is on the same bar.
+- Upgraded installations: the **Vicar's old sign-in password** opens the administrator pages; nothing needs setting.
+- A forgotten password can be cleared on the parish PC only (section 7).
 
 ### 2.8 Print a test certificate
 
@@ -205,22 +204,22 @@ A new parish (or one that wants to start empty) follows section 2, except:
 
 - At step 2.3, **clear the "Old database" box** on the *Records from the old system* page.
 - Skip steps 2.2, 2.6 (import part) and 2.11.
-- Start by adding the **wards** (*Wards & Zones*), then **families and members**.
+- Start by adding the **wards** (*Wards*), then **families and members**.
 
 ---
 
 ## 4. Upgrading a parish that already has CDMS
 
-Run the newer setup file **over** the old version. **Do not uninstall first.** All records, accounts and settings stay in `C:\ProgramData\Matricula`.
+Run the newer setup file **over** the old version. **Do not uninstall first.** All records and settings stay in `C:\ProgramData\CDMS`.
 
 1. **Back up first:** *System → Backups → Back up now → Download* to a USB drive.
 2. Run **`CDMS-Setup-x.y.z-x64.exe`** as administrator. The installer stops the service, replaces the program, starts it again and updates the database by itself. You are not asked about the old database again.
 3. On the options page, **keep "Let other computers in the parish office use it" ticked** if it was ticked before. Windows normally pre-ticks what was chosen last time, but check: if it is cleared, the installer closes the service to other devices again and removes its firewall rule.
-4. Wait for "Starting CDMS…". It retries up to three times; if it still fails, run `Start-Service Matricula` (see section 7).
-5. Open **http://localhost:8585** and press **Ctrl+F5** once so the browser loads the new screens. Sign in again if asked.
+4. Wait for "Starting CDMS…". It retries up to three times; if it still fails, run `Start-Service CDMS` (see section 7).
+5. Open **http://localhost:8585** and press **Ctrl+F5** once so the browser loads the new screens.
 6. Check **Settings → Apps → CDMS** shows the new version, and open the dashboard and one certificate.
 
-**Upgrading from "ParishNext"** (versions before 1.1.0, before the program was renamed): run the CDMS setup as usual. It **copies** the records, accounts, settings and backups to `C:\ProgramData\Matricula`, switches the service to the new name and then removes the old program. The old data folder `C:\ProgramData\ParishNext` is never touched, so it stays as a backup. Delete it by hand after a week of normal use. Everyone signs in again once.
+**Upgrading from "ParishNext"** (versions before 1.1.0, before the program was renamed): run the CDMS setup as usual. It **copies** the records, accounts, settings and backups to `C:\ProgramData\CDMS`, switches the service to the new name and then removes the old program. The old data folder `C:\ProgramData\ParishNext` is never touched, so it stays as a backup. Delete it by hand after a week of normal use. Everyone signs in again once.
 
 ---
 
@@ -234,10 +233,10 @@ Run the newer setup file **over** the old version. **Do not uninstall first.** A
 | 2 | Old `parish.sl3` copied to USB (if the parish has the old system) | ☐ |
 | 3 | Installer run; service started; http://localhost:8585 opens | ☐ |
 | 4 | Network option ticked (if other PCs or phones will be used) | ☐ |
-| 5 | Vicar's account created; **second Vicar-level account** created | ☐ |
+| 5 | Administrator password set (*Administrator → Backups*), written down and kept safe | ☐ |
 | 6 | Parish settings filled in (name, place, diocese, rite, vicar, phone) | ☐ |
 | 7 | Report counts compared with the old system; import report shown to the secretary | ☐ |
-| 8 | Accounts created for the secretary and others (own account each) | ☐ |
+| 8 | Top-bar **Download Backup** tried; the file saved to USB | ☐ |
 | 9 | Test certificate printed on the parish's paper; alignment OK | ☐ |
 | 10 | First backup downloaded to USB and given to the vicar/secretary | ☐ |
 | 11 | Other office PCs connect (if used); phone download tested (if used) | ☐ |
@@ -250,10 +249,10 @@ Run the newer setup file **over** the old version. **Do not uninstall first.** A
 
 ## 6. What to leave with the parish
 
-- **Weekly backup:** every week, *System → Backups → Download* to a USB drive kept **outside the office**. The PC holds the only copy of the parish's records.
-- **Two Vicar-level accounts.** If the only password is forgotten, nobody can open settings, users or backups.
-- **A change of vicar:** the outgoing vicar's account should be **disabled** (*System → Users*) and the new vicar given his own account. The vicar's name for certificates is in *Parish Settings*; update it on the day he arrives. Old certificates keep the name they were issued with.
-- **Do not turn the PC off during a backup or an install**, and do not delete `C:\ProgramData\Matricula`: that folder holds every record.
+- **Weekly backup:** every week, click **Download Backup** in the top bar and save the file to a USB drive kept **outside the office**. The PC holds the only copy of the parish's records.
+- **The administrator password** is written down and kept safe. Without it, Backups and Data clean-up cannot be opened (it can be cleared on the parish PC: section 7).
+- **A change of vicar:** change the administrator password (*Administrator → Backups → Change password*). The vicar's name for certificates is in *Parish Settings*; update it on the day he arrives. Old certificates keep the name they were issued with.
+- **Do not turn the PC off during a backup or an install**, and do not delete `C:\ProgramData\CDMS`: that folder holds every record.
 - **Windows updates and restarts are fine.** The program starts again by itself.
 
 ---
@@ -264,15 +263,15 @@ Run the newer setup file **over** the old version. **Do not uninstall first.** A
 |---|---|
 | **The installer says "Windows protected your PC"** | *More info → Run anyway*. The installer is not code-signed. |
 | **The installer stops with an error about writing the setup file or an icon** (only when *building* the installer) | Antivirus is scanning the output folder. Run the build again, or exclude the `deploy\output` folder from the antivirus. |
-| **"The CDMS service did not start after three tries"** | Restart the PC. Then, if needed, open PowerShell as administrator and run `Start-Service Matricula`. If it still fails, check that nothing else uses port 8585: `Get-NetTCPConnection -LocalPort 8585`. The records are safe. |
+| **"The CDMS service did not start after three tries"** | Restart the PC. Then, if needed, open PowerShell as administrator and run `Start-Service CDMS`. If it still fails, check that nothing else uses port 8585: `Get-NetTCPConnection -LocalPort 8585`. The records are safe. |
 | **The browser says the site can't be reached** | Open *Services* (Windows key, type "services"), find **CDMS Parish Info** and click **Start**. |
 | **Other PCs cannot connect** | The network option was not ticked (run the installer again and tick it); or the parish PC's address changed (give it a fixed IP); or the Wi-Fi is *Public* (set it to *Private*, section 2.12). |
 | **Send to phone shows the QR code but the phone keeps loading** | The PC's Wi-Fi is *Public* in Windows: set it to *Private* (section 2.12). Check the phone is on the same Wi-Fi, not mobile data, and the router does not isolate devices ("client isolation"). |
 | **Certificates show a blank heading** | *Parish Settings* has not been filled in. |
 | **Printed certificates start too high or too low on letterhead paper** | *Parish Settings → Certificate printing → blank space at the top*. |
-| **The vicar forgot the only Vicar password** | There is no reset. Restore a backup made before, or ask a second Vicar-level account to set a new password (*System → Users →* edit the user → *New password*). This is why two Vicar accounts are created. |
-| **The PC died or was replaced** | Install CDMS on the new PC (section 2.3, **clear** the old-database box), sign in, and restore the latest USB backup: *System → Backups → Restore from file…*. |
-| **A new version looks wrong** | Do not delete anything. *System → Backups* can restore the backup taken before the upgrade. Note the version and what you saw, and report it. |
+| **The administrator password is forgotten** | On the parish PC, open PowerShell **as administrator** and run `& "C:\Program Files\CDMS\CDMS.exe" reset-admin-password`. It clears the password (no records are touched); the next visit to *Administrator → Backups* asks for a new one. |
+| **The PC died or was replaced** | Install CDMS on the new PC (section 2.3, **clear** the old-database box), set the administrator password, and restore the latest USB backup: *Administrator → Backups → Restore from file…*. |
+| **A new version looks wrong** | Do not delete anything. *Administrator → Backups* can restore the backup taken before the upgrade. Note the version and what you saw, and report it. |
 
 ---
 
@@ -282,18 +281,18 @@ Run the newer setup file **over** the old version. **Do not uninstall first.** A
 |---|---|
 | Open the program | http://localhost:8585 (Start menu → CDMS, or the desktop shortcut) |
 | From another PC | `http://<IP of the parish PC>:8585` |
-| Program files | `C:\Program Files\Matricula\` |
-| **All records** | `C:\ProgramData\Matricula\matricula.db` |
-| Automatic backups (last 30) | `C:\ProgramData\Matricula\backups\` |
-| Import log and report | `C:\ProgramData\Matricula\import-*.log`, and *System → Import report* |
+| Program files | `C:\Program Files\CDMS\` |
+| **All records** | `C:\ProgramData\CDMS\cdms.db` |
+| Automatic backups (last 30) | `C:\ProgramData\CDMS\backups\` |
+| Import log and report | `C:\ProgramData\CDMS\import-*.log`, and *System → Import report* |
 | Windows service | **CDMS Parish Info**, starts with Windows and restarts itself if it stops |
-| Start / stop the service | `Start-Service Matricula` / `Stop-Service Matricula` (PowerShell as administrator) |
+| Start / stop the service | `Start-Service CDMS` / `Stop-Service CDMS` (PowerShell as administrator) |
 | Old system (kept untouched) | `C:\apache2\` and `C:\database\parish.sl3` |
 | Uninstall | *Settings → Apps → CDMS → Uninstall* (the data folder is kept) |
-| Internal names | The program file, the Windows service (`Start-Service Matricula`) and the data folder keep the working name **Matricula**; everything on screen says CDMS |
+| Internal names | Since 1.7.0 everything is called **CDMS**: the program file (`CDMS.exe`), the Windows service (`CDMS`) and the folders. Upgrading from an earlier version copies the records to `C:\ProgramData\CDMS` and keeps the old data folder as a backup. |
 | Port | 8585 (the old system used 8080, so both can run side by side) |
 
-**Passwords:** at least 8 characters; five wrong tries lock that account for 5 minutes.
+**Administrator password:** at least 8 characters; five wrong tries from one computer lock it out for 5 minutes.
 **Security:** the office network connection is plain HTTP, so use it only on the parish's own network. Never expose port 8585 to the internet.
 
 More detail (building the installer, technology, design decisions): [INSTALL.md](INSTALL.md), [tech.md](tech.md), [decisions.md](decisions.md). What changed in each version: [../CHANGELOG.md](../CHANGELOG.md).

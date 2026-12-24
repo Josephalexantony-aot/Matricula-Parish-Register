@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Box, Button, CircularProgress, Snackbar, Stack } from '@mui/material'
-import PrintIcon from '@mui/icons-material/PrintOutlined'
-import CloseIcon from '@mui/icons-material/CloseOutlined'
-import PdfIcon from '@mui/icons-material/PictureAsPdfOutlined'
-import ShareIcon from '@mui/icons-material/ShareOutlined'
-import PhoneIcon from '@mui/icons-material/SmartphoneOutlined'
+import { Alert, Box, Button, CircularProgress, Snackbar, Stack, Typography } from '@mui/material'
+import { ArrowLeft, FileDown, Printer, Share2, Smartphone } from 'lucide-react'
 import { useAuth } from '../auth'
 import { SendToPhoneDialog } from '../components/SendToPhone'
 import { api } from '../api'
@@ -18,8 +14,20 @@ import { canShareFiles, certificateToPdf, pdfFileName, savePdf, sharePdf } from 
  * Printable certificate (route /certificates/:id/print). One layout per certificate type in web/src/certificates/;
  * rendered as HTML and printed by the browser on A4, so Malayalam text is shaped correctly.
  */
+/** The toolbar's secondary buttons. */
+const toolBtn = { borderRadius: '10px', fontWeight: 600, color: '#0f2347', borderColor: 'rgba(15,35,80,0.25)', bgcolor: '#fff', '&:hover': { borderColor: '#0f2347', bgcolor: '#f4f7fc' } }
+
 export default function CertificatePrint() {
   const { id } = useParams()
+  const nav = useNavigate()
+  const [sp] = useSearchParams()
+  // Back: to where the certificate was issued from; a window opened on its own closes; otherwise the Certificate Center
+  const goBack = () => {
+    const back = sp.get('back')
+    if (back && back.startsWith('/')) nav(back)
+    else if (window.opener) window.close()
+    else nav('/certificates')
+  }
   const { data: b, isLoading, error } = useQuery({
     queryKey: ['certificate', id],
     queryFn: () => api.get<CertificateBundle>(`/certificates/${id}`),
@@ -67,18 +75,31 @@ export default function CertificatePrint() {
     problem = `The ${b.type?.source ? `${b.type.source.replace(/s$/, '')} record` : 'record'} this ${c.certificateType} was issued from could not be found${c.legacyId ? ' (it was not found when the old data was imported, or has since been deleted)' : ' (it may have been deleted)'}. Issue a new certificate from the register entry instead.`
 
   return (
-    <Box className="print-root" sx={{ bgcolor: '#e6e4ea', minHeight: '100vh', py: 3, colorScheme: 'light' }}>
-      <Stack className="no-print" direction="row" spacing={1} sx={{ justifyContent: 'center', alignItems: 'center', mb: 2, flexWrap: 'wrap' }}>
-        <Button variant="contained" startIcon={<PrintIcon />} onClick={() => window.print()} disabled={!!problem}>Print</Button>
-        <Button variant="outlined" sx={{ bgcolor: '#fff' }} startIcon={busy === 'save' ? <CircularProgress size={16} /> : <PdfIcon />} onClick={() => makePdf('save')} disabled={!!problem || busy !== null}>Save PDF</Button>
-        {canEdit && (
-          <Button variant="outlined" sx={{ bgcolor: '#fff' }} startIcon={<PhoneIcon />} onClick={() => setPhoneOpen(true)} disabled={!!problem || busy !== null}>Send to phone</Button>
-        )}
-        {canShareFiles() && (
-          <Button variant="outlined" sx={{ bgcolor: '#fff' }} startIcon={busy === 'share' ? <CircularProgress size={16} /> : <ShareIcon />} onClick={() => makePdf('share')} disabled={!!problem || busy !== null}>Share…</Button>
-        )}
-        <Button variant="outlined" startIcon={<CloseIcon />} onClick={() => window.close()} sx={{ bgcolor: '#fff' }}>Close</Button>
-      </Stack>
+    <Box className="print-root" sx={{ bgcolor: '#e9edf3', minHeight: '100vh', pb: 3, colorScheme: 'light' }}>
+      {/* toolbar: back and what this is on the left; the actions on the right (never printed) */}
+      <Box className="no-print" sx={{
+        position: 'sticky', top: 0, zIndex: 5, mb: 3, px: { xs: 1.5, md: 3 }, py: 1.25,
+        display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap',
+        bgcolor: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(15,35,80,0.10)',
+        boxShadow: '0 6px 20px -14px rgba(15,35,80,0.45)',
+      }}>
+        <Button onClick={goBack} startIcon={<ArrowLeft size={17} />} sx={{ color: '#0f2347', fontWeight: 700, borderRadius: '10px' }}>Back</Button>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography noWrap sx={{ fontWeight: 800, color: '#0f2347', lineHeight: 1.2 }}>{c.certificateType}</Typography>
+          <Typography noWrap variant="caption" sx={{ color: '#5d6782' }}>No. {c.legacyId ?? c.serialNo} · {c.name}</Typography>
+        </Box>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+          {canEdit && (
+            <Button variant="outlined" sx={toolBtn} startIcon={<Smartphone size={16} />} onClick={() => setPhoneOpen(true)} disabled={!!problem || busy !== null}>Send to phone</Button>
+          )}
+          {canShareFiles() && (
+            <Button variant="outlined" sx={toolBtn} startIcon={busy === 'share' ? <CircularProgress size={15} /> : <Share2 size={16} />} onClick={() => makePdf('share')} disabled={!!problem || busy !== null}>Share</Button>
+          )}
+          <Button variant="outlined" sx={toolBtn} startIcon={busy === 'save' ? <CircularProgress size={15} /> : <FileDown size={16} />} onClick={() => makePdf('save')} disabled={!!problem || busy !== null}>Save PDF</Button>
+          <Button variant="contained" startIcon={<Printer size={16} />} onClick={() => window.print()} disabled={!!problem}
+            sx={{ borderRadius: '10px', fontWeight: 700, px: 2.5, boxShadow: '0 8px 18px -10px rgba(28,126,214,0.8)' }}>Print</Button>
+        </Stack>
+      </Box>
       {c.legacyId != null && (
         <Alert className="no-print" severity="info" sx={{ maxWidth: '210mm', mx: 'auto', mb: 2 }}>
           Reprint of certificate No. {c.legacyId} originally issued by the old system.

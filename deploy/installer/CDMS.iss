@@ -1,37 +1,42 @@
 ; Inno Setup script for CDMS Parish Info (Diocese of Kothamangalam).
 ; Build with deploy\build-release.ps1 (it publishes the app first), or:
-;   ISCC.exe /DAppVersion=1.5.0 /DArch=x64 deploy\installer\Matricula.iss
+;   ISCC.exe /DAppVersion=1.8.0 /DArch=x64 deploy\installer\CDMS.iss
 ;
 ; What the installer does:
-;   â€¢ installs the program to C:\Program Files\Matricula (data lives separately in C:\ProgramData\Matricula)
-;   â€¢ first install only: optionally imports the old PARISH INFO database (\database\parish.sl3) â€” read-only, never changed
-;   â€¢ runs Matricula as a Windows service that starts with Windows and restarts if it stops
-;   â€¢ optionally opens port 8585 so other office computers can use it
-;   â€¢ upgrades in place: stops the service, replaces the program, restarts (the database upgrades itself on start)
-;   â€¢ UPGRADE FROM "ParishNext" (the name before 1.1.0): COPIES the records to the new location, switches the service,
-;     and removes the old program only after the copy succeeded. The old data folder is left untouched as a backup.
-;   â€¢ uninstall removes the program and service but KEEPS the data folder
+;   - installs the program to C:\Program Files\CDMS (the records live separately in C:\ProgramData\CDMS)
+;   - first install only: optionally imports the old PARISH INFO database (\database\parish.sl3) - read-only, never changed
+;   - runs CDMS as a Windows service that starts with Windows and restarts if it stops
+;   - optionally opens port 8585 so other office computers can use it
+;   - upgrades in place: stops the service, replaces the program, restarts (the database upgrades itself on start)
+;   - UPGRADE FROM AN EARLIER NAME of the program (the two names used before 1.7.0, see OldName1 / OldName2): COPIES the
+;     records and backups to C:\ProgramData\CDMS, switches the service, and removes the old program only after the copy
+;     succeeded. The old data folder is left untouched as a backup.
+;   - uninstall removes the program and service but KEEPS the records
 
 #ifndef AppVersion
-  #define AppVersion "1.5.0"
+  #define AppVersion "1.8.0"
 #endif
 #ifndef Arch
   #define Arch "x64"
 #endif
-; The name people see (Apps list, Start menu, shortcuts, installer title). Folders, the service and the program file keep the internal name "Matricula", so installed copies are upgraded in place.
 #define AppName "CDMS Parish Info"
-#define AppFolder "Matricula"
-#define ServiceName "Matricula"
-#define OldName "ParishNext"
+#define AppFolder "CDMS"
+#define ServiceName "CDMS"
+#define ExeName "CDMS.exe"
+#define DbName "cdms.db"
+; Earlier internal names, newest first: their records are brought over on upgrade (never shown to the user).
+#define OldName1 "Matricula"
+#define OldName2 "ParishNext"
 #define Port "8585"
 #define PublishDir "..\..\publish\" + Arch
 
 [Setup]
-; Never change AppId: it is how Windows recognises an upgrade of the same program (also from ParishNext).
+; Never change AppId: it is how Windows recognises an upgrade of the same program (from every earlier name too).
 AppId={{7E3B6C9A-4F2D-4C61-9B8E-2D5A1F0C8E41}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
+AppPublisher=Diocese of Kothamangalam
 DefaultDirName={autopf}\{#AppFolder}
 UsePreviousAppDir=no
 DisableDirPage=yes
@@ -47,12 +52,15 @@ OutputBaseFilename=CDMS-Setup-{#AppVersion}-{#Arch}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; The CDMS logo: setup file, every installer page, the Apps list
+SetupIconFile=CDMS.ico
+WizardImageFile=wizard-large.bmp,wizard-large-2x.bmp
+WizardSmallImageFile=wizard-small.bmp,wizard-small-2x.bmp
 UninstallDisplayName={#AppName}
+UninstallDisplayIcon={app}\CDMS.ico
 SetupLogging=yes
 CloseApplications=no
 InfoAfterFile=after-install.txt
-SetupIconFile=Matricula.ico
-UninstallDisplayIcon={app}\Matricula.ico
 
 [Tasks]
 Name: "lan"; Description: "Let other computers in the parish office use it (opens port {#Port} in Windows Firewall)"; Flags: unchecked
@@ -63,21 +71,23 @@ Name: "{commonappdata}\{#AppFolder}"
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb"
-Source: "Matricula.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "CDMS.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [INI]
-Filename: "{app}\Matricula.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{#Port}/"
-Filename: "{app}\Matricula.url"; Section: "InternetShortcut"; Key: "IconFile"; String: "{app}\Matricula.ico"
-Filename: "{app}\Matricula.url"; Section: "InternetShortcut"; Key: "IconIndex"; String: "0"
+Filename: "{app}\CDMS.url"; Section: "InternetShortcut"; Key: "URL"; String: "http://localhost:{#Port}/"
+Filename: "{app}\CDMS.url"; Section: "InternetShortcut"; Key: "IconFile"; String: "{app}\CDMS.ico"
+Filename: "{app}\CDMS.url"; Section: "InternetShortcut"; Key: "IconIndex"; String: "0"
 
 [InstallDelete]
-; Shortcuts of versions that used the name Matricula
-Type: files; Name: "{autoprograms}\Matricula.lnk"
-Type: files; Name: "{autodesktop}\Matricula.lnk"
+; Shortcuts of earlier versions (recreated below with the CDMS logo)
+Type: files; Name: "{autoprograms}\{#OldName1}.lnk"
+Type: files; Name: "{autodesktop}\{#OldName1}.lnk"
+Type: files; Name: "{autoprograms}\{#AppName}.lnk"
+Type: files; Name: "{autodesktop}\{#AppName}.lnk"
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\Matricula.url"; IconFilename: "{app}\Matricula.ico"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\Matricula.url"; IconFilename: "{app}\Matricula.ico"; Tasks: desktopicon
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\CDMS.url"; IconFilename: "{app}\CDMS.ico"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\CDMS.url"; IconFilename: "{app}\CDMS.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "http://localhost:{#Port}/"; Description: "Open {#AppName} now"; Flags: postinstall shellexec nowait skipifsilent
@@ -90,16 +100,31 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 [Code]
 var
   OldDbPage: TInputFileWizardPage;
-  OldAppDir: string;       { where the previous (ParishNext) program was installed }
+  OldAppDir: string;       { where the previous version was installed (from Windows' list of programs) }
   OldLanRule: Boolean;     { the previous install had opened the firewall for the office network }
 
 function DataDir: string; begin Result := ExpandConstant('{commonappdata}\{#AppFolder}'); end;
-function NewDb: string; begin Result := DataDir + '\matricula.db'; end;
-function OldDataDir: string; begin Result := ExpandConstant('{commonappdata}\{#OldName}'); end;
-function OldDb: string; begin Result := OldDataDir + '\parishnext.db'; end;
+function NewDb: string; begin Result := DataDir + '\{#DbName}'; end;
 
-{ A first install has no records of its own and none from the ParishNext era. }
-function IsFirstInstall: Boolean; begin Result := (not FileExists(NewDb)) and (not FileExists(OldDb)); end;
+{ The earlier names: 1 = the newest. }
+function OldName(i: Integer): string;
+begin
+  if i = 1 then Result := '{#OldName1}' else Result := '{#OldName2}';
+end;
+function OldDataDir(i: Integer): string; begin Result := ExpandConstant('{commonappdata}\') + OldName(i); end;
+function OldDb(i: Integer): string; begin Result := OldDataDir(i) + '\' + Lowercase(OldName(i)) + '.db'; end;
+
+{ The newest earlier install that has records (0 = none). }
+function OldSource: Integer;
+var i: Integer;
+begin
+  Result := 0;
+  for i := 1 to 2 do
+    if FileExists(OldDb(i)) then begin Result := i; Exit; end;
+end;
+
+{ A first install has no records of its own and none from an earlier version. }
+function IsFirstInstall: Boolean; begin Result := (not FileExists(NewDb)) and (OldSource = 0); end;
 
 function Run(const exe, params: string): Integer;
 begin
@@ -109,6 +134,11 @@ end;
 function ServiceExists(const name: string): Boolean;
 begin
   Result := Run(ExpandConstant('{sys}\sc.exe'), 'query ' + name) = 0;
+end;
+
+function FirewallRuleExists(const name: string): Boolean;
+begin
+  Result := Run(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall show rule name="' + name + '"') = 0;
 end;
 
 { The old system keeps its data at <drive>:\database\parish.sl3 (next to <drive>:\apache2). }
@@ -128,8 +158,8 @@ begin
   { Remember where a previous version lived, before this install overwrites the registration. }
   if not RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7E3B6C9A-4F2D-4C61-9B8E-2D5A1F0C8E41}_is1',
                              'Inno Setup: App Path', OldAppDir) then
-    OldAppDir := ExpandConstant('{autopf}\{#OldName}');
-  OldLanRule := Run(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall show rule name="{#OldName}"') = 0;
+    OldAppDir := '';
+  OldLanRule := FirewallRuleExists(OldName(1)) or FirewallRuleExists(OldName(2)) or FirewallRuleExists('{#ServiceName}');
 
   if IsFirstInstall then
   begin
@@ -154,49 +184,61 @@ begin
   end;
 end;
 
-{ Stop the running service(s) before files are replaced and data is copied. }
+{ Stop the running service(s) before files are replaced and records are copied. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var i: Integer;
 begin
   Result := '';
-  if ServiceExists('{#OldName}') then Run(ExpandConstant('{sys}\sc.exe'), 'stop {#OldName}');
+  for i := 1 to 2 do
+    if ServiceExists(OldName(i)) then Run(ExpandConstant('{sys}\sc.exe'), 'stop ' + OldName(i));
   if ServiceExists('{#ServiceName}') then Run(ExpandConstant('{sys}\sc.exe'), 'stop {#ServiceName}');
   Sleep(5000);
 end;
 
-{ Copies the records of a ParishNext install to the new location. The old folder is never modified or deleted. }
+{ "<oldname>-auto-20261224-101500.db" -> "cdms-auto-20261224-101500.db" (backups keep working under the new name). }
+function NewBackupName(const name: string): string;
+var p: Integer;
+begin
+  Result := name;
+  p := Pos('-', name);
+  if p > 0 then Result := 'cdms' + Copy(name, p, Length(name));
+end;
+
+{ Copies the records of an earlier install to the new location. The old folder is never modified or deleted. }
 function MigrateOldData: Boolean;
 var
   FindRec: TFindRec;
-  newBackups: string;
-  ext: string;
+  src, srcDir, newBackups, ext: string;
   i: Integer;
   exts: array of string;
 begin
   Result := True;
-  if (not FileExists(OldDb)) or FileExists(NewDb) then Exit;   { nothing to bring over, or already done }
+  if (OldSource = 0) or FileExists(NewDb) then Exit;   { nothing to bring over, or already done }
+  src := OldDb(OldSource);
+  srcDir := OldDataDir(OldSource);
 
   ForceDirectories(DataDir);
-  if not FileCopy(OldDb, NewDb, True) then begin DeleteFile(NewDb); Result := False; Exit; end;
+  if not FileCopy(src, NewDb, True) then begin DeleteFile(NewDb); Result := False; Exit; end;
 
   { A write-ahead log left by a stopped service belongs to the database (its name follows the database file). }
   SetArrayLength(exts, 2); exts[0] := '-wal'; exts[1] := '-shm';
   for i := 0 to 1 do
   begin
     ext := exts[i];
-    if FileExists(OldDb + ext) then
-      if not FileCopy(OldDb + ext, NewDb + ext, True) then begin DeleteFile(NewDb); DeleteFile(NewDb + exts[0]); DeleteFile(NewDb + exts[1]); Result := False; Exit; end;
+    if FileExists(src + ext) then
+      if not FileCopy(src + ext, NewDb + ext, True) then begin DeleteFile(NewDb); DeleteFile(NewDb + exts[0]); DeleteFile(NewDb + exts[1]); Result := False; Exit; end;
   end;
 
-  { Backups are only a convenience: copy them, but do not fail if one cannot be copied. }
-  if DirExists(OldDataDir + '\backups') then
+  { Backups are only a convenience: copy them under the new name, but do not fail if one cannot be copied. }
+  if DirExists(srcDir + '\backups') then
   begin
     newBackups := DataDir + '\backups';
     ForceDirectories(newBackups);
-    if FindFirst(OldDataDir + '\backups\*.db', FindRec) then
+    if FindFirst(srcDir + '\backups\*.db', FindRec) then
     try
       repeat
         if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then
-          FileCopy(OldDataDir + '\backups\' + FindRec.Name, newBackups + '\' + FindRec.Name, True);
+          FileCopy(srcDir + '\backups\' + FindRec.Name, newBackups + '\' + NewBackupName(FindRec.Name), True);
       until not FindNext(FindRec);
     finally
       FindClose(FindRec);
@@ -210,8 +252,8 @@ begin
   if (OldDbPage = nil) or (Trim(OldDbPage.Values[0]) = '') or not IsFirstInstall then Exit;
   src := OldDbPage.Values[0];
   log := DataDir + '\import-' + GetDateTimeString('yyyymmdd-hhnnss', '-', '-') + '.log';
-  WizardForm.StatusLabel.Caption := 'Importing the records from the old system (this can take a minute)â€¦';
-  code := Run(ExpandConstant('{cmd}'), '/C ""' + ExpandConstant('{app}\Matricula.exe') + '" import "' + src + '" > "' + log + '" 2>&1"');
+  WizardForm.StatusLabel.Caption := 'Importing the records from the old system (this can take a minute)...';
+  code := Run(ExpandConstant('{cmd}'), '/C ""' + ExpandConstant('{app}\{#ExeName}') + '" import "' + src + '" > "' + log + '" 2>&1"');
   if code <> 0 then
     MsgBox('Importing the old records did not finish (code ' + IntToStr(code) + ').' + #13#10 +
            'The program is installed; details are in:' + #13#10 + log, mbError, MB_OK);
@@ -249,7 +291,7 @@ begin
   sc := ExpandConstant('{sys}\sc.exe');
   lan := WizardIsTaskSelected('lan') or OldLanRule;   { an upgraded install keeps its office-network access }
   if lan then host := '0.0.0.0' else host := 'localhost';
-  binPath := '"\"' + ExpandConstant('{app}\Matricula.exe') + '\" --Urls=http://' + host + ':{#Port}"';
+  binPath := '"\"' + ExpandConstant('{app}\{#ExeName}') + '\" --Urls=http://' + host + ':{#Port}"';
   if ServiceExists('{#ServiceName}') then
     Run(sc, 'config {#ServiceName} binPath= ' + binPath + ' start= auto')
   else
@@ -264,34 +306,44 @@ begin
   if not StartServiceWithRetry then
     MsgBox('The CDMS service did not start after three tries.' + #13#10#13#10 +
            'Restart the computer, or start it by hand: open PowerShell as administrator and run' + #13#10 +
-           '    Start-Service Matricula' + #13#10 +
+           '    Start-Service CDMS' + #13#10 +
            'If it still does not start, check that nothing else uses port {#Port}. The records are safe; nothing was deleted.', mbError, MB_OK);
 end;
 
-{ Removes what the ParishNext version left behind. Runs only after the records were copied successfully. }
+{ Removes what an earlier version left behind. Runs only after the records were copied successfully. }
 procedure RemoveOldProgram;
+var i: Integer; dir: string;
 begin
-  if ServiceExists('{#OldName}') then Run(ExpandConstant('{sys}\sc.exe'), 'delete {#OldName}');
-  Run(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="{#OldName}"');
+  for i := 1 to 2 do
+  begin
+    if ServiceExists(OldName(i)) then Run(ExpandConstant('{sys}\sc.exe'), 'delete ' + OldName(i));
+    Run(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="' + OldName(i) + '"');
+    { Only a folder that really holds that old program, and never the new one. }
+    dir := ExpandConstant('{autopf}\') + OldName(i);
+    if FileExists(dir + '\' + OldName(i) + '.exe') and
+       (CompareText(RemoveBackslashUnlessRoot(dir), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) <> 0) then
+      DelTree(dir, True, True, True);
+  end;
+  if (OldAppDir <> '') and (CompareText(RemoveBackslashUnlessRoot(OldAppDir), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) <> 0) and
+     (FileExists(OldAppDir + '\' + OldName(1) + '.exe') or FileExists(OldAppDir + '\' + OldName(2) + '.exe')) then
+    DelTree(OldAppDir, True, True, True);
   DeleteFile(ExpandConstant('{autoprograms}\Parish Records.lnk'));
   DeleteFile(ExpandConstant('{autodesktop}\Parish Records.lnk'));
-  { Only a folder that really holds the old program, and never the new one. }
-  if (OldAppDir <> '') and FileExists(OldAppDir + '\{#OldName}.exe') and
-     (CompareText(RemoveBackslashUnlessRoot(OldAppDir), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) <> 0) then
-    DelTree(OldAppDir, True, True, True);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var i: Integer;
 begin
   if CurStep = ssPostInstall then
   begin
     if not MigrateOldData then
     begin
       { The records could not be copied: leave everything of the old version as it was, and run it again. }
-      MsgBox('The records of the previous version (ParishNext) could not be copied to the new location.' + #13#10 +
+      MsgBox('The records of the previous version could not be copied to the new location.' + #13#10 +
              'Nothing was changed: the previous version keeps running with all its records.' + #13#10#13#10 +
-             'Please send the setup log (in your Temp folder, "Setup Log â€¦.txt") to whoever supports this system.', mbError, MB_OK);
-      if ServiceExists('{#OldName}') then Run(ExpandConstant('{sys}\sc.exe'), 'start {#OldName}');
+             'Please send the setup log (in your Temp folder, "Setup Log ... .txt") to whoever supports this system.', mbError, MB_OK);
+      for i := 1 to 2 do
+        if ServiceExists(OldName(i)) then Run(ExpandConstant('{sys}\sc.exe'), 'start ' + OldName(i));
       Exit;
     end;
     ImportOldSystemData;   { before the service starts, so the database is not in use }

@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using static Matricula.Api.Modules.FieldType;
+using Cdms.Api.Data;
+using static Cdms.Api.Modules.FieldType;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 public static partial class Catalog
 {

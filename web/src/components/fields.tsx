@@ -1,3 +1,5 @@
+import { DateInput } from './DateInput'
+import { FamilyMembersInput } from './FamilyMembersInput'
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -10,7 +12,8 @@ import { recordPath, useMeta, type FieldDef, type RecordData } from '../meta'
 const MAL_FONT = '"Nirmala UI", "Noto Sans Malayalam", "Segoe UI", sans-serif'
 
 /** Read-only display of a field value. */
-export function FieldValue({ field, record }: { field: FieldDef; record: RecordData }) {
+/** `plain`: show a linked record as plain text — its name only, e.g. the family without the head in brackets — not as a link. */
+export function FieldValue({ field, record, plain }: { field: FieldDef; record: RecordData; plain?: boolean }) {
   const meta = useMeta()
   const v = record[field.key]
   if (v === null || v === undefined || v === '') return <>—</>
@@ -19,9 +22,9 @@ export function FieldValue({ field, record }: { field: FieldDef; record: RecordD
     case 'Bool': return <>{v ? 'Yes' : 'No'}</>
     case 'Sex': return <>{genderLabel(v as string)}</>
     case 'Reference': {
-      const title = (record[`${field.key}Title`] as string | null) ?? 'Linked record'
+      const title = ((plain ? record[`${field.key}Name`] : null) as string | null) ?? (record[`${field.key}Title`] as string | null) ?? 'Linked record'
       const m = meta.data?.modules.find((x) => x.key === field.ref)
-      return m ? <Link component={RouterLink} to={recordPath(m, v as string)} onClick={(e) => e.stopPropagation()}>{title}</Link> : <>{title}</>
+      return m && !plain ? <Link component={RouterLink} to={recordPath(m, v as string)} onClick={(e) => e.stopPropagation()}>{title}</Link> : <>{title}</>
     }
     case 'Select': return <>{statusLabel[v as string] ?? (v as string)}</>
     case 'Decimal': return <>{Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</>
@@ -31,16 +34,21 @@ export function FieldValue({ field, record }: { field: FieldDef; record: RecordD
 
 interface InputProps {
   field: FieldDef
+  /** put the cursor in this field when it appears (first field of a form) */
+  autoFocus?: boolean
   value: unknown
   onChange: (v: unknown) => void
   error?: string
   /** Title of the currently linked record (for Reference fields). */
   refTitle?: string | null
+  /** The whole form's values, for inputs that depend on another field (e.g. the members of the chosen family). */
+  record?: Record<string, unknown>
 }
 
 /** Form input for any field type. Values: strings for text/date, numbers for numeric, boolean, or Guid string. */
-export function FieldInput({ field, value, onChange, error, refTitle }: InputProps) {
+export function FieldInput({ field, value, onChange, error, refTitle, autoFocus, record }: InputProps) {
   const common = {
+    autoFocus,
     label: field.label,
     required: field.required,
     error: !!error,
@@ -48,6 +56,9 @@ export function FieldInput({ field, value, onChange, error, refTitle }: InputPro
     disabled: field.readOnly,
   }
   const str = value === null || value === undefined ? '' : String(value)
+  if (field.input === 'familyMembers')
+    return <FamilyMembersInput familyId={record?.familyId as string | null | undefined} value={value} onChange={onChange}
+      label={field.label} required={field.required} error={!!error} helperText={error} disabled={field.readOnly} />
   const text = (v: string) => onChange(v === '' ? null : v)
 
   switch (field.type) {
@@ -59,7 +70,7 @@ export function FieldInput({ field, value, onChange, error, refTitle }: InputPro
         </Box>
       )
     case 'Date':
-      return <TextField {...common} type="date" value={str.slice(0, 10)} onChange={(e) => text(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+      return <DateInput {...common} value={str.slice(0, 10) || null} onChange={(v) => onChange(v)} />
     case 'Time':
       return <TextField {...common} type="time" value={str.slice(0, 5)} onChange={(e) => text(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
     case 'Integer':

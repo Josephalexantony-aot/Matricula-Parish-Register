@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Button, Card, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, Card, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Tooltip, Typography } from '@mui/material'
 import { api, qs, type FamilyRow, type Paged, type Ward } from '../api'
 import { ErrorBox, Loading, PageHeader, SearchBox } from '../components/common'
-import { Printer } from 'lucide-react'
+import { ChevronDown, Plus, Printer, Users } from 'lucide-react'
+import { useModule } from '../meta'
+import { NewRecordDialog } from '../components/RecordDialog'
 import { STATUS_LABELS, StatusTag } from './FamilyDetail'
 import { useDebounced, useListState } from '../hooks'
 
@@ -28,6 +30,10 @@ export default function Families() {
     nav({ search: p.toString() }, { replace: true })
   }
   const wards = useQuery({ queryKey: ['wards'], queryFn: () => api.get<Ward[]>('/wards') })
+  const familyModule = useModule('families').module
+  const [adding, setAdding] = useState(false)
+  // Opened from a ward (Wards → Families) or with a ward chosen in the filter: new families start in that ward.
+  const ward = wards.data?.find((w) => w.id === wardId)
   const list = useQuery({
     queryKey: ['families', q, wardId, status, page],
     queryFn: () => api.get<Paged<FamilyRow>>(`/families${qs({ q, wardId, status, page, pageSize: PAGE_SIZE })}`),
@@ -37,7 +43,17 @@ export default function Families() {
   return (
     <>
       <PageHeader title="Families" subtitle="Search by family name, family number, head of family, place or any member's name."
-        actions={<Button variant="outlined" startIcon={<Printer size={18} />} component={RouterLink} to="/reports/family-list">Print list</Button>} />
+        actions={<>
+          {/* the print page starts with the ward chosen here */}
+          <Button variant="outlined" startIcon={<Printer size={18} />} component={RouterLink} to={`/reports/family-list?ward=${wardId}`}>Print list</Button>
+          {familyModule?.canCreate && <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setAdding(true)}>New family</Button>}
+        </>} />
+      {familyModule && (
+        <NewRecordDialog m={familyModule} open={adding} onClose={() => setAdding(false)} columns={2}
+          note="The same form as Edit family. Members are added on the family's page, which opens after saving."
+          initial={{ status: 'Active', ...(ward ? { wardId: ward.id, wardIdTitle: ward.name } : {}) }}
+          onSaved={(id) => nav(`/families/${id}`)} />
+      )}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2, alignItems: { md: 'center' } }}>
         <SearchBox value={text} onChange={setText} placeholder="Search families…" />
         <TextField
@@ -77,7 +93,7 @@ export default function Families() {
                   <TableCell>{f.headPerson}</TableCell>
                   <TableCell>{f.ward ? `${f.ward.wardNo}. ${f.ward.name}` : ''}</TableCell>
                   <TableCell>{f.place}</TableCell>
-                  <TableCell align="right">{f.memberCount}</TableCell>
+                  <TableCell align="right" onClick={(e) => e.stopPropagation()}><MembersDropdown family={f} /></TableCell>
                 </TableRow>
               ))}
               {list.data!.items.length === 0 && (
@@ -92,5 +108,50 @@ export default function Families() {
         </Card>
       )}
     </>
+  )
+}
+
+/**
+ * The member count as a small drop-down: hovering (or clicking) it lists the family's current members;
+ * clicking a name opens that member's page. Clicks here do not open the family.
+ */
+function MembersDropdown({ family }: { family: FamilyRow }) {
+  const nav = useNavigate()
+  const [open, setOpen] = useState(false)
+  const label = `${family.memberCount} ${family.memberCount === 1 ? 'Member' : 'Members'}`
+  if (family.memberCount === 0) return <Typography variant="body2" color="text.secondary" sx={{ pr: 1, whiteSpace: 'nowrap' }}>{label}</Typography>
+  return (
+    <Tooltip open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} placement="bottom-end" enterDelay={120} leaveDelay={150}
+      slotProps={{ tooltip: { sx: (t) => ({
+        p: 0.75, maxWidth: 320, borderRadius: '12px', color: 'text.primary', bgcolor: 'background.paper',
+        border: `1px solid ${t.palette.divider}`, boxShadow: '0 12px 32px -10px rgba(0,0,0,0.35)',
+      }) } }}
+      title={
+        <Box sx={{ maxHeight: 320, overflowY: 'auto' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 1, pt: 0.25, pb: 0.5, fontWeight: 700 }}>
+            {family.memberCount} member{family.memberCount === 1 ? '' : 's'} · click a name to open
+          </Typography>
+          {family.members.map((m) => (
+            <ButtonBase key={m.id} onClick={() => { setOpen(false); nav(`/parishioners/${m.id}`) }}
+              sx={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 2, px: 1, py: 0.6, borderRadius: '8px', textAlign: 'left',
+                '&:hover': { bgcolor: 'action.hover' } }}>
+              <Typography variant="body2" sx={{ fontWeight: m.isFamilyHead ? 700 : 500 }}>{m.name}</Typography>
+              <Typography variant="caption" color="text.secondary" noWrap>{m.isFamilyHead ? 'Head' : m.familyPosition ?? ''}</Typography>
+            </ButtonBase>
+          ))}
+        </Box>
+      }>
+      <ButtonBase onClick={() => setOpen((o) => !o)} aria-label={`${family.memberCount} members — show names`}
+        sx={{
+          // the theme's accent colour, so it reads as something to open (follows the colour theme and dark mode)
+          gap: 0.6, pl: 1, pr: 0.9, py: 0.45, borderRadius: 999, fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap',
+          color: 'primary.main', border: '1px solid rgba(var(--accent-rgb), 0.35)',
+          bgcolor: open ? 'rgba(var(--accent-rgb), 0.22)' : 'rgba(var(--accent-rgb), 0.10)',
+          transition: 'background-color .15s ease, box-shadow .15s ease',
+          '&:hover': { bgcolor: 'rgba(var(--accent-rgb), 0.18)', boxShadow: '0 4px 12px -4px rgba(var(--accent-rgb), 0.45)' },
+        }}>
+        <Users size={14} />{label}<ChevronDown size={14} style={{ opacity: 0.7, transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .15s' }} />
+      </ButtonBase>
+    </Tooltip>
   )
 }

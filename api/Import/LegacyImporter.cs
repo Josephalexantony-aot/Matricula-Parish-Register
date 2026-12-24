@@ -3,9 +3,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
+using Cdms.Api.Services;
 
-namespace Matricula.Api.Import;
+namespace Cdms.Api.Import;
 
 public record ImportIssue(string Severity, string Table, long? LegacyId, string Kind, string Message);
 
@@ -55,7 +56,7 @@ public partial class LegacyImporter(ParishDbContext db)
 
         db.AuditEnabled = false; // one "Import" audit entry instead of thousands of "Create" entries
         _r.SourcePath = Path.GetFullPath(legacyPath);
-        var snapshot = Path.Combine(Path.GetTempPath(), $"matricula-import-{Guid.NewGuid():N}.sl3");
+        var snapshot = Path.Combine(Path.GetTempPath(), $"cdms-import-{Guid.NewGuid():N}.sl3");
         File.Copy(legacyPath, snapshot);
         try
         {
@@ -300,6 +301,8 @@ public partial class LegacyImporter(ParishDbContext db)
                 HolyCommunionInfo = TextDate(r, "holy_communion_date", "baptism_register"),
                 Remarks = Str(r, "remarks"),
             };
+            b.DateOfConfirmation = LegacyDates.Parse(b.ConfirmationInfo);
+            b.DateOfHolyCommunion = LegacyDates.Parse(b.HolyCommunionInfo);
             if (!map.TryAdd(id, b)) { _r.Warn("baptism_register", id, "Duplicate id", "Duplicate baptism id; kept the first one."); continue; }
             db.BaptismRecords.Add(b);
         }

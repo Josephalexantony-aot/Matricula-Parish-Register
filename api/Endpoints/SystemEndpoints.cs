@@ -1,16 +1,28 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
-using Matricula.Api.Services;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
+using Cdms.Api.Services;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 public static class SystemEndpoints
 {
     public static void MapSystem(this WebApplication app)
     {
-        // ------------------------------------------------------------ backups (admin)
+        // ------------------------------------------------------------ dashboard: download a backup (open to everyone)
+        // A fresh, consistent copy of the database taken now, streamed to the browser and then deleted (it does not fill
+        // the backups folder; the daily automatic backups carry on as before).
+        app.MapGet("/api/backup/download", async (BackupService s, ParishDbContext db) =>
+        {
+            var temp = await s.CopyForDownloadAsync();
+            db.Log("BackupDownloaded", "Backup downloaded from the dashboard");
+            await db.SaveChangesAsync();
+            var stream = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Delete, 81920, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+            return Results.File(stream, "application/vnd.sqlite3", $"CDMS-backup-{DateTime.Now:yyyy-MM-dd-HHmm}.db");
+        });
+
+        // ------------------------------------------------------------ backups (administrator password)
         var b = app.MapGroup("/api/backups").RequireAuthorization(Policies.Admin);
 
         b.MapGet("", (BackupService s) => new { folder = s.Folder, items = s.List() });
@@ -40,7 +52,7 @@ public static class SystemEndpoints
         // …or from an uploaded file (e.g. a backup copied to a USB drive).
         b.MapPost("/restore-upload", async (BackupService s, IServiceProvider sp, IFormFile file) =>
         {
-            var temp = Path.Combine(Path.GetTempPath(), $"matricula-upload-{Guid.NewGuid():N}.db");
+            var temp = Path.Combine(Path.GetTempPath(), $"cdms-upload-{Guid.NewGuid():N}.db");
             try
             {
                 await using (var fs = File.Create(temp)) await file.CopyToAsync(fs);
@@ -53,7 +65,7 @@ public static class SystemEndpoints
             finally { File.Delete(temp); }
         }).DisableAntiforgery();
 
-        // ------------------------------------------------------------ audit log (admin)
+        // ------------------------------------------------------------ audit log (open to everyone; there is no sign-in)
         app.MapGet("/api/audit", async (ParishDbContext db, string? q, string? action, Guid? entityId, int page = 1, int pageSize = 50) =>
         {
             var query = db.AuditLog.AsNoTracking();
@@ -68,7 +80,7 @@ public static class SystemEndpoints
             var items = await query.OrderByDescending(a => a.Id)
                 .Skip((Math.Max(page, 1) - 1) * pageSize).Take(Math.Clamp(pageSize, 1, 200)).ToListAsync();
             return new { total, page, pageSize, items };
-        }).RequireAuthorization(Policies.Admin);
+        });
     }
 
     /// <summary>After a restore the live database is a different file, so log into it with a fresh context.</summary>

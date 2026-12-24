@@ -1,7 +1,7 @@
-using Matricula.Api.Data;
-using static Matricula.Api.Modules.FieldType;
+using Cdms.Api.Data;
+using static Cdms.Api.Modules.FieldType;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 /// <summary>All modules of the application. Each area lives in its own partial file (Catalog.*.cs).</summary>
 public static partial class Catalog
@@ -29,7 +29,13 @@ public static partial class Catalog
     static partial void AddAccounts(ModuleRegistry r);
 
     /// <summary>Entity types of all modules (used by the DbContext to map them).</summary>
-    public static IEnumerable<Type> EntityTypes => Build().All.Select(d => d.EntityType);
+    public static IEnumerable<Type> EntityTypes => Build().All.Select(d => d.EntityType).Concat(Retired);
+
+    /// <summary>
+    /// Registers no longer offered in the program whose tables (and any entries in them) stay in the database, untouched:
+    /// the Christian Initiation register (removed 24 Dec 2026). The old-system import still fills it.
+    /// </summary>
+    public static readonly Type[] Retired = [typeof(InitiationRecord)];
 
     // Shared option lists (values as used by the old system, cleaned up).
     public static readonly string[] BloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -58,6 +64,7 @@ public static partial class Catalog
     public static readonly string[] Publications = ["Deepika", "Sathyadeepam", "Shalom", "Cherusoonam", "Amma", "Vachanolsavam", "Christeen", "Fiyath"];
     public static readonly string[] HouseNatures = ["Concrete", "Tiled", "Sheet roofed", "Thatched"];
     public static readonly string[] HouseOwnerships = ["Own", "Rented", "Leased", "Quarters"];
+    public static readonly string[] EconomicCategories = ["APL", "BPL"];
     public static readonly string[] Months =
         ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -72,21 +79,14 @@ public static partial class Catalog
             [
                 new("wardNo", "Ward No.", Integer) { Required = true, List = true, Search = true },
                 new("name", "Ward name") { Required = true, List = true, Search = true, MaxLength = 150 },
-                new("feastDay", "Feast day") { List = true, Help = "Day and month, e.g. 20 January. Shown on the parish calendar every year." },
-                new("administration", "Administration (office bearers)", LongText) { Wide = true },
-                new("notes", "Notes", LongText) { Wide = true },
+                // Feast day, Administration and Notes were removed from the form (23 Dec 2026). The columns stay in the
+                // database with any values already entered; saving a ward writes only the fields listed here.
             ],
             Validate = async (rec, ctx) =>
             {
                 var w = (Ward)rec;
                 if (await Task.FromResult(ctx.Db.Wards.Any(x => x.WardNo == w.WardNo && x.Id != w.Id)))
                     ctx.Error("wardNo", $"Ward number {w.WardNo} already exists.");
-                // Store feast days in one form so the calendar can place them.
-                if (!string.IsNullOrWhiteSpace(w.FeastDay))
-                {
-                    if (FeastDays.TryParse(w.FeastDay, out var fm, out var fd)) w.FeastDay = FeastDays.Format(fm, fd);
-                    else ctx.Error("feastDay", "Enter the day and month, e.g. 20 January or 20/01.");
-                }
             },
         });
 
@@ -101,35 +101,26 @@ public static partial class Catalog
                 new("registerBookNo", "Athmasthithi book No.", Integer),
                 new("registerPageNo", "Athmasthithi page No.", Integer),
                 new("name", "Family (house) name") { Required = true, List = true, Search = true, MaxLength = 150 },
-                new("nameMalayalam", "Family name in Malayalam") { Search = true, Malayalam = true, MaxLength = 200 },
                 new("wardId", "Ward", Reference) { Ref = "wards", List = true, Filter = true },
-                new("wardUnit", "Ward unit No.", Integer),
                 new("houseNo", "House No.") { Search = true },
                 new("registrationYear", "Registration year", Year),
                 new("status", "Status", Select) { Options = FamilyStatus.All, List = true, Filter = true },
 
                 new("headPerson", "Official name of head", Text) { List = true, Search = true, Section = "Head of family", Help = "Printed on the Aalmasthithi certificate. Set automatically when a member is marked as head of family." },
-                new("headFatherName", "Father of family head") { Search = true },
-                new("headMotherName", "Mother of family head") { Search = true },
                 new("headSpouseDetails", "Wife/Husband of head: name, diocese, parish, family of father, mother", LongText) { Wide = true, MaxLength = 250 },
 
-                new("place", "Place") { List = true, Search = true, Section = "Address & contact" },
-                new("phone", "Phone No.", Phone) { Search = true, Help = "Several numbers can be separated by commas." },
+                new("phone", "Phone No.", Phone) { Search = true, Section = "Address & contact", Help = "Several numbers can be separated by commas." },
                 new("address", "Address, P.O., Pincode", LongText) { Wide = true },
-                new("residingFrom", "Residing from") { Help = "Where the family came from / since when (free text)." },
-                new("dateOfSeparation", "Date of separation") { Help = "When the family separated from its parent family (usually a year)." },
 
-                new("landInPossession", "Land in possession") { Section = "Family details" },
-                new("natureOfHouse", "Nature of house", Select) { Options = HouseNatures, AllowOther = true },
-                new("houseOwnership", "House ownership", Select) { Options = HouseOwnerships, AllowOther = true },
-                new("christianCategory", "Christian category"),
-                new("cultivation", "Cultivation"),
+                new("economicCategory", "Ration card category (APL / BPL)", Select) { Options = EconomicCategories, Filter = true, Section = "Family details", Help = "APL: above poverty line. BPL: below poverty line." },
                 new("monthlyIncome", "Monthly income", FieldType.Decimal),
-                new("subscribedPublications", "Subscribed publications", Select) { Options = Publications, AllowOther = true, Help = "Several can be entered, separated by commas." },
                 new("isDalitFamily", "Dalit family", Bool) { Filter = true },
-                new("ledgerPageNo", "Ledger page No.", Integer),
 
                 new("notes", "Notes", LongText) { Wide = true, Section = "Notes" },
+                // Removed from the form (23 Dec 2026): family name in Malayalam, father and mother of the head, place, residing from,
+                // date of separation, ward unit No., land in possession, nature of house, house ownership, Christian category,
+                // cultivation, subscribed publications, ledger page No. The columns and any values already entered stay in the
+                // database; saving a family writes only the fields listed here.
             ],
             Validate = (rec, ctx) =>
             {
@@ -155,21 +146,27 @@ public static partial class Catalog
         {
             Key = "parishioners", Title = "Parishioners", Singular = "Parishioner", Menu = "Parish", Order = 20, Icon = "person",
             TitleField = "name", SubtitleField = "familyPosition", DefaultSort = "name", DefaultSortDesc = false, CustomRoute = "/parishioners",
+            // The Members list's "Living" column: ascending = living first, descending = deceased first (each by name).
+            ExtraSorts = new Dictionary<string, System.Linq.Expressions.LambdaExpression>
+            {
+                ["living"] = (System.Linq.Expressions.Expression<Func<Parishioner, int>>)(x => x.Status == PersonStatus.Deceased ? 1 : 0),
+            },
             Fields =
             [
                 new("familyId", "Family", Reference) { Ref = "families", List = true, Filter = true, Section = "Person", Help = "To move this member to another family, choose the new family here." },
                 new("name", "Name") { Required = true, List = true, Search = true, MaxLength = 100 },
                 new("baptismalName", "Baptismal name") { Search = true, MaxLength = 100 },
-                new("nameMalayalam", "Name in Malayalam") { Search = true, Malayalam = true, MaxLength = 200 },
+                // Name in Malayalam was removed from the member form (24 Dec 2026); the column and its values stay in the database.
                 new("gender", "Gender", Sex) { Required = true, List = true, Filter = true },
-                new("familyPosition", "Family position (relation to head)", Select) { Options = FamilyPositions, AllowOther = true, List = true },
+                new("familyPosition", "Relation to head", Select) { Options = FamilyPositions, AllowOther = true, List = true },
                 new("isFamilyHead", "Head of family", Bool) { Filter = true, Help = "Marking a member as head clears the mark on the other members and updates the family's head name." },
                 new("sortOrder", "Order in family", Integer) { Help = "Position in the family list (1 = first)." },
-                new("dateOfBirth", "Date of birth", Date) { NotFuture = true, List = true },
+                new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
                 new("fatherName", "Name of father") { Search = true },
                 new("motherName", "Name of mother") { Search = true },
                 new("isMarried", "Married", Bool) { Filter = true },
                 new("spouseName", "Name of husband/wife") { Search = true },
+                new("isDivorced", "Divorced", Bool) { Filter = true },
                 new("status", "Status", Select) { Options = PersonStatus.All, List = true, Filter = true },
 
                 new("baptismDate", "Baptism", Date) { NotFuture = true, Section = "Sacraments" },

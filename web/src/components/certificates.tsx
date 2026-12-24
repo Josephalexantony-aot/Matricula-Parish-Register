@@ -7,10 +7,15 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import { ApiError, api, type Settings } from '../api'
 import { useAuth } from '../auth'
 import { todayIso } from '../format'
+import { DateInput } from './DateInput'
 import type { CertificateTypeRef, RecordData } from '../meta'
+import { CertificatePreview } from './CertificatePreview'
 
-/** "Issue certificate" action on records that can produce certificates (one button, or a menu when several types apply). */
-export function IssueCertificateButton({ types, record }: { types: CertificateTypeRef[]; record: RecordData }) {
+/**
+ * "Issue certificate" action on records that can produce certificates (one button, or a menu when several types apply).
+ * Opens the certificate window (the certificate as it prints, its details to correct, then issue straight to the print page).
+ */
+export function IssueCertificateButton({ types, record, module }: { types: CertificateTypeRef[]; record: RecordData; module: string }) {
   const { canEdit } = useAuth()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [type, setType] = useState<CertificateTypeRef | null>(null)
@@ -23,18 +28,23 @@ export function IssueCertificateButton({ types, record }: { types: CertificateTy
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
         {types.map((t) => <MenuItem key={t.key} onClick={() => { setAnchor(null); setType(t) }}>{t.name}</MenuItem>)}
       </Menu>
-      {type && <IssueDialog type={type} record={record} onClose={() => setType(null)} />}
+      {type && <CertificatePreview type={type} module={module} recordId={record.id} onClose={() => setType(null)} />}
     </>
   )
 }
 
-export function IssueDialog({ type, record, onClose }: { type: CertificateTypeRef; record: RecordData; onClose: () => void }) {
+/** `party` pre-selects Groom/Bride; `onIssued` runs after the certificate is issued (the print screen opens in a new tab). */
+export function IssueDialog({ type, record, onClose, party: initialParty, onIssued, signedBy: initialSigner, issuedBy: initialIssuedBy }: {
+  type: CertificateTypeRef; record: RecordData; onClose: () => void; party?: string; onIssued?: () => void
+  /** chosen in the certificate preview */
+  signedBy?: string; issuedBy?: 'Vicar' | 'Asst. Vicar'
+}) {
   const qc = useQueryClient()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const [issueDate, setIssueDate] = useState(todayIso())
-  const [issuedBy, setIssuedBy] = useState<'Vicar' | 'Asst. Vicar'>('Vicar')
-  const [signedBy, setSignedBy] = useState<string | null>(null)
-  const [party, setParty] = useState<string>(type.parties?.[0] ?? '')
+  const [issuedBy, setIssuedBy] = useState<'Vicar' | 'Asst. Vicar'>(initialIssuedBy ?? 'Vicar')
+  const [signedBy, setSignedBy] = useState<string | null>(initialSigner ?? null)
+  const [party, setParty] = useState<string>(initialParty && type.parties?.includes(initialParty) ? initialParty : type.parties?.[0] ?? '')
   const [receivedBy, setReceivedBy] = useState('')
   const [remarks, setRemarks] = useState('')
   const defaultSigner = issuedBy === 'Vicar' ? settings.data?.vicarName : settings.data?.assistantVicarName
@@ -48,6 +58,7 @@ export function IssueDialog({ type, record, onClose }: { type: CertificateTypeRe
       qc.invalidateQueries({ queryKey: ['stats'] })
       qc.invalidateQueries({ queryKey: ['certificates'] })
       window.open(`/certificates/${c.id}/print`, '_blank')
+      onIssued?.()
       onClose()
     },
   })
@@ -75,7 +86,7 @@ export function IssueDialog({ type, record, onClose }: { type: CertificateTypeRe
               {type.parties.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
             </TextField>
           )}
-          <TextField type="date" label="Issue date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          <DateInput label="Issue date" value={issueDate} onChange={(v) => setIssueDate(v ?? '')} />
           <Stack direction="row" spacing={2}>
             <TextField select label="Issued by" value={issuedBy} onChange={(e) => { setIssuedBy(e.target.value as 'Vicar' | 'Asst. Vicar'); setSignedBy(null) }} sx={{ minWidth: 160 }}>
               <MenuItem value="Vicar">Vicar</MenuItem>

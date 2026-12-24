@@ -11,7 +11,7 @@
   Needs on the build PC: Node.js 20+, the .NET 10 SDK, and Inno Setup 6 or 7 (https://jrsoftware.org/isinfo.php) for the installer.
 #>
 param(
-  [string] $Version = '1.5.0',
+  [string] $Version = '1.8.0',
   [ValidateSet('x64', 'x86')] [string] $Arch = 'x64',
   [switch] $SkipInstaller,
   # Delete and re-download all web packages first (slow; normally not needed).
@@ -39,7 +39,7 @@ try {
 Write-Host "== 2/3 Program ($Arch, v$Version)" -ForegroundColor Cyan
 $out = Join-Path $root "publish\$Arch"
 if (Test-Path $out) { Remove-Item -LiteralPath $out -Recurse -Force }
-& $dotnet publish (Join-Path $root 'api\Matricula.Api.csproj') -c Release -r "win-$Arch" --self-contained -p:Version=$Version -o $out
+& $dotnet publish (Join-Path $root 'api\Cdms.Api.csproj') -c Release -r "win-$Arch" --self-contained -p:Version=$Version -o $out
 if ($LASTEXITCODE) { throw 'dotnet publish failed' }
 # Never ship local data or development settings.
 Get-ChildItem $out -Recurse -Include '*.db', '*.sl3', 'import-report-*.json', 'appsettings.Development.json' | Remove-Item -Force
@@ -54,6 +54,6 @@ if (-not $iscc) {
   Write-Warning "Inno Setup is not installed, so no installer was made. Install it (winget install JRSoftware.InnoSetup) and run this again."
   return
 }
-& $iscc "/DAppVersion=$Version" "/DArch=$Arch" (Join-Path $PSScriptRoot 'installer\Matricula.iss')
+& $iscc "/DAppVersion=$Version" "/DArch=$Arch" (Join-Path $PSScriptRoot 'installer\CDMS.iss')
 if ($LASTEXITCODE) { throw 'Inno Setup failed' }
 Get-ChildItem (Join-Path $PSScriptRoot 'output') -Filter "CDMS-Setup-$Version-$Arch.exe" | ForEach-Object { Write-Host "Installer: $($_.FullName)" -ForegroundColor Green }

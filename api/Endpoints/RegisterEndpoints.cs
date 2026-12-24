@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 /// <summary>
 /// Register helpers around the generic module API (docs/build/registers.md):
@@ -13,7 +13,7 @@ public static class RegisterEndpoints
 {
     public record RegisterLink(string Module, string ModuleTitle, Guid Id, string Title, DateOnly? Date, string? Role);
 
-    private static readonly string[] PersonModules = ["baptisms", "communions", "confirmations", "initiations", "deaths"];
+    private static readonly string[] PersonModules = ["baptisms", "communions", "confirmations", "deaths"];
     private static readonly string[] CoupleModules = ["betrothals", "marriages"];
     private static readonly string[] FamilyModules = ["transfers", "tombs"];
 
@@ -59,7 +59,6 @@ public static class RegisterEndpoints
             if (!await db.Parishioners.AnyAsync(p => p.Id == id)) return Results.NotFound();
             var list = new List<RegisterLink>();
             await Collect(list, reg, "baptisms", db.BaptismRecords.Where(x => x.ParishionerId == id), x => Catalog.PersonTitle(x.PetName, x.BaptismName), x => x.DateOfBaptism, _ => null);
-            await Collect(list, reg, "initiations", db.Set<InitiationRecord>().Where(x => x.ParishionerId == id), x => x.Title, x => x.DateOfBaptism, _ => null);
             await Collect(list, reg, "communions", db.Set<HolyCommunionRecord>().Where(x => x.ParishionerId == id), x => x.Title, x => x.DateOfCommunion, _ => null);
             await Collect(list, reg, "confirmations", db.Set<ConfirmationRecord>().Where(x => x.ParishionerId == id), x => x.Title, x => x.DateOfConfirmation, _ => null);
             await Collect(list, reg, "betrothals", db.Set<BetrothalRecord>().Where(x => x.GroomParishionerId == id || x.BrideParishionerId == id), x => x.Title, x => x.DateOfBetrothal,
@@ -75,7 +74,6 @@ public static class RegisterEndpoints
             if (!await db.Families.AnyAsync(f => f.Id == id)) return Results.NotFound();
             var list = new List<RegisterLink>();
             await Collect(list, reg, "baptisms", db.BaptismRecords.Where(x => x.FamilyId == id), x => Catalog.PersonTitle(x.PetName, x.BaptismName), x => x.DateOfBaptism, _ => null);
-            await Collect(list, reg, "initiations", db.Set<InitiationRecord>().Where(x => x.FamilyId == id), x => x.Title, x => x.DateOfBaptism, _ => null);
             await Collect(list, reg, "communions", db.Set<HolyCommunionRecord>().Where(x => x.FamilyId == id), x => x.Title, x => x.DateOfCommunion, _ => null);
             await Collect(list, reg, "confirmations", db.Set<ConfirmationRecord>().Where(x => x.FamilyId == id), x => x.Title, x => x.DateOfConfirmation, _ => null);
             await Collect(list, reg, "betrothals", db.Set<BetrothalRecord>().Where(x => x.GroomFamilyId == id || x.BrideFamilyId == id), x => x.Title, x => x.DateOfBetrothal,
@@ -99,7 +97,6 @@ public static class RegisterEndpoints
 
     // ------------------------------------------------------------------ prefill
 
-    private static string? FormatDate(DateOnly? d) => d?.ToString("dd/MM/yyyy");
 
     private static void PrefillPerson(Dictionary<string, object?> v, string module, Parishioner? p, Family? f, ParishSettings? s)
     {
@@ -120,9 +117,9 @@ public static class RegisterEndpoints
         v["dateOfBaptism"] = p.BaptismDate;
         switch (module)
         {
-            case "baptisms" or "initiations":
-                v["confirmationInfo"] = FormatDate(p.ConfirmationDate);
-                v["holyCommunionInfo"] = FormatDate(p.HolyCommunionDate);
+            case "baptisms":
+                v["dateOfConfirmation"] = p.ConfirmationDate;
+                v["dateOfHolyCommunion"] = p.HolyCommunionDate;
                 break;
             case "communions":
                 v["dateOfCommunion"] = p.HolyCommunionDate;
@@ -153,8 +150,8 @@ public static class RegisterEndpoints
         v[side + "DateOfBirth"] = p.DateOfBirth;
         v[side + "DateOfBaptism"] = p.BaptismDate;
         v["vicar"] = s?.VicarName;
-        if (module == "betrothals") v[side + "ConfirmationDate"] = FormatDate(p.ConfirmationDate);
-        else v["dateOfMarriage"] = p.MarriageDate;
+        v[side + "DateOfConfirmation"] = p.ConfirmationDate;
+        if (module != "betrothals") v["dateOfMarriage"] = p.MarriageDate;
     }
 
     private static async Task PrefillFamily(Dictionary<string, object?> v, string module, Family? f, ParishSettings? s, ParishDbContext db)

@@ -1,4 +1,4 @@
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 public static class Roles
 {

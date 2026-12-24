@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
+import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import {
   Alert, Box, Button, Card, Checkbox, Chip, Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, Tooltip, Typography,
 } from '@mui/material'
-import { ArrowDown, ArrowUp, Download, Plus, Printer, RotateCcw, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Download, Plus, Printer, RotateCcw, X } from 'lucide-react'
 import { api, qs, type Settings } from '../api'
 import { PageHeader } from '../components/common'
+import { fmtDateOf } from '../format'
 
 // ----------------------------------------------------------------------------- data
 
@@ -70,8 +72,7 @@ const DEFAULTS: Config = {
   columns: [col('sl'), col('familyNo'), col('name'), col('headPerson'), { id: uid(), source: 'blank', label: 'Amount', weight: 2.5 }],
 }
 
-const STORAGE = 'matricula.familyList.v1'
-const OLD_STORAGE = 'parishnext.familyList.v1' // before the program was renamed
+const STORAGE = 'cdms.familyList.v1'
 /** Relative column widths (share of the page width). */
 const WIDTHS: [number, string][] = [[1, 'XS'], [1.5, 'S'], [2, 'S+'], [2.5, 'M'], [3, 'M+'], [4, 'L'], [5, 'XL'], [6, 'XXL']]
 const ROW_MM: Record<Config['rowHeight'], number> = { compact: 6, normal: 8, writing: 11 }
@@ -82,7 +83,7 @@ function wardLabel(f: { wardNo: number | null; wardName: string | null }) {
 
 function loadConfig(): Config {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE) ?? localStorage.getItem(OLD_STORAGE) ?? 'null') as Partial<Config> | null
+    const saved = JSON.parse(localStorage.getItem(STORAGE) ?? 'null') as Partial<Config> | null
     return saved ? { ...DEFAULTS, ...saved, columns: saved.columns?.length ? saved.columns : DEFAULTS.columns } : DEFAULTS
   } catch { return DEFAULTS }
 }
@@ -91,7 +92,14 @@ function loadConfig(): Config {
 
 /** Printable / downloadable family list with user-chosen columns (e.g. a ward collection sheet). */
 export default function FamilyListPrint() {
-  const [cfg, setCfg] = useState<Config>(loadConfig)
+  // Opened from Families (…/family-list?ward=<id>, or ?ward= for all wards): start with the ward chosen there.
+  // Opened from elsewhere (no ?ward): the last choice made on this page.
+  const [sp] = useSearchParams()
+  const fromWard = sp.get('ward')
+  const [cfg, setCfg] = useState<Config>(() => {
+    const c = loadConfig()
+    return fromWard === null ? c : { ...c, wardIds: fromWard ? [fromWard] : [] }
+  })
   useEffect(() => { localStorage.setItem(STORAGE, JSON.stringify(cfg)) }, [cfg])
   const set = <K extends keyof Config>(k: K, v: Config[K]) => setCfg((c) => ({ ...c, [k]: v }))
 
@@ -118,6 +126,9 @@ export default function FamilyListPrint() {
 
   return (
     <>
+      <Button component={RouterLink} to={`/families${fromWard ? `?ward=${fromWard}` : ''}`} startIcon={<ArrowLeft size={17} />} sx={{ mb: 1, ml: -0.5 }}>
+        Back to Families
+      </Button>
       <PageHeader title="Print family list" subtitle="Choose wards and columns, add blank columns for writing in (e.g. amount collected), then print or download." />
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '380px 1fr' }, alignItems: 'start' }}>
         <Options cfg={cfg} set={set} setCfg={setCfg} wards={wards.data ?? []} count={families.data?.length}
@@ -158,7 +169,7 @@ function PrintPortal({ orientation, children }: { orientation: Config['orientati
 function Sheet({ cfg, groups, parish }: { cfg: Config; groups: { key: string; heading: string | null; rows: FamilyRow[] }[]; parish?: Settings }) {
   const totalWeight = cfg.columns.reduce((s, c) => s + c.weight, 0) || 1
   const cell: CSSProperties = { border: '1px solid #555', padding: '1mm 1.6mm', fontSize: `${cfg.fontSize}pt`, verticalAlign: 'middle' }
-  const date = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  const date = fmtDateOf(new Date())
 
   const header = (
     <div style={{ textAlign: 'center', marginBottom: '4mm' }}>

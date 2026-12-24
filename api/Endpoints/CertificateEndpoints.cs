@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Certificates;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
+using Cdms.Api.Certificates;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 public record IssueCertificateInput(
     string Type, Guid RecordId, string? Party, DateOnly? IssueDate,
@@ -42,12 +42,12 @@ public static class CertificateEndpoints
                 })
                 .ToListAsync();
             var types = await db.Certificates.Select(x => x.TypeKey).Distinct().ToListAsync();
-            return new { total, page, pageSize, items, types = CertificateTypes.All.Where(t => types.Contains(t.Key)).Select(t => new { t.Key, t.Name }) };
+            return new { total, page, pageSize, items, types = CertificateTypes.All.Concat(CertificateTypes.Retired).Where(t => types.Contains(t.Key)).Select(t => new { t.Key, t.Name }) };
         });
 
         c.MapPost("/issue", async (ParishDbContext db, ModuleRegistry reg, IssueCertificateInput input) =>
         {
-            var type = CertificateTypes.Find(input.Type);
+            var type = CertificateTypes.FindIssuable(input.Type);
             if (type is null) return Invalid("type", "Unknown certificate type.");
             if (!reg.TryGet(type.Source, out var handler)) return Invalid("type", $"The {type.Source} register is not available yet.");
             var record = await handler.GetAsync(db, input.RecordId);
@@ -55,8 +55,7 @@ public static class CertificateEndpoints
             if (type.Parties is not null && (input.Party is null || !type.Parties.Contains(input.Party)))
                 return Invalid("party", $"Choose who the certificate is for: {string.Join(" or ", type.Parties)}.");
             var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
-            if (string.IsNullOrWhiteSpace(settings?.ParishName))
-                return Invalid("settings", "Enter the parish details in Parish settings before issuing certificates.");
+            // Missing parish details never stop a certificate: the page warns, and the certificate is issued and printed anyway.
 
             var (personId, familyId, name, house) = Describe(type, record, input.Party);
             await using var tx = await db.Database.BeginTransactionAsync();
@@ -74,7 +73,7 @@ public static class CertificateEndpoints
                 Name = name,
                 HouseName = house,
                 IssueDate = input.IssueDate ?? DateOnly.FromDateTime(DateTime.Today),
-                SignedBy = Clean(input.SignedBy) ?? settings.VicarName,
+                SignedBy = Clean(input.SignedBy) ?? settings?.VicarName,
                 IssuedBy = Clean(input.IssuedBy) ?? "Vicar",
                 ReceivedBy = Clean(input.ReceivedBy),
                 Remarks = Clean(input.Remarks),
@@ -83,49 +82,74 @@ public static class CertificateEndpoints
             await db.SaveChangesAsync();
             await tx.CommitAsync();
             return Results.Created($"/api/certificates/{cert.Id}", new { cert.Id, cert.SerialNo });
-        }).RequireAuthorization(Policies.CanEdit);
+        });
 
         // Everything a certificate layout needs, read live (a reprint reflects later corrections, as in the old system).
         c.MapGet("/{id:guid}", async (ParishDbContext db, ModuleRegistry reg, Guid id) =>
         {
             var cert = await db.Certificates.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-            if (cert is null) return Results.NotFound();
-            var type = CertificateTypes.Find(cert.TypeKey);
-            var parish = await db.Settings.AsNoTracking().FirstOrDefaultAsync() ?? new ParishSettings();
-
-            Dictionary<string, object?>? source = null;
-            if (cert.SourceModule is not null && cert.SourceId is Guid sid && reg.TryGet(cert.SourceModule, out var h))
-                source = await h.GetAsync(db, sid);
-
-            // People and families linked from the source record (e.g. groom and bride), by field key.
-            var linked = new Dictionary<string, object?>();
-            if (source is not null && reg.TryGet(cert.SourceModule!, out var sh))
-                foreach (var f in sh.Def.Fields.Where(f => f.Type == FieldType.Reference && f.Ref is "parishioners" or "families"))
-                    if (source.GetValueOrDefault(f.Key) is Guid lid)
-                        linked[f.Key] = await reg.Get(f.Ref!).GetAsync(db, lid);
-
-            var person = cert.ParishionerId is Guid pid ? await reg.Get("parishioners").GetAsync(db, pid) : null;
-            var familyId = cert.FamilyId ?? (person?.GetValueOrDefault("familyId") as Guid?);
-            var family = familyId is Guid fid ? await reg.Get("families").GetAsync(db, fid) : null;
-            if (family?.GetValueOrDefault("wardId") is Guid wardId)
-                family["wardNo"] = await db.Wards.Where(w => w.Id == wardId).Select(w => (int?)w.WardNo).FirstOrDefaultAsync();
-
-            // Family certificates list the members with their sacrament records.
-            List<object>? members = null;
-            if (familyId is Guid famId && cert.TypeKey is "aalmasthithi" or "transfer")
-            {
-                var statuses = cert.TypeKey == "transfer" ? new[] { PersonStatus.TransferredOut } : new[] { PersonStatus.Active };
-                var memberIds = await db.Parishioners.AsNoTracking()
-                    .Where(p => p.FamilyId == famId && statuses.Contains(p.Status))
-                    .OrderByDescending(p => p.IsFamilyHead).ThenBy(p => p.SortOrder).ThenBy(p => p.DateOfBirth)
-                    .Select(p => p.Id).ToListAsync();
-                members = [];
-                foreach (var mid in memberIds)
-                    members.Add(new { person = await reg.Get("parishioners").GetAsync(db, mid), registers = await RegistersOf(db, reg, mid) });
-            }
-
-            return Results.Ok(new { certificate = cert, type, parish, source, linked, person, family, members });
+            return cert is null ? Results.NotFound() : Results.Ok(await Bundle(db, reg, cert));
         });
+
+        // The same, for a certificate not issued yet (the member page's Preview / Issue): nothing is saved, the
+        // certificate No. shows as 0 and the date as today.
+        // A new, unsaved register entry has no recordId: the bundle then carries everything but the record, which the editor fills in live.
+        c.MapGet("/preview", async (ParishDbContext db, ModuleRegistry reg, string type, Guid? recordId, string? party) =>
+        {
+            var t = CertificateTypes.FindIssuable(type);
+            if (t is null || !reg.TryGet(t.Source, out var handler)) return Results.NotFound();
+            var record = recordId is Guid rid ? await handler.GetAsync(db, rid) : new Dictionary<string, object?>();
+            if (record is null) return Results.NotFound();
+            var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
+            var (personId, familyId, name, house) = Describe(t, record, party);
+            var stub = new CertificateIssue
+            {
+                SerialNo = 0, TypeKey = t.Key, CertificateType = t.Name, SourceModule = t.Source, SourceId = recordId, Party = party,
+                ParishionerId = personId, FamilyId = familyId, Name = name, HouseName = house,
+                IssueDate = DateOnly.FromDateTime(DateTime.Today), SignedBy = settings?.VicarName, IssuedBy = "Vicar",
+            };
+            return Results.Ok(await Bundle(db, reg, stub));
+        });
+    }
+
+    /// <summary>Everything a certificate layout needs for <paramref name="cert"/>, read live from the records.</summary>
+    private static async Task<object> Bundle(ParishDbContext db, ModuleRegistry reg, CertificateIssue cert)
+    {
+        var type = CertificateTypes.Find(cert.TypeKey);
+        var parish = await db.Settings.AsNoTracking().FirstOrDefaultAsync() ?? new ParishSettings();
+
+        Dictionary<string, object?>? source = null;
+        if (cert.SourceModule is not null && cert.SourceId is Guid sid && reg.TryGet(cert.SourceModule, out var h))
+            source = await h.GetAsync(db, sid);
+
+        // People and families linked from the source record (e.g. groom and bride), by field key.
+        var linked = new Dictionary<string, object?>();
+        if (source is not null && reg.TryGet(cert.SourceModule!, out var sh))
+            foreach (var f in sh.Def.Fields.Where(f => f.Type == FieldType.Reference && f.Ref is "parishioners" or "families"))
+                if (source.GetValueOrDefault(f.Key) is Guid lid)
+                    linked[f.Key] = await reg.Get(f.Ref!).GetAsync(db, lid);
+
+        var person = cert.ParishionerId is Guid pid ? await reg.Get("parishioners").GetAsync(db, pid) : null;
+        var familyId = cert.FamilyId ?? (person?.GetValueOrDefault("familyId") as Guid?);
+        var family = familyId is Guid fid ? await reg.Get("families").GetAsync(db, fid) : null;
+        if (family?.GetValueOrDefault("wardId") is Guid wardId)
+            family["wardNo"] = await db.Wards.Where(w => w.Id == wardId).Select(w => (int?)w.WardNo).FirstOrDefaultAsync();
+
+        // Family certificates list the members with their sacrament records.
+        List<object>? members = null;
+        if (familyId is Guid famId && cert.TypeKey is "aalmasthithi" or "transfer")
+        {
+            var statuses = cert.TypeKey == "transfer" ? new[] { PersonStatus.TransferredOut } : new[] { PersonStatus.Active };
+            var memberIds = await db.Parishioners.AsNoTracking()
+                .Where(p => p.FamilyId == famId && statuses.Contains(p.Status))
+                .OrderByDescending(p => p.IsFamilyHead).ThenBy(p => p.SortOrder).ThenBy(p => p.DateOfBirth)
+                .Select(p => p.Id).ToListAsync();
+            members = [];
+            foreach (var mid in memberIds)
+                members.Add(new { person = await reg.Get("parishioners").GetAsync(db, mid), registers = await RegistersOf(db, reg, mid) });
+        }
+
+        return new { certificate = cert, type, parish, source, linked, person, family, members };
     }
 
     /// <summary>All register entries (full records) that link to a parishioner, grouped by module key.</summary>

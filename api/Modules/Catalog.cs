@@ -207,7 +207,9 @@ public static partial class Catalog
                     if (p.MarriageDate < dob) ctx.Error("marriageDate", "Marriage cannot be before the date of birth.");
                     if (p.OrdinationDate < dob) ctx.Error("ordinationDate", "Ordination / profession cannot be before the date of birth.");
                 }
-                if (p.MarriageDate is not null) p.IsMarried = true;
+                // Married and Divorced are one or the other (like radio buttons); a marriage date means married unless divorced.
+                if (p.IsDivorced) p.IsMarried = false;
+                else if (p.MarriageDate is not null) p.IsMarried = true;
                 return Task.CompletedTask;
             },
             BeforeSave = (rec, ctx) =>

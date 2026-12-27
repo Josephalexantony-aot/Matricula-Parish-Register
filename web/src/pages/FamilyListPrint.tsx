@@ -96,6 +96,12 @@ export default function FamilyListPrint() {
   // Opened from elsewhere (no ?ward): the last choice made on this page.
   const [sp] = useSearchParams()
   const fromWard = sp.get('ward')
+  // Back goes to where the list was opened from: the ward's page, or Families
+  const from = sp.get('from')
+  const backTo = from === 'ward' && fromWard ? { to: `/m/wards/${fromWard}`, label: 'Back to the ward' }
+    : from === 'wards' ? { to: '/m/wards', label: 'Back to Wards' }
+    : from === 'home' ? { to: '/', label: 'Back to Home' }
+      : { to: `/families${fromWard ? `?ward=${fromWard}` : ''}`, label: 'Back to Families' }
   const [cfg, setCfg] = useState<Config>(() => {
     const c = loadConfig()
     return fromWard === null ? c : { ...c, wardIds: fromWard ? [fromWard] : [] }
@@ -126,14 +132,21 @@ export default function FamilyListPrint() {
 
   return (
     <>
-      <Button component={RouterLink} to={`/families${fromWard ? `?ward=${fromWard}` : ''}`} startIcon={<ArrowLeft size={17} />} sx={{ mb: 1, ml: -0.5 }}>
-        Back to Families
+      <Button component={RouterLink} to={backTo.to} startIcon={<ArrowLeft size={17} />} sx={{ mb: 1, ml: -0.5 }}>
+        {backTo.label}
       </Button>
       <PageHeader title="Print family list" subtitle="Choose wards and columns, add blank columns for writing in (e.g. amount collected), then print or download." />
-      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '380px 1fr' }, alignItems: 'start' }}>
-        <Options cfg={cfg} set={set} setCfg={setCfg} wards={wards.data ?? []} count={families.data?.length}
-          onPrint={() => window.print()} onDownload={() => downloadCsv(cfg, groups)} loading={families.isLoading} />
-        <Box sx={{ overflowX: 'auto', pb: 2 }}>
+      {/* On wide screens the options and the list scroll separately, each within the window, so a long list
+          does not have to be scrolled to its end to reach its sideways scrollbar or the options. */}
+      <Box sx={{
+        display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '380px 1fr' }, alignItems: 'start',
+        height: { lg: 'calc(100vh - 230px)' }, minHeight: { lg: 420 },
+      }}>
+        <Box sx={{ height: { lg: '100%' }, overflowY: { lg: 'auto' }, pr: { lg: 0.5 } }}>
+          <Options cfg={cfg} set={set} setCfg={setCfg} wards={wards.data ?? []} count={families.data?.length}
+            onPrint={() => window.print()} onDownload={() => downloadCsv(cfg, groups)} loading={families.isLoading} />
+        </Box>
+        <Box sx={{ overflowX: 'auto', overflowY: { lg: 'auto' }, height: { lg: '100%' }, pb: 2, borderRadius: 1 }}>
           {families.error && <Alert severity="error" sx={{ mb: 2 }}>{families.error.message}</Alert>}
           <Box sx={{ width: cfg.orientation === 'landscape' ? '297mm' : '210mm', minHeight: '200mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>
             {sheet}

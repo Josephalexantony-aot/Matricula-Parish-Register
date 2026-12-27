@@ -96,15 +96,16 @@ export default function IssueCertificatePage() {
     placeholderData: keepPreviousData,
   })
 
-  if (meta.isLoading) return <Loading />
-  if (meta.error) return <ErrorBox error={meta.error} />
-  const pl = picked ? look(picked.type.key) : null
-
+  // (before the early returns below: hooks must run in the same order on every render)
   useEffect(() => {
     if (!scrollToStep2.current) return
     scrollToStep2.current = false
     window.setTimeout(() => step2.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
   }, [picked?.type.key])
+  if (meta.isLoading) return <Loading />
+  if (meta.error) return <ErrorBox error={meta.error} />
+  const pl = picked ? look(picked.type.key) : null
+
   return (
     <>
       {/* hero */}

@@ -1,3 +1,4 @@
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -5,7 +6,7 @@ import {
   Alert, Badge, Box, Snackbar, Button, ButtonBase, Collapse, Divider, IconButton, InputBase, Popover, Tooltip, Typography,
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
-import { Eraser, X,
+import { ArrowLeft, Eraser, X,
   BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, House, Houses, Lock, LockOpen,
   AlertTriangle, Church, MapPinned, Moon, ScrollText, Search, Settings as SettingsIcon, Sun, Users, type LucideIcon,
 } from 'lucide-react'
@@ -129,6 +130,7 @@ function Shell() {
       <Box sx={{ ml: `${width + GAP * 2}px`, mr: `${GAP}px`, pt: `${GAP}px`, pb: 4, minWidth: 0, transition: 'margin-left .28s ease' }}>
         <Header />
         <Box component="main" sx={{ mt: 3, px: { xs: 0.5, md: 1 } }}>
+          <ErrorBoundary key={pathname} what="This page">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/search" element={<SearchPage />} />
@@ -161,6 +163,7 @@ function Shell() {
             <Route path="/cleanup" element={<AdminGate title="Data clean-up"><CleanupPage /></AdminGate>} />
             <Route path="*" element={<Typography>Page not found.</Typography>} />
           </Routes>
+          </ErrorBoundary>
         </Box>
       </Box>
     </Box>
@@ -331,6 +334,9 @@ interface CalendarItem { kind: string; title: string; subtitle?: string | null; 
 
 function Header() {
   const nav = useNavigate()
+  // Back: to the page you were really on before this one (the app's own history), from every page.
+  const location = useLocation()
+  const canGoBack = location.key !== 'default'
     const today = todayIso()
   const cal = useQuery({
     queryKey: ['calendar', today, today],
@@ -361,6 +367,19 @@ function Header() {
       position: 'sticky', top: GAP, zIndex: 9, display: 'flex', alignItems: 'center', gap: 1.25, px: 1.25, py: 1.1, borderRadius: '22px',
       ...glassSx(t.palette.mode),
     })}>
+      {/* Back to the previous page */}
+      <Tooltip title={canGoBack ? 'Back to the previous page' : 'No previous page'}>
+        <span>
+          <IconButton aria-label="Back to the previous page" onClick={() => nav(-1)} disabled={!canGoBack} sx={(t) => ({
+            width: 44, height: 44, flexShrink: 0,
+            background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
+            border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.95)'}`,
+            '&:hover': { background: 'rgba(var(--accent-rgb),0.10)' },
+          })}>
+            <ArrowLeft size={20} />
+          </IconButton>
+        </span>
+      </Tooltip>
       {/* Search */}
       <Box component="form" onSubmit={(e) => { e.preventDefault(); if (q.trim()) nav(`/search?q=${encodeURIComponent(q.trim())}`) }}
         sx={(t) => ({

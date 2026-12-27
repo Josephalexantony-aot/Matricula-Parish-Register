@@ -7,6 +7,9 @@ export interface CertificateIssue {
   id: string
   legacyId: number | null
   serialNo: number
+  /** 1 when first issued, +1 each time it was issued again (updated). 0 = from before revisions were kept. */
+  revision?: number
+  updatedAt?: string
   typeKey: string
   certificateType: string
   sourceModule: string | null

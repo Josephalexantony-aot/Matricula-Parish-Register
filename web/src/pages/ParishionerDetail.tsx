@@ -189,7 +189,7 @@ export default function ParishionerDetailPage() {
                         {done.length === 0
                           ? <Typography variant="body2" color="text.secondary">—</Typography>
                           : <Link href={`/certificates/${done[0].id}/print`} target="_blank" underline="hover" color="inherit" title={`No. ${done[0].serialNo} — open to reprint`}>
-                              {fmtDate(done[0].issueDate)}{done.length > 1 ? ` (${done.length}×)` : ''}
+                              {fmtDate(done[0].issueDate)}{(done[0].revision ?? 1) > 1 ? ` · rev. ${done[0].revision}` : ''}
                             </Link>}
                       </TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>

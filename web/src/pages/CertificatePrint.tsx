@@ -1,8 +1,11 @@
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Box, Button, CircularProgress, Snackbar, Stack, Typography } from '@mui/material'
-import { ArrowLeft, FileDown, Printer, Share2, Smartphone } from 'lucide-react'
+import { ArrowLeft, FileDown, History, Printer, Share2, Smartphone } from 'lucide-react'
+import { CertificateHistory } from '../components/CertificateHistory'
+import { fmtDateTime } from '../format'
 import { useAuth } from '../auth'
 import { SendToPhoneDialog } from '../components/SendToPhone'
 import { api } from '../api'
@@ -34,6 +37,7 @@ export default function CertificatePrint() {
   })
   const { canEdit } = useAuth()
   const [phoneOpen, setPhoneOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const sheetRef = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState<'save' | 'share' | null>(null)
   const [note, setNote] = useState<{ severity: 'success' | 'error'; text: string } | null>(null)
@@ -86,9 +90,13 @@ export default function CertificatePrint() {
         <Button onClick={goBack} startIcon={<ArrowLeft size={17} />} sx={{ color: '#0f2347', fontWeight: 700, borderRadius: '10px' }}>Back</Button>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography noWrap sx={{ fontWeight: 800, color: '#0f2347', lineHeight: 1.2 }}>{c.certificateType}</Typography>
-          <Typography noWrap variant="caption" sx={{ color: '#5d6782' }}>No. {c.legacyId ?? c.serialNo} · {c.name}</Typography>
+          <Typography noWrap variant="caption" sx={{ color: '#5d6782' }}>
+            No. {c.legacyId ?? c.serialNo} · {c.name}
+            {(c.revision ?? 1) > 1 && <> · <b>Revision {c.revision}</b>{c.updatedAt ? `, updated ${fmtDateTime(c.updatedAt)}` : ''}</>}
+          </Typography>
         </Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+          <Button variant="outlined" sx={toolBtn} startIcon={<History size={16} />} onClick={() => setHistoryOpen(true)}>History</Button>
           {canEdit && (
             <Button variant="outlined" sx={toolBtn} startIcon={<Smartphone size={16} />} onClick={() => setPhoneOpen(true)} disabled={!!problem || busy !== null}>Send to phone</Button>
           )}
@@ -110,8 +118,9 @@ export default function CertificatePrint() {
           Certificate No. {c.serialNo} ({c.name}) cannot be printed. {problem}
         </Alert>
       ) : (
-        <div ref={sheetRef}><Template b={b} s={b.source} /></div>
+        <div ref={sheetRef}><ErrorBoundary what="The certificate" compact><Template b={b} s={b.source} /></ErrorBoundary></div>
       )}
+      {historyOpen && <CertificateHistory id={c.id} title={`${c.certificateType} · No. ${c.legacyId ?? c.serialNo} · ${c.name}`} onClose={() => setHistoryOpen(false)} />}
       {phoneOpen && b && (
         <SendToPhoneDialog fileName={fileName} onClose={() => setPhoneOpen(false)}
           makePdf={() => { const sheet = sheetRef.current?.querySelector<HTMLElement>('.certificate-sheet'); if (!sheet) throw new Error('The certificate is not ready.'); return certificateToPdf(sheet) }} />

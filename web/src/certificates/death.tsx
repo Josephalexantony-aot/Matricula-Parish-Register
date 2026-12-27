@@ -19,6 +19,7 @@ export default function Death({ b, s }: TemplateProps) {
           ['Parish', v(s, 'parish')],
           ['Diocese', v(s, 'diocese')],
           ['Date of Birth', dt(s.dateOfBirth)],
+          ['Date of Baptism', dt(s.dateOfBaptism)],
           ['Date of Death', dt(s.dateOfDeath)],
           ['Date of Funeral', dt(s.dateOfFuneral)],
           ['Place of Funeral', v(s, 'funeralPlace')],

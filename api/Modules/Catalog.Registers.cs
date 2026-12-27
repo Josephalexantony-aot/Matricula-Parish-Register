@@ -35,12 +35,13 @@ public static partial class Catalog
         // Book No. and Page No. were removed from all registers (24 Dec 2026); the columns and their values stay in the database.
     ];
 
-    /// <summary>Marks the named fields as not shown on the form for a new record.</summary>
-    private static FieldDef[] HideOnNew(FieldDef[] fields, params string[] keys)
-    {
-        foreach (var f in fields.Where(f => keys.Contains(f.Key))) f.HideOnNew = true;
-        return fields;
-    }
+    /// <summary>
+    /// Fields removed from a register (23–24 Dec 2026): not shown anywhere — not on New or Edit, the record page, the list
+    /// or its filters, nor printed on a certificate. Their stored values are kept, and saving an entry keeps them (e.g. the
+    /// member / family links filled in when an entry is started from a member's page).
+    /// </summary>
+    private static FieldDef[] HideOnNew(FieldDef[] fields, params string[] keys) =>
+        fields.Select(f => keys.Contains(f.Key) ? f with { Hidden = true, List = false } : f).ToArray();
 
     private static FieldDef PersonLink() =>
         new("parishionerId", "Parishioner", Reference) { Ref = "parishioners", Help = "Link to the person in the parish directory, if they are a parishioner." };
@@ -170,7 +171,7 @@ public static partial class Catalog
             new("vicar", "Vicar"),
             new("fromOtherParish", "From other parish"),
             new("remarks", "Remarks", LongText) { Wide = true },
-        ], "godparent", "parishionerId", "familyId", "vicar", "fromOtherParish"),
+        ], "godparent", "parishionerId", "familyId", "vicar", "fromOtherParish", "remarks"),
         Validate = RegisterValidate<ConfirmationRecord>((x, ctx) =>
         {
             RequireName(ctx, x.BaptismName, x.CivilName, "civilName");

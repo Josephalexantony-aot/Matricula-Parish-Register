@@ -20,7 +20,6 @@ export default function Betrothal({ b, s }: TemplateProps) {
           ['Proposed Marriage Place', v(s, 'proposedMarriagePlace')],
           ['Proposed Marriage Date', dt(s.dateOfProposedMarriage)],
           ['Details of permission', v(s, 'permissionDetails')],
-          ['Remarks', v(s, 'remarks')],
         ]}
       />
     </Certificate>

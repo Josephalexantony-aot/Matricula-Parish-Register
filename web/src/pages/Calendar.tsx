@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowDownToLine, ArrowUpToLine } from 'lucide-react'
 import { Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { createPortal } from 'react-dom'
@@ -333,6 +334,45 @@ export default function Calendar() {
       <PageHeader title="Parish Today"
         subtitle={view === 'today' ? 'Birthdays and anniversaries — choose the dates and kinds, and print the list' : 'The month at a glance'} />
       {view === 'today' ? <ParishToday today={today} viewToggle={toggle} /> : <MonthView today={today} viewToggle={toggle} />}
+      <ScrollButtons />
     </>
+  )
+}
+
+/**
+ * Parish Today can be a long list: round buttons at the bottom right jump to the top or the bottom of the page, and the
+ * page's scrollbar on the right is shown clearly (always there, in the theme's accent) while this page is open.
+ */
+function ScrollButtons() {
+  const [pos, setPos] = useState({ top: true, bottom: false })
+  useEffect(() => {
+    document.documentElement.classList.add('page-scrollbar')
+    const update = () => {
+      const el = document.documentElement
+      setPos({ top: el.scrollTop < 80, bottom: el.scrollTop + window.innerHeight >= el.scrollHeight - 80 })
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    const t = window.setInterval(update, 1000)   // the list grows after loading
+    return () => {
+      document.documentElement.classList.remove('page-scrollbar')
+      window.removeEventListener('scroll', update); window.removeEventListener('resize', update); window.clearInterval(t)
+    }
+  }, [])
+  const btn = {
+    width: 44, height: 44, borderRadius: '50%', bgcolor: 'rgb(var(--accent-rgb))', color: '#fff',
+    boxShadow: '0 8px 20px -8px rgba(var(--accent-rgb),0.8)', '&:hover': { bgcolor: 'rgb(var(--accent-rgb))', filter: 'brightness(1.08)' },
+    '&.Mui-disabled': { bgcolor: 'rgba(var(--accent-rgb),0.25)', color: '#fff' },
+  }
+  return (
+    <Stack className="no-print" spacing={1} sx={{ position: 'fixed', right: 28, bottom: 28, zIndex: 20 }}>
+      <Tooltip title="Go to the top" placement="left">
+        <span><IconButton aria-label="Go to the top" sx={btn} disabled={pos.top} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><ArrowUpToLine size={20} /></IconButton></span>
+      </Tooltip>
+      <Tooltip title="Go to the bottom" placement="left">
+        <span><IconButton aria-label="Go to the bottom" sx={btn} disabled={pos.bottom} onClick={() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })}><ArrowDownToLine size={20} /></IconButton></span>
+      </Tooltip>
+    </Stack>
   )
 }

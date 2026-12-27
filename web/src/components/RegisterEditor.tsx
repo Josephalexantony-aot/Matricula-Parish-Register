@@ -1,3 +1,4 @@
+import { setField } from '../exclusive'
 import { Component, Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -82,8 +83,7 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
   }), [form])
   useEffect(() => { if (read.current.size !== usedKeys.length) setUsedKeys([...read.current]) })
 
-  // A field the certificate prints is always on the right (so every printed line can be filled in), even one that a
-  // new entry otherwise leaves out (e.g. the confirmation's godparent, the betrothal's remarks).
+  // Removed fields (hidden) are never shown; a field left off new entries only shows there if the certificate prints it.
   const visible = m.fields.filter((f) => !f.hidden && (!isNew || !f.hideOnNew || usedKeys.includes(f.key)))
   const [flash, setFlash] = useState<string[]>([])
   const fieldBox = useRef<HTMLDivElement>(null)
@@ -219,7 +219,7 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
                       }}>
                         <FieldInput field={f} value={form[f.key]} error={errors[f.key]?.[0]} record={form}
                           refTitle={form[`${f.key}Title`] as string | null}
-                          onChange={(v) => setForm((x) => ({ ...x, [f.key]: v }))} />
+                          onChange={(v) => setForm((x) => setField(x, f.key, v))} />
                       </Box>
                     )
                   })}

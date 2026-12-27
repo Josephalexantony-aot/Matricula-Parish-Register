@@ -3,6 +3,7 @@ using Cdms.Api.Certificates;
 using Cdms.Api.Data;
 using Cdms.Api.Modules;
 using Cdms.Api.Security;
+using System.Text.Json;
 
 namespace Cdms.Api.Endpoints;
 
@@ -38,7 +39,7 @@ public static class CertificateEndpoints
                 .Select(x => new
                 {
                     x.Id, x.SerialNo, x.TypeKey, x.CertificateType, x.Name, x.HouseName, x.IssueDate, x.SignedBy, x.ReceivedBy,
-                    x.SourceModule, x.SourceId, imported = x.LegacyId != null, originalNo = x.LegacyId,
+                    x.SourceModule, x.SourceId, imported = x.LegacyId != null, originalNo = x.LegacyId, revision = x.Revision < 1 ? 1 : x.Revision,
                 })
                 .ToListAsync();
             var types = await db.Certificates.Select(x => x.TypeKey).Distinct().ToListAsync();
@@ -59,6 +60,30 @@ public static class CertificateEndpoints
 
             var (personId, familyId, name, house) = Describe(type, record, input.Party);
             await using var tx = await db.Database.BeginTransactionAsync();
+            var snapshot = JsonSerializer.Serialize(record);
+
+            // The same certificate (type, record, party) already issued: update it — same number — and keep its history.
+            var existing = await db.Certificates
+                .Where(x => x.TypeKey == type.Key && x.SourceId == input.RecordId && x.Party == input.Party)
+                .OrderByDescending(x => x.SerialNo).FirstOrDefaultAsync();
+            if (existing is not null)
+            {
+                if (!await db.CertificateRevisions.AnyAsync(r => r.CertificateId == existing.Id))
+                    db.CertificateRevisions.Add(Revision(existing, 1, "Issued (before history was kept)", null));
+                existing.Revision = Math.Max(existing.Revision, 1) + 1;
+                existing.ParishionerId = personId; existing.FamilyId = familyId;
+                existing.Name = name; existing.HouseName = house;
+                existing.IssueDate = input.IssueDate ?? DateOnly.FromDateTime(DateTime.Today);
+                existing.SignedBy = Clean(input.SignedBy) ?? settings?.VicarName;
+                existing.IssuedBy = Clean(input.IssuedBy) ?? "Vicar";
+                if (Clean(input.ReceivedBy) is { } rb) existing.ReceivedBy = rb;
+                if (Clean(input.Remarks) is { } rm) existing.Remarks = rm;
+                db.CertificateRevisions.Add(Revision(existing, existing.Revision, "Updated", snapshot));
+                await db.SaveChangesAsync();
+                await tx.CommitAsync();
+                return Results.Ok(new { existing.Id, existing.SerialNo, updated = true, revision = existing.Revision });
+            }
+
             var next = (await db.Certificates.MaxAsync(x => (int?)x.SerialNo) ?? 0) + 1;
             var cert = new CertificateIssue
             {
@@ -79,9 +104,49 @@ public static class CertificateEndpoints
                 Remarks = Clean(input.Remarks),
             };
             db.Certificates.Add(cert);
+            db.CertificateRevisions.Add(Revision(cert, 1, "Issued", snapshot));
             await db.SaveChangesAsync();
             await tx.CommitAsync();
-            return Results.Created($"/api/certificates/{cert.Id}", new { cert.Id, cert.SerialNo });
+            return Results.Created($"/api/certificates/{cert.Id}", new { cert.Id, cert.SerialNo, updated = false, revision = 1 });
+        });
+
+        // The certificate already issued for this type / record / party, if any (the Issue window then says it will update it).
+        c.MapGet("/existing", async (ParishDbContext db, string type, Guid recordId, string? party) =>
+        {
+            var x = await db.Certificates.AsNoTracking()
+                .Where(x => x.TypeKey == type && x.SourceId == recordId && x.Party == party)
+                .OrderByDescending(x => x.SerialNo)
+                .Select(x => new { x.Id, x.SerialNo, x.LegacyId, x.IssueDate, revision = x.Revision < 1 ? 1 : x.Revision, x.UpdatedAt })
+                .FirstOrDefaultAsync();
+            return Results.Ok(new { certificate = x });
+        });
+
+        // A certificate's update history, newest first, each with what changed in the printed record since the line before.
+        c.MapGet("/{id:guid}/history", async (ParishDbContext db, ModuleRegistry reg, Guid id) =>
+        {
+            var cert = await db.Certificates.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+            if (cert is null) return Results.NotFound();
+            var revs = await db.CertificateRevisions.AsNoTracking().Where(r => r.CertificateId == id).OrderBy(r => r.Revision).ToListAsync();
+            var labels = cert.SourceModule is not null && reg.TryGet(cert.SourceModule, out var h)
+                ? h.Def.Fields.Where(f => !f.Hidden).ToDictionary(f => f.Key, f => f.Label) : [];
+            var lines = new List<object>();
+            Dictionary<string, JsonElement>? prev = null;
+            foreach (var r in revs)
+            {
+                var snap = r.Snapshot is null ? null : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(r.Snapshot);
+                var changes = new List<object>();
+                if (prev is not null && snap is not null)
+                    foreach (var (key, label) in labels)
+                    {
+                        var a = prev.TryGetValue(key, out var av) ? Text(av) : null;
+                        var b = snap.TryGetValue(key, out var bv) ? Text(bv) : null;
+                        if (a != b) changes.Add(new { field = label, from = a, to = b });
+                    }
+                lines.Add(new { r.Revision, r.Action, at = r.CreatedAt, r.IssueDate, r.SignedBy, r.IssuedBy, r.Name, r.HouseName, changes, known = snap is not null });
+                if (snap is not null) prev = snap;
+            }
+            lines.Reverse();
+            return Results.Ok(new { revision = Math.Max(cert.Revision, 1), lines });
         });
 
         // Everything a certificate layout needs, read live (a reprint reflects later corrections, as in the old system).
@@ -189,6 +254,50 @@ public static class CertificateEndpoints
         var name = r.ContainsKey("groomBaptismName") ? $"{S("groomCivilName") ?? S("groomBaptismName")} & {S("brideCivilName") ?? S("brideBaptismName")}" : title;
         return (person, family, name, S("houseName") ?? S("familyName") ?? S("familyIdTitle"));
     }
+
+    /// <summary>
+    /// The Certificate Center lists each certificate with the name and house it was issued for. When a record a certificate
+    /// was printed from is corrected (or changed by the member sync), those are brought up to date, as a reprint already is.
+    /// </summary>
+    internal static async Task RefreshNamesAsync(ParishDbContext db, ModuleRegistry reg, IReadOnlyCollection<Guid> sourceIds)
+    {
+        if (sourceIds.Count == 0) return;
+        var ids = sourceIds.ToList();
+        var certs = await db.Certificates.Where(c => c.SourceId != null && ids.Contains(c.SourceId.Value)).ToListAsync();
+        if (certs.Count == 0) return;
+        foreach (var g in certs.GroupBy(c => (c.SourceModule, c.SourceId)))
+        {
+            if (g.Key.SourceModule is null || !reg.TryGet(g.Key.SourceModule, out var h)) continue;
+            var record = await h.GetAsync(db, g.Key.SourceId!.Value);
+            if (record is null) continue;
+            foreach (var c in g)
+            {
+                var type = CertificateTypes.Find(c.TypeKey);
+                if (type is null) continue;
+                var (_, _, name, house) = Describe(type, record, c.Party);
+                if (!string.IsNullOrWhiteSpace(name) && c.Name != name) c.Name = name;
+                if (c.HouseName != house) c.HouseName = house;
+            }
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private static CertificateRevision Revision(CertificateIssue c, int revision, string action, string? snapshot) => new()
+    {
+        CertificateId = c.Id, Revision = revision, Action = action, IssueDate = c.IssueDate, SignedBy = c.SignedBy, IssuedBy = c.IssuedBy,
+        Name = c.Name, HouseName = c.HouseName, Snapshot = snapshot,
+        CreatedAt = action.StartsWith("Issued (") ? c.CreatedAt : DateTime.UtcNow,
+    };
+
+    /// <summary>A snapshot value as text (dates as DD-MM-YYYY), or null when empty.</summary>
+    private static string? Text(JsonElement v) => v.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => null,
+        JsonValueKind.String => v.GetString() is { Length: > 0 } s
+            ? (DateOnly.TryParseExact(s, "yyyy-MM-dd", out var d) ? d.ToString("dd-MM-yyyy") : s) : null,
+        JsonValueKind.True => "Yes", JsonValueKind.False => "No",
+        _ => v.GetRawText(),
+    };
 
     private static IResult Invalid(string field, string message) => Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

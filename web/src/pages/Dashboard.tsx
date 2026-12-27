@@ -208,7 +208,7 @@ function QuickActions() {
     { label: 'New Family', icon: Home, accent: 'gold', to: '/m/families/new', edit: true },
     { label: 'Record Baptism', icon: Droplets, accent: 'blue', to: '/m/baptisms/new', edit: true },
     { label: 'Issue Certificate', icon: ScrollText, accent: 'purple', to: '/issue', edit: true, important: true },
-    { label: 'Ward Lists & Reports', icon: MapPinned, accent: 'teal', to: '/reports/family-list' },
+    { label: 'Ward Lists & Reports', icon: MapPinned, accent: 'teal', to: '/reports/family-list?from=home' },
   ]
   return (
     <Card sx={{ p: 2.5 }}>

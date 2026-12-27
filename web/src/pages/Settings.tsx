@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { Alert, Box, Button, Card, CardContent, FormControlLabel, Snackbar, Switch, TextField, Typography } from '@mui/material'
 import { ApiError, api, type Settings } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
@@ -11,6 +12,7 @@ const empty: Settings = {
 
 export default function SettingsPage() {
   const qc = useQueryClient()
+  const nav = useNavigate()
   const { data, isLoading, error } = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const [form, setForm] = useState<Settings>(empty)
   const [saved, setSaved] = useState(false)
@@ -18,7 +20,7 @@ export default function SettingsPage() {
 
   const save = useMutation({
     mutationFn: (s: Settings) => api.put<Settings>('/settings', s),
-    onSuccess: (s) => { qc.setQueryData(['settings'], s); qc.invalidateQueries({ queryKey: ['stats'] }); setSaved(true) },
+    onSuccess: (s) => { qc.setQueryData(['settings'], s); qc.invalidateQueries({ queryKey: ['stats'] }); setSaved(true); nav('/') },  // back to Home
   })
   if (isLoading) return <Loading />
   if (error) return <ErrorBox error={error} />

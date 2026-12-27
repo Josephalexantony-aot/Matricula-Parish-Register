@@ -85,7 +85,10 @@ export default function Certificates() {
                     <TableCell>{c.certificateType}</TableCell>
                     <TableCell>{c.name}</TableCell>
                     <TableCell>{c.houseName}</TableCell>
-                    <TableCell>{fmtDate(c.issueDate)}</TableCell>
+                    <TableCell>
+                      {fmtDate(c.issueDate)}
+                      {(c.revision ?? 1) > 1 && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>updated · rev. {c.revision}</Typography>}
+                    </TableCell>
                     <TableCell>{c.signedBy}</TableCell>
                     <TableCell>{c.receivedBy}</TableCell>
                     <TableCell>

@@ -14,7 +14,6 @@ export default function Baptism({ b, s }: TemplateProps) {
           ['Male / Female', sexLabel(s.gender)],
           ['Name of Father', v(s, 'fatherName')],
           ['Name of Mother', v(s, 'motherName')],
-          ['Parish', v(s, 'parish')],
           ['Diocese', v(s, 'diocese')],
           ['Place of Birth', v(s, 'placeOfBirth')],
           ['Date of Birth', dt(s.dateOfBirth)],

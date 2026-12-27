@@ -15,9 +15,14 @@ public static class SystemEndpoints
         // the backups folder; the daily automatic backups carry on as before).
         app.MapGet("/api/backup/download", async (BackupService s, ParishDbContext db) =>
         {
+            // the copy has no administrator password in it (see CopyForDownloadAsync)
             var temp = await s.CopyForDownloadAsync();
-            db.Log("BackupDownloaded", "Backup downloaded from the dashboard");
-            await db.SaveChangesAsync();
+            try
+            {
+                db.Log("BackupDownloaded", "Backup downloaded from the top bar (without the administrator password)");
+                await db.SaveChangesAsync();
+            }
+            catch { File.Delete(temp); throw; }
             var stream = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Delete, 81920, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
             return Results.File(stream, "application/vnd.sqlite3", $"CDMS-backup-{DateTime.Now:yyyy-MM-dd-HHmm}.db");
         });

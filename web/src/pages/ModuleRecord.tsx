@@ -1,3 +1,4 @@
+import { setField } from '../exclusive'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -16,6 +17,7 @@ import { IssueCertificateButton } from '../components/certificates'
 import { HistoryDialog } from '../components/history'
 import { DeleteRecordButton } from '../components/deleteRecord'
 import { RegisterEditor, usesRegisterEditor } from '../components/RegisterEditor'
+import WardDashboard from './WardDashboard'
 import { listPath, recordPath, useModule, type FieldDef, type ModuleDef, type RecordData } from '../meta'
 
 /** Generic record screen: /m/:module/new, /m/:module/:id and /m/:module/:id/edit */
@@ -24,6 +26,8 @@ export default function ModuleRecord({ mode }: { mode: 'view' | 'edit' | 'new' }
   const { module, isLoading, error } = useModule(key)
   if (isLoading) return <Loading />
   if (error || !module) return <ErrorBox error={error ?? new Error('Unknown module.')} />
+  // A ward opens its own page: the ward at a glance (families, members, age groups, sacraments …)
+  if (mode === 'view' && module.key === 'wards') return <WardDashboard id={id!} />
   return mode === 'new' ? <NewRecord m={module} /> : <Existing m={module} id={id!} edit={mode === 'edit'} />
 }
 
@@ -137,6 +141,8 @@ export function RecordForm({ m, record, initial }: { m: ModuleDef; record?: Reco
     }
     return init
   })
+  // Family tomb: the family comes from the family page it was opened from (or is already set) and cannot be changed here.
+  const [familyLocked] = useState(() => m.key === 'tombs' && (!isNew || !!(initial?.familyId ?? sp.get('familyId'))))
   // Members: an empty Phone No. is filled from the family's phone (on Edit too)
   useFamilyPhone(m.key === 'parishioners' ? form : {}, (phone) => setForm((x) => ({ ...x, phone })))
   const [saved, setSaved] = useState(false)
@@ -173,9 +179,9 @@ export function RecordForm({ m, record, initial }: { m: ModuleDef; record?: Reco
               <Box sx={grid}>
                 {s.fields.map((f) => (
                   <Box key={f.key} sx={f.wide || f.type === 'LongText' ? { gridColumn: '1 / -1' } : undefined}>
-                    <FieldInput field={f} value={form[f.key]} error={errors[f.key]?.[0]} record={form}
+                    <FieldInput field={familyLocked && f.key === 'familyId' ? { ...f, readOnly: true } : f} value={form[f.key]} error={errors[f.key]?.[0]} record={form}
                       refTitle={form[`${f.key}Title`] as string | null}
-                      onChange={(v) => setForm((x) => ({ ...x, [f.key]: v }))} />
+                      onChange={(v) => setForm((x) => setField(x, f.key, v))} />
                   </Box>
                 ))}
               </Box>

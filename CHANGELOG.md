@@ -6,6 +6,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-27
+
+### Added
+- **Back button** at the left of the top bar on every page: returns to the page you were actually on before (not a fixed parent page). Saving a form replaces the form in that history, so Back after saving goes to where you were before the form.
+- **Family page: Show more / Show less**, as on the member page — the important details first (Athmasthithi No., family name, ward, house No., head of family, wife / husband, phone, address, ration card category, status), the rest on *Show more*.
+- **Family Tomb → Members to be buried:** a separate box **Add someone not in the family** (with an *Add* button, or Enter) for a person who is not in the family's members list; they are added to the same chips, in amber, while family members stay blue.
+- **Ward page:** clicking a ward in the Wards list opens the ward at a glance, worked out live from its families and members — tiles for families (with how many have no head of family), members (with deceased / moved out), married members and the average family size; men and women; ration card category (APL / BPL / not recorded); age groups; sacraments recorded (baptism, Holy Communion from 10, confirmation from 14, marriage date of married members); baptisms, marriages and deaths this year and last; the largest families; the most common occupations and education; religious vocations; and the birthdays and wedding anniversaries of the coming 30 days. Families, people and vocations open with a click; *Families*, *Print list*, *Edit* and *Delete* are at the top.
+
+### Changed
+- **Dashboard heading: *Logo on top* is now the default** (listed first under the colour-theme button → *Dashboard heading*). Computers where someone chose *Logo at left* keep it; everywhere else switches to *Logo on top*.
+- **Death certificate** now prints **Date of Baptism** (after *Date of Birth*), from the death entry's *Date of baptism*.
+- **Ward page → Print family list** (was *Print list*); its *Back* button returns to where it was opened from: the ward, the Wards list (*Print family list by ward*), Home (*Ward Lists & Reports*) or Families. On wide screens the print page's options and the list preview scroll separately within the window, so a long list no longer has to be scrolled to its end to reach its sideways scrollbar.
+- **Confirmation Register:** *Remarks* removed (no certificate prints it) — hidden everywhere like the other removed fields; stored values are kept.
+- **Family Tomb:** the family (*Family name*) is locked when the tomb comes from a family — opened from the family page, or an existing tomb — so it cannot be changed by mistake; it is still chosen when a tomb is started from the Family Tomb Register itself.
+- **Parish Settings:** after *Save* the app goes back to **Home**.
+- **Parish Today:** round **go to top / go to bottom** buttons at the bottom right, and the page's scrollbar on the right is always shown and easy to see (in the theme's accent) while the page is open.
+- **Married / Divorced** are one or the other, like radio buttons: ticking one clears the other on every form (Edit member, New member, the marriage section), and the server keeps it so (a divorced member with a marriage date is no longer turned back into "married" on save).
+- **Certificates:** the vicar's signature column is wider (the date | seal | signature columns are now 30 | 22 | 48 % instead of a third each), so almost every vicar's name fits on one line; a very long name still wraps.
+- **One certificate per type, entry and person — issuing again updates it.** If the certificate was already issued (same type, same register entry or member, and for the two-sided NOC the same groom / bride), *Issue* becomes **Update certificate**: it keeps the same certificate number, takes the new date of issue and signature, and adds a revision instead of a new certificate. The Issue window says so ("Certificate No. 2042 was already issued on … — issuing it again updates that certificate"), and the Certificate Center and the member page show "rev. 2".
+- **Update history** for every certificate (*History* on the print page): each issue and update with its date, date of issue, who signed, and what changed in the printed details since the line before (e.g. *Minister: Fr. Mathews → Mar George*). Certificates issued earlier start their history with "Issued (before history was kept)" the first time they are updated. (Database: `Certificates.Revision` and a new `CertificateRevisions` table, added automatically.)
+- **Removed register fields are now gone everywhere**, not only from new entries: they no longer show on Edit, in the register editor, on record pages, as list columns or filters, and the certificates no longer print them. Their stored values are kept, and editing an entry keeps them.
+  - Baptism: member link, Parish, Vicar, From other parish — the baptism certificate no longer prints *Parish*.
+  - Holy Communion: member and family links, Celebrant, Vicar.
+  - Confirmation: member and family links, Godfather / Godmother, Vicar, From other parish — the certificate no longer prints *Godfather / Godmother*.
+  - Betrothal: groom's and bride's member links, Vicar, Remarks — the three betrothal certificates no longer print *Remarks*.
+  - Marriage: Celebrants, Vicar, Date of betrothal, From other parish, Conversion.
+  - Death: member and family links, From other parish, Vicar.
+  - Family Tomb: Fee paid by, Ownership fee paid, Paid on, Burial details.
+
+### Fixed
+- **Download Backup no longer hands out the administrator password** (audit H-1). The button stays open to everyone, but the copy it gives has the password hashes blanked and the file rebuilt, so they cannot be recovered from it; every record is still in it. **Restoring keeps the parish's current administrator password** — for a downloaded copy (which has none) and for older backups (which used to bring back an old password). The temporary copy is always deleted, also when something fails, and a restore now also clears a leftover SQLite journal file.
+- **Issue Certificate page no longer crashes** when it is the first page loaded (F5 on it, a bookmark, or the first page after the program starts): a React hook ran after an early return, so the number of hooks changed between renders (audit M-12).
+- **Safety net instead of a blank screen** (audit M-15): if a page or a certificate cannot be drawn (e.g. an old record with unexpected data), a short message with *Try again* / *Go to Home* is shown — around the whole app, around each page (reset when you move to another page, so the sidebar and top bar stay usable), and around the certificate in the Issue window and on the print page.
+- **A register correction now reaches the member** (and the other way round). Saving a register entry — also from the certificate window just before issuing — copies each changed detail (baptism name, civil name, parents, gender, date of birth, baptism / communion / confirmation / marriage dates, spouse) to the linked member, and editing a member copies each changed detail to their Baptism, Holy Communion, Confirmation, Death, Betrothal and Marriage entries. A correction made in one register also reaches the member's other register entries that held the same old value (e.g. a father's name corrected in the Holy Communion entry also corrects the Confirmation and Baptism entries). A detail is copied when the other side had the same old value or nothing; a value deliberately entered differently there is never overwritten, and nothing is cleared. Before, only a *new* entry filled the member's empty *dates*.
+- **Every screen shows a change at once:** after any save, everything on screen is fetched again (member page with *Show more*, family page and tree, lists, Parish Today, Needs attention, reports, search). Before, each save refreshed only a few lists and other pages kept their copy for up to 30 seconds.
+- **Certificate Center list:** after a correction, the certificates printed from that record list the corrected name and house (a reprint already used the corrected details).
+
 ## [1.8.0] - 2026-12-24
 
 ### Changed

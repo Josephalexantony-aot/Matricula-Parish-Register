@@ -257,3 +257,9 @@ html[data-motion="off"] .celebrations-track { flex-wrap: wrap !important; justif
 html[data-motion="off"] .celebration-tile.copy { display: none !important; }
 html[data-motion="off"] .logo-halo .logo-ring { opacity: 0; }
 html[data-motion="off"] .logo-halo .logo-ring:nth-of-type(2) { opacity: 0.35; transform: scale(1.15); }
+
+/* Parish Today: the page's scrollbar on the right, always shown and easy to see. */
+html.page-scrollbar { overflow-y: scroll; scrollbar-width: auto; scrollbar-color: rgba(var(--accent-rgb), 0.6) rgba(var(--accent-rgb), 0.08); }
+html.page-scrollbar::-webkit-scrollbar { width: 12px; }
+html.page-scrollbar::-webkit-scrollbar-track { background: rgba(var(--accent-rgb), 0.08); }
+html.page-scrollbar::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.6); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }

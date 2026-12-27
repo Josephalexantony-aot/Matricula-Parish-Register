@@ -19,7 +19,6 @@ export default function Confirmation({ b, s }: TemplateProps) {
           ['Date of Birth', dt(s.dateOfBirth)],
           ['Date of Baptism', dt(s.dateOfBaptism)],
           ['Date of Confirmation', dt(s.dateOfConfirmation)],
-          ['Godfather / Godmother', v(s, 'godparent')],
           ['Place of Confirmation', v(s, 'placeOfConfirmation')],
           ['Minister', v(s, 'minister')],
         ]}

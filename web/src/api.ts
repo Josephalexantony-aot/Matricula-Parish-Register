@@ -147,7 +147,7 @@ export interface ParishionerDetail {
   notes: string | null
   family: { id: string; name: string; familyNo: number | null; status: string; ward: string | null } | null
   baptismRecords: { id: string; registrationNo: string | null; dateOfBaptism: string | null; baptismName: string }[]
-  certificates: { id: string; serialNo: number; typeKey: string; certificateType: string; issueDate: string | null; sourceId: string | null; party: string | null }[]
+  certificates: { id: string; serialNo: number; typeKey: string; certificateType: string; issueDate: string | null; sourceId: string | null; party: string | null; revision?: number }[]
   religious: { id: string; name: string; category: string | null; congregation: string | null; ordinationDate: string | null; professionDate: string | null }[]
 }
 
@@ -225,6 +225,8 @@ export interface CertificateRow {
   imported?: boolean
   /** Number printed on the original certificate (old system). */
   originalNo?: number | null
+  /** 1 when first issued; higher after it was issued again (updated). */
+  revision?: number
 }
 
 export interface CertificateDetail extends CertificateRow {

@@ -14,7 +14,6 @@ export default function NocMarriage({ b, s }: TemplateProps) {
           ['Proposed Marriage Place', v(s, 'proposedMarriagePlace')],
           ['Proposed Marriage Date', dt(s.dateOfProposedMarriage)],
           ['Details of permission/dispensation if any', v(s, 'permissionDetails')],
-          ['Remarks', v(s, 'remarks')],
         ]}
       />
     </Certificate>

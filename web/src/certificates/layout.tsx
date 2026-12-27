@@ -82,20 +82,22 @@ function Letterhead({ b }: { b: CertificateBundle }) {
 function Footer({ b }: { b: CertificateBundle }) {
   const c = b.certificate
   const signer = c.signedBy || (c.issuedBy === 'Asst. Vicar' ? b.parish.assistantVicarName : b.parish.vicarName) || ''
-  const td: CSSProperties = { padding: '1mm 0', verticalAlign: 'top', width: '33%' }
+  // date | seal | signature: the signature column is the widest, so most vicars' names stay on one line (long ones still wrap)
+  const td: CSSProperties = { padding: '1mm 0', verticalAlign: 'top' }
+  const cols = ['30%', '22%', '48%']
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '14mm', fontSize: '12pt', breakInside: 'avoid' }}>
       <tbody>
         <tr>
-          <td style={td}>Date: {dt(c.issueDate)}</td>
-          <td style={td} />
+          <td style={{ ...td, width: cols[0] }}>Date: {dt(c.issueDate)}</td>
+          <td style={{ ...td, width: cols[1] }} />
           {/* the signature block sits at the right; the name and "Vicar" under it are left-aligned within it */}
-          <td style={{ ...td, textAlign: 'left', paddingLeft: '10mm' }}>{signer}</td>
+          <td style={{ ...td, width: cols[2], textAlign: 'left', paddingLeft: '6mm' }}>{signer}</td>
         </tr>
         <tr>
           <td style={td} />
           <td style={{ ...td, textAlign: 'center' }}>Seal</td>
-          <td style={{ ...td, textAlign: 'left', paddingLeft: '10mm' }}>{c.issuedBy ?? ''}</td>
+          <td style={{ ...td, textAlign: 'left', paddingLeft: '6mm' }}>{c.issuedBy ?? ''}</td>
         </tr>
       </tbody>
     </table>

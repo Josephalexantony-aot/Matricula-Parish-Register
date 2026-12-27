@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { DeleteRecordButton } from '../components/deleteRecord'
@@ -8,7 +8,7 @@ import {
 } from '@mui/material'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import PersonAddIcon from '@mui/icons-material/PersonAddOutlined'
-import { Network } from 'lucide-react'
+import { ChevronDown, ChevronUp, Network } from 'lucide-react'
 import { useAuth } from '../auth'
 import { api, type FamilyDetail, type LinkedRegisterEntry } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
@@ -91,7 +91,11 @@ export function RegisterList({ entries, empty }: { entries: LinkedRegisterEntry[
   )
 }
 
+/** Shown at once on the family page; the rest open with "Show more" (as on the member page). */
+const FAMILY_KEY_FIELDS = ['familyNo', 'name', 'wardId', 'houseNo', 'headPerson', 'headSpouseDetails', 'phone', 'address', 'economicCategory', 'status']
+
 export default function FamilyDetailPage() {
+  const [more, setMore] = useState(false)
   const { id } = useParams()
   const nav = useNavigate()
   const { canEdit } = useAuth()
@@ -141,7 +145,19 @@ export default function FamilyDetailPage() {
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' }, mb: 3 }}>
         <Card>
           <CardContent>
-            {module && r ? <FieldSections fields={module.fields} record={r} /> : rec.error ? <ErrorBox error={rec.error} /> : <Loading />}
+            {module && r ? (
+              <>
+                {/* the important details; the rest open with Show more */}
+                <FieldSections record={r} fields={module.fields.filter((x) => FAMILY_KEY_FIELDS.includes(x.key))
+                  .sort((a, b) => FAMILY_KEY_FIELDS.indexOf(a.key) - FAMILY_KEY_FIELDS.indexOf(b.key)).map((x) => ({ ...x, section: null }))} />
+                {more && <><Divider sx={{ my: 2 }} /><FieldSections fields={module.fields} record={r} skip={FAMILY_KEY_FIELDS} /></>}
+                <Box sx={{ textAlign: 'center', mt: 1.5 }}>
+                  <Button size="small" onClick={() => setMore((x) => !x)} endIcon={more ? <ChevronUp size={16} /> : <ChevronDown size={16} />}>
+                    {more ? 'Show less' : 'Show more'}
+                  </Button>
+                </Box>
+              </>
+            ) : rec.error ? <ErrorBox error={rec.error} /> : <Loading />}
           </CardContent>
         </Card>
         <Stack spacing={3}>

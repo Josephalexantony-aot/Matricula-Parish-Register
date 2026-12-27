@@ -17,7 +17,7 @@ export default function WardsPage() {
           <Button size="small" variant="outlined" startIcon={<Home size={15} />} component={RouterLink} to={`/families?ward=${r.id}`}>Families</Button>
         )}
         extraActions={
-        <Button variant="outlined" startIcon={<Printer size={18} />} component={RouterLink} to="/reports/family-list">Print family list by ward</Button>
+        <Button variant="outlined" startIcon={<Printer size={18} />} component={RouterLink} to="/reports/family-list?from=wards">Print family list by ward</Button>
       } />
       {m.module && <NewRecordDialog m={m.module} open={adding} onClose={() => setAdding(false)} />}
     </>

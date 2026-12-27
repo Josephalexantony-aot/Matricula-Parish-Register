@@ -101,4 +101,6 @@ public sealed class ModuleContext(ParishDbContext db, bool isNew, Dictionary<str
     /// <summary>Things the save also did (e.g. updated the linked member), shown to the user afterwards.</summary>
     public List<string> Notes { get; } = [];
     public void Note(string message) => Notes.Add(message);
+    /// <summary>Other records this save changed (e.g. the linked member), so what is derived from them can be refreshed.</summary>
+    public HashSet<Guid> Touched { get; } = [];
 }

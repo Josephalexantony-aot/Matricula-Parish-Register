@@ -13,6 +13,7 @@ public partial class ParishDbContext(DbContextOptions<ParishDbContext> options, 
     public DbSet<Parishioner> Parishioners => Set<Parishioner>();
     public DbSet<BaptismRecord> BaptismRecords => Set<BaptismRecord>();
     public DbSet<CertificateIssue> Certificates => Set<CertificateIssue>();
+    public DbSet<CertificateRevision> CertificateRevisions => Set<CertificateRevision>();
     public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();

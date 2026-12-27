@@ -121,7 +121,7 @@ public static class ParishEndpoints
             var certificates = await db.Certificates.AsNoTracking()
                 .Where(c => c.ParishionerId == id)
                 .OrderByDescending(c => c.SerialNo)
-                .Select(c => new { c.Id, c.SerialNo, c.TypeKey, c.CertificateType, c.IssueDate, c.SourceId, c.Party })
+                .Select(c => new { c.Id, c.SerialNo, c.TypeKey, c.CertificateType, c.IssueDate, c.SourceId, c.Party, revision = c.Revision < 1 ? 1 : c.Revision })
                 .ToListAsync();
             var religious = await db.Set<ReligiousMember>().AsNoTracking()
                 .Where(r => r.ParishionerId == id)

@@ -228,7 +228,7 @@ export default function ReportsPage() {
 }
 
 /** One number with its icon: a clickable glass tile (families, members, a register…). */
-function Tile({ label, value, note, warn, icon, accent, loading, onClick, share }: {
+export function Tile({ label, value, note, warn, icon, accent, loading, onClick, share }: {
   label: string; value?: number; note?: string | null; warn?: string | null; icon: LucideIcon; accent: Accent; loading?: boolean; onClick?: () => void; share?: number
 }) {
   return (

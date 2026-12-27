@@ -65,7 +65,7 @@ function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainRefere
     const first = firstColumns.map((k) => all.find((c) => c.key === k)).filter((c): c is FieldDef => !!c)
     return [...first, ...all.filter((c) => !firstColumns.includes(c.key))]
   }, [m, firstColumns])
-  const filterFields = m.fields.filter((f) => f.filter)
+  const filterFields = m.fields.filter((f) => f.filter && !f.hidden)
   const filters = Object.fromEntries(filterFields.map((f) => [f.key, sp.get(f.key) ?? '']))
 
   const list = useQuery({

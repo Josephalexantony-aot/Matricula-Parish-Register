@@ -293,6 +293,9 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
 
         if (isNew) db.Set<T>().Add(entity);
         await db.SaveChangesAsync();
+        // Certificates printed from this record (or from one the save also changed) list the corrected name and house.
+        if (!isNew || ctx.Touched.Count > 0)
+            await Cdms.Api.Endpoints.CertificateEndpoints.RefreshNamesAsync(db, registry, [entity.Id, .. ctx.Touched]);
         return (entity.Id, [], ctx.Notes);
     }
 

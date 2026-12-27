@@ -1,3 +1,4 @@
+import { ErrorBoundary } from './ErrorBoundary'
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -10,7 +11,7 @@ import { templates, type CertificateBundle } from '../certificates'
 import { dt, sexLabel } from '../certificates/layout'
 import { FieldInput } from './fields'
 import { DateInput } from './DateInput'
-import { todayIso } from '../format'
+import { fmtDate, todayIso } from '../format'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Loading } from './common'
 import { useModule, type CertificateTypeRef, type FieldDef, type RecordData } from '../meta'
@@ -45,6 +46,13 @@ export function CertificatePreview({ type, module, recordId, party: initialParty
     queryFn: () => api.get<CertificateBundle>(`/certificates/preview${qs({ type: type.key, recordId, party: party ?? undefined })}`),
     gcTime: 0,
   })
+  // Already issued (same type, record and person)? Then issuing updates that certificate instead of adding a new one.
+  const existing = useQuery({
+    queryKey: ['certificate-existing', type.key, recordId, party ?? null],
+    queryFn: () => api.get<{ certificate: { id: string; serialNo: number; legacyId: number | null; issueDate: string | null; revision: number } | null }>(
+      `/certificates/existing${qs({ type: type.key, recordId, party: type.parties ? party ?? undefined : undefined })}`),
+  })
+  const prior = existing.data?.certificate ?? null
   const [draft, setDraft] = useState<RecordData | null>(null)
   useEffect(() => { if (bundle.data?.source && !draft) setDraft(bundle.data.source as RecordData) }, [bundle.data, draft])
   // who signs: Vicar / Asst. Vicar and the name printed above it (defaults from Parish settings; editable here)
@@ -63,7 +71,7 @@ export function CertificatePreview({ type, module, recordId, party: initialParty
   }), [draft])
   useEffect(() => { if (read.current.size !== usedKeys.length) setUsedKeys([...read.current]) })
 
-  const editable = (def?.fields ?? []).filter((f) => !f.readOnly)
+  const editable = (def?.fields ?? []).filter((f) => !f.readOnly && !f.hidden)
   const shown = editable.filter((f) => usedKeys.includes(f.key))
   const original = bundle.data?.source as RecordData | undefined
   const changed = !!draft && !!original && editable.some((f) => (draft[f.key] ?? null) !== (original[f.key] ?? null))
@@ -110,7 +118,7 @@ export function CertificatePreview({ type, module, recordId, party: initialParty
       <Dialog open onClose={() => { if (!save.isPending) onClose() }} fullScreen>
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pb: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            Issue: {type.name}{party ? ` — ${party}` : ''}
+            {prior ? 'Update' : 'Issue'}: {type.name}{party ? ` — ${party}` : ''}
             <Typography variant="body2" color="text.secondary">
               Check the certificate. Click any line on it to find that detail on the right; corrections show on the certificate as you type
               and are saved in the {def?.singular.toLowerCase() ?? 'record'} when you issue.
@@ -134,7 +142,7 @@ export function CertificatePreview({ type, module, recordId, party: initialParty
                         boxShadow: '0 1px 2px rgba(0,0,0,0.08), 0 18px 50px -14px rgba(var(--accent-rgb),0.45)',
                         '& tr:hover td, & p:hover': { backgroundColor: 'rgba(28,126,214,0.08)' },
                       }}>
-                        <Template b={live} s={live.source!} />
+                        <ErrorBoundary what="The certificate" compact><Template b={live} s={live.source!} /></ErrorBoundary>
                       </Box>
                     </Box>
                     {/* only the details this certificate prints */}
@@ -149,6 +157,12 @@ export function CertificatePreview({ type, module, recordId, party: initialParty
                           <Alert severity="warning" sx={{ mb: 1.5 }}>
                             The parish details (name, place, diocese) are not filled in, so the heading prints without them. You can still issue and
                             print; fill them in under Parish Settings for later certificates.
+                          </Alert>
+                        )}
+                        {prior && (
+                          <Alert severity="info" sx={{ mb: 1.5 }}>
+                            Certificate No. {prior.legacyId ?? prior.serialNo} was already issued{prior.issueDate ? ` on ${fmtDate(prior.issueDate)}` : ''}.
+                            Issuing it again <b>updates that certificate</b> (same number, revision {prior.revision + 1}); the change is kept in its update history.
                           </Alert>
                         )}
                         {/* the signature: who signs, and the name printed above "Vicar" */}
@@ -199,7 +213,7 @@ export function CertificatePreview({ type, module, recordId, party: initialParty
             ? <Typography variant="body2" color="error" sx={{ mr: 'auto' }}>{errors.settings?.[0] ?? errors.party?.[0] ?? (Object.keys(errors).length ? 'Please correct the highlighted fields.' : save.error.message)}</Typography>
             : changed && <Typography variant="body2" color="warning.main" sx={{ mr: 'auto' }}>You have corrected some details: they will be saved in the register.</Typography>}
           <Button onClick={onClose} disabled={save.isPending}>Cancel</Button>
-          <Button variant="contained" onClick={() => save.mutate()} disabled={!live || save.isPending}>{save.isPending ? 'Issuing…' : changed ? 'Save & issue' : 'Issue'}</Button>
+          <Button variant="contained" onClick={() => save.mutate()} disabled={!live || save.isPending}>{save.isPending ? (prior ? 'Updating…' : 'Issuing…') : prior ? (changed ? 'Save & update certificate' : 'Update certificate') : changed ? 'Save & issue' : 'Issue'}</Button>
         </DialogActions>
       </Dialog>
     </>

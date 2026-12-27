@@ -35,8 +35,9 @@ export const PALETTES: ThemePalette[] = [
 /** The dashboard heading: logo at the left with the text beside it, or logo on top with the text centred under it. */
 export type HeadingLayout = 'left' | 'top'
 /** `motion`: false stops every animation (the opening animation, glows, rings, clouds, mist, floating tiles, waves). */
-interface Appearance { palette: string; gray: boolean; heading: HeadingLayout; motion: boolean }
-const DEFAULT: Appearance = { palette: 'sky', gray: false, heading: 'left', motion: true }
+/** `headingChosen`: someone picked the layout on this computer (otherwise the default, Logo on top, applies). */
+interface Appearance { palette: string; gray: boolean; heading: HeadingLayout; headingChosen?: boolean; motion: boolean }
+const DEFAULT: Appearance = { palette: 'sky', gray: false, heading: 'top', motion: true }
 const STORAGE = 'cdms.appearance'
 
 function load(): Appearance {
@@ -45,7 +46,10 @@ function load(): Appearance {
     return {
       palette: PALETTES.some((p) => p.key === v?.palette) ? v!.palette! : DEFAULT.palette,
       gray: !!v?.gray,
-      heading: v?.heading === 'top' ? 'top' : 'left',
+      // Logo on top is the default (since 1.9.0); "Logo at left" stays only where someone chose it. (The look is saved as
+      // soon as the app opens, so the old default "left" was stored everywhere without anyone choosing it.)
+      heading: v?.headingChosen && v.heading === 'left' ? 'left' : 'top',
+      headingChosen: !!v?.headingChosen,
       motion: v?.motion !== false,
     }
   } catch { return DEFAULT }
@@ -102,7 +106,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     setPalette: (key) => setA((x) => ({ ...x, palette: key })),
     setGray: (gray) => setA((x) => ({ ...x, gray })),
     heading: a.heading,
-    setHeading: (heading) => setA((x) => ({ ...x, heading })),
+    setHeading: (heading) => setA((x) => ({ ...x, heading, headingChosen: true })),
     motion: a.motion,
     setMotion: (motion) => setA((x) => ({ ...x, motion })),
     reset: () => setA(DEFAULT),
@@ -281,7 +285,7 @@ export function AppearanceButton({ buttonSx }: { buttonSx?: object }) {
           <Box sx={{ mt: 1.75, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
             <Typography sx={{ fontWeight: 700, mb: 1 }}>Dashboard heading</Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
-              {([['left', 'Logo at left', 'Text beside it'], ['top', 'Logo on top', 'Text centred below']] as const).map(([key, label, sub]) => {
+              {([['top', 'Logo on top', 'Text centred below'], ['left', 'Logo at left', 'Text beside it']] as const).map(([key, label, sub]) => {
                 const on = heading === key
                 return (
                   <ButtonBase key={key} onClick={() => setHeading(key)} aria-pressed={on} sx={{

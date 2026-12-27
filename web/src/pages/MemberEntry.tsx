@@ -1,3 +1,4 @@
+import { setField } from '../exclusive'
 import { Fragment, useState } from 'react'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -34,7 +35,7 @@ const SPECS: SectionSpec[] = [
   { key: 'baptism', title: 'Baptism', register: 'Baptism Register', module: 'baptisms', memberFields: ['baptismDate'],
     fields: ['registrationNo', 'placeOfBirth', 'baptisedAt', 'baptisedBy', 'godfather', 'godmother', 'remarks'] },
   { key: 'confirmation', title: 'Confirmation', register: 'Confirmation Register', module: 'confirmations', memberFields: ['confirmationDate'],
-    fields: ['registrationNo', 'placeOfConfirmation', 'minister', 'remarks'] },
+    fields: ['registrationNo', 'placeOfConfirmation', 'minister'] },
   { key: 'communion', title: 'First Holy Communion', register: 'Holy Communion Register', module: 'communions', memberFields: ['holyCommunionDate'],
     fields: ['registrationNo', 'placeOfCommunion', 'minister', 'remarks'] },
   { key: 'marriage', title: 'Marriage', register: 'Marriage Register', module: 'marriages', memberFields: ['isMarried', 'marriageDate', 'spouseName', 'isDivorced'],
@@ -138,7 +139,7 @@ function MemberEntry({ member, modules }: { member: ModuleDef; modules: ModuleDe
   const memberInput = (f: FieldDef, autoFocus = false) => (
     <Box key={f.key} sx={wide(f)}>
       <FieldInput field={f} value={m[f.key]} error={errors[f.key]?.[0]} autoFocus={autoFocus}
-        refTitle={m[`${f.key}Title`] as string | null} onChange={(v) => setM((x) => ({ ...x, [f.key]: v }))} />
+        refTitle={m[`${f.key}Title`] as string | null} onChange={(v) => setM((x) => setField(x, f.key, v))} />
     </Box>
   )
   const back = sp.get('returnTo')

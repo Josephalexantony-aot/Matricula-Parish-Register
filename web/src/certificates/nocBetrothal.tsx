@@ -27,7 +27,6 @@ export default function NocBetrothal({ b, s }: TemplateProps) {
           ['Proposed Date of Betrothal', dt(s.dateOfBetrothal)],
           ['Place of Betrothal', v(s, 'placeOfBetrothal')],
           ['Dispensation/Permission if any', v(s, 'permissionDetails')],
-          ['Remarks', v(s, 'remarks')],
         ]}
       />
     </Certificate>

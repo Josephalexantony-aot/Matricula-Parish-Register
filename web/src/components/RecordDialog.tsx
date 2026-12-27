@@ -1,3 +1,4 @@
+import { setField } from '../exclusive'
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
@@ -61,7 +62,7 @@ export function NewRecordDialog({ m, open, onClose, fieldKeys, initial, onSaved,
                 <Box key={f.key} sx={two && (f.wide || f.type === 'LongText') ? { gridColumn: '1 / -1' } : undefined}>
                   <FieldInput field={f} value={values[f.key]} error={errors[f.key]?.[0]} autoFocus={f === fields[0]}
                     refTitle={values[`${f.key}Title`] as string | null}
-                    onChange={(v) => setForm((x) => ({ ...x, [f.key]: v }))} />
+                    onChange={(v) => setForm((x) => setField(x, f.key, v))} />
                 </Box>
               ))}
             </Box>

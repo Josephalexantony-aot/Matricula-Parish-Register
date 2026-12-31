@@ -32,10 +32,12 @@ export function Splash() {
     const t = window.setTimeout(() => setStage('done'), FADE_MS)
     return () => window.clearTimeout(t)
   }, [stage])
+  // the product tour waits for this on the first visit
+  useEffect(() => { if (stage === 'done') window.dispatchEvent(new Event('cdms-splash-done')) }, [stage])
   if (stage === 'done' || !motion) return null
 
   return (
-    <Box onClick={() => setStage('fade')} role="presentation" title="Click to skip" sx={{
+    <Box data-splash onClick={() => setStage('fade')} role="presentation" title="Click to skip" sx={{
       position: 'fixed', inset: 0, zIndex: 2000, display: 'grid', placeItems: 'center', cursor: 'pointer',
       // white, like the animation's own background (its edges fade to white too, so no border shows)
       background: '#ffffff',

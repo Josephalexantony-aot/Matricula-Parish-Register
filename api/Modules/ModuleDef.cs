@@ -42,6 +42,8 @@ public sealed record FieldDef(string Key, string Label, FieldType Type = FieldTy
     public bool HideOnNew { get; set; }
     /// <summary>Never shown on a form or a record page (kept for the title, list and search, e.g. a name filled in on save).</summary>
     public bool Hidden { get; init; }
+    /// <summary>Required on the record's own form and once saved, but a new record made elsewhere (e.g. from the member form) may leave it empty.</summary>
+    public bool AutoOnNew { get; init; }
     /// <summary>A special input on the form, e.g. "familyMembers": pick members of the family chosen in the form (stored as "name, name").</summary>
     public string? Input { get; init; }
     /// <summary>Malayalam text: rendered with a Malayalam-capable font.</summary>
@@ -73,6 +75,10 @@ public sealed class ModuleDef
     public int Order { get; init; }
     /// <summary>Hidden from the menu (reached from other screens only).</summary>
     public bool HiddenInMenu { get; init; }
+    /// <summary>Fields sent with every list row although not shown as columns (e.g. the date of birth for the Members list's Age).</summary>
+    public string[] ListData { get; init; } = [];
+    /// <summary>For an <see cref="ExtraSorts"/> key: a true/false test whose "true" rows always come last (e.g. no date of birth).</summary>
+    public Dictionary<string, System.Linq.Expressions.LambdaExpression>? ExtraSortsLast { get; init; }
     /// <summary>Custom screen in the web app instead of the generic one (e.g. "families").</summary>
     public string? CustomRoute { get; init; }
     public bool AllowCreate { get; init; } = true;

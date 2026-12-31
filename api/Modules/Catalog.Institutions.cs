@@ -42,7 +42,7 @@ public static partial class Catalog
                 new("institutionId", "Institution", Reference) { Ref = "institutions", Required = true, List = true, Filter = true },
                 new("name", "Name") { Required = true, List = true, Search = true, MaxLength = 250 },
                 new("familyName", "Family name") { List = true, Search = true },
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners", Help = "Link to the parish directory, if a parishioner." },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners", Help = "Link to the parish directory, if a member." },
                 new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
                 new("joiningDate", "Joining date", Date) { List = true },
                 new("feesPaid", "Fees paid", FieldType.Decimal),
@@ -104,7 +104,7 @@ public static partial class Catalog
             Fields =
             [
                 new("organizationId", "Organisation", Reference) { Ref = "piousOrganizations", Required = true, List = true, Filter = true },
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners", Help = "Pick the person; the name is filled in from the directory." },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners", Help = "Pick the person; the name is filled in from the directory." },
                 new("name", "Name") { List = true, Search = true, MaxLength = 150 },
                 new("role", "Role / office") { List = true },
                 new("startDate", "From", Date) { List = true },
@@ -116,7 +116,7 @@ public static partial class Catalog
             Validate = (rec, ctx) =>
             {
                 var m = (PiousOrgMember)rec;
-                if (string.IsNullOrWhiteSpace(m.Name) && m.ParishionerId is null) ctx.Error("name", "Enter a name or pick a parishioner.");
+                if (string.IsNullOrWhiteSpace(m.Name) && m.ParishionerId is null) ctx.Error("name", "Enter a name or pick a member.");
                 if (m.EndDate < m.StartDate) ctx.Error("endDate", "The end date is before the start date.");
                 return Task.CompletedTask;
             },
@@ -138,7 +138,7 @@ public static partial class Catalog
                 new("prefix", "Prefix", Select) { Options = Prefixes, AllowOther = true },
                 new("name", "Name") { Required = true, List = true, Search = true, MaxLength = 100 },
                 new("houseName", "House name") { List = true, Search = true },
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners" },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners" },
                 new("class", "Class") { List = true, Filter = true, Section = "Teaching" },
                 new("division", "Section / division"),
                 new("subject", "Subject"),
@@ -160,7 +160,7 @@ public static partial class Catalog
                 new("name", "Name") { Required = true, List = true, Search = true, MaxLength = 100 },
                 new("baptismName", "Baptism name") { Search = true },
                 new("houseName", "House name") { List = true, Search = true },
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners" },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners" },
                 new("class", "Class") { List = true, Filter = true, Section = "Class" },
                 new("batch", "Batch (year)", Integer) { List = true, Filter = true },
                 new("entryDate", "Entry date", Date),

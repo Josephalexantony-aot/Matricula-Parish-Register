@@ -1,10 +1,11 @@
+import { DeleteCertificateButton } from '../components/DeleteCertificate'
 import { useState } from 'react'
-import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
+import { Link as RouterLink, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { DeleteRecordButton } from '../components/deleteRecord'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import AddIcon from '@mui/icons-material/Add'
-import { Alert, Box, Breadcrumbs, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
+import { Alert, Box, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import { ChevronDown, ChevronUp, Cross, Printer } from 'lucide-react'
 import { useAuth } from '../auth'
 import { api, type LinkedRegisterEntry, type ParishionerDetail } from '../api'
@@ -42,10 +43,12 @@ interface CertRow {
   note: string | null
   /** why it cannot be issued (no register entry) */
   missing: string | null
+  /** no register entry yet: Issue opens a new entry pre-filled from the member, with this certificate shown */
+  newEntry?: string
 }
 
 /** Every certificate that can be issued to this person: the member certificates, and those of the registers they have an entry in. */
-function certificateRows(modules: ModuleDef[], personId: string, entries: LinkedRegisterEntry[]): CertRow[] {
+function certificateRows(modules: ModuleDef[], personId: string, entries: LinkedRegisterEntry[], female: boolean): CertRow[] {
   const rows: CertRow[] = []
   const member = modules.find((m) => m.key === 'parishioners')
   for (const t of member?.certificates ?? [])
@@ -62,6 +65,14 @@ function certificateRows(modules: ModuleDef[], personId: string, entries: Linked
       }
     }
   }
+  // The NOC for betrothal (Form A) is always offered, like the godparent certificate: without a betrothal entry yet, Issue
+  // opens a new one-sided entry filled in from the member, with the NOC shown, to check, save and issue.
+  const noc = modules.find((x) => x.key === 'betrothals')?.certificates.find((t) => t.key === 'nocBetrothal')
+  if (noc && !entries.some((e) => e.module === 'betrothals')) {
+    const party = female ? 'Bride' : 'Groom'
+    rows.push({ key: 'betrothals-nocBetrothal-new', type: noc, module: 'betrothals', recordId: null, party, note: 'No betrothal entry yet: Issue starts one from this member.', missing: null,
+      newEntry: `/m/betrothals/new?fromParishioner=${personId}&cert=nocBetrothal&party=${party}&returnTo=${encodeURIComponent(`/parishioners/${personId}`)}` })
+  }
   return rows
 }
 
@@ -70,9 +81,6 @@ export default function ParishionerDetailPage() {
   const { canEdit } = useAuth()
   const { module } = useModule('parishioners')
   const meta = useMeta()
-  // Opened from the Members list: the breadcrumb leads back there (with its search) instead of to the family.
-  const from = (useLocation().state as { from?: string } | null)?.from
-  const fromMembers = !!from && from.startsWith('/parishioners')
   const [more, setMore] = useState(false)
   const [cert, setCert] = useState<CertRow | null>(null)
   const extra = useQuery({ queryKey: ['parishioner', id], queryFn: () => api.get<Extra>(`/parishioners/${id}`) })
@@ -93,21 +101,12 @@ export default function ParishionerDetailPage() {
   const baptismCount = entries.filter((e) => e.module === 'baptisms').length
   const keyFields = (module?.fields ?? []).filter((f) => KEY_FIELDS.includes(f.key))
     .sort((a, b) => KEY_FIELDS.indexOf(a.key) - KEY_FIELDS.indexOf(b.key)).map((f) => ({ ...f, section: null }))
-  const certRows = certificateRows(meta.data?.modules ?? [], p.id, entries)
+  const certRows = certificateRows(meta.data?.modules ?? [], p.id, entries, p.gender === 'F')
   const issued = (row: CertRow) => certificates.filter((c) => c.typeKey === row.type.key && (row.recordId === null || c.sourceId === row.recordId)
     && (!row.party || !c.party || c.party === row.party))
 
   return (
     <>
-      <Breadcrumbs sx={{ mb: 1 }}>
-        {fromMembers
-          ? <Link component={RouterLink} to={from!} underline="hover" color="inherit">Members</Link>
-          : [
-              <Link key="f" component={RouterLink} to="/families" underline="hover" color="inherit">Families</Link>,
-              p.family && <Link key="fam" component={RouterLink} to={`/families/${p.family.id}`} underline="hover" color="inherit">{p.family.name}</Link>,
-            ]}
-        <Typography color="text.primary">{p.name}</Typography>
-      </Breadcrumbs>
       <PageHeader
         title={
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -191,10 +190,14 @@ export default function ParishionerDetailPage() {
                           : <Link href={`/certificates/${done[0].id}/print`} target="_blank" underline="hover" color="inherit" title={`No. ${done[0].serialNo} — open to reprint`}>
                               {fmtDate(done[0].issueDate)}{(done[0].revision ?? 1) > 1 ? ` · rev. ${done[0].revision}` : ''}
                             </Link>}
+                        {done.length > 0 && <DeleteCertificateButton id={done[0].id} label={`${row.type.name} No. ${done[0].serialNo}`} />}
                       </TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                         {!row.missing && row.recordId && (
                           canEdit && <Button size="small" variant="contained" startIcon={<Printer size={15} />} onClick={() => setCert(row)}>Issue</Button>
+                        )}
+                        {row.newEntry && canEdit && (
+                          <Button size="small" variant="contained" startIcon={<Printer size={15} />} component={RouterLink} to={row.newEntry}>Issue</Button>
                         )}
                       </TableCell>
                     </TableRow>

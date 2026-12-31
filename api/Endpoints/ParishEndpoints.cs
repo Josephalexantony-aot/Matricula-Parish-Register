@@ -42,7 +42,7 @@ public static class ParishEndpoints
                                      || EF.Functions.Like(f.HeadPerson ?? "", first, SearchText.Escape) || EF.Functions.Like(f.Place ?? "", first, SearchText.Escape) ? 0 : 1)
                        .ThenBy(f => f.Ward!.WardNo);
             var items = await ordered.ThenBy(f => f.FamilyNo).ThenBy(f => f.Name)
-                .Skip((Math.Max(page, 1) - 1) * pageSize).Take(Math.Clamp(pageSize, 1, 100))
+                .Skip(Paging.Skip(page, pageSize)).Take(Paging.Size(pageSize))
                 .Select(f => new
                 {
                     f.Id, f.FamilyNo, f.RegisterBookNo, f.RegisterPageNo, f.Name, f.NameMalayalam, f.HeadPerson, f.HouseNo, f.Place, f.Phone, f.Status,
@@ -83,21 +83,6 @@ public static class ParishEndpoints
         });
 
         // ------------------------------------------------------------ parishioners
-        // Everything needed to draw one family's tree: the family's head-parent fields and every member with the
-        // typed parent / spouse names. The tree itself is worked out in the browser (web/src/familyTree.ts).
-        api.MapGet("/families/{id:guid}/tree-data", async (ParishDbContext db, Guid id) =>
-        {
-            var family = await db.Families.AsNoTracking().Where(x => x.Id == id)
-                .Select(x => new { x.Id, x.Name, x.NameMalayalam, x.FamilyNo, x.HeadPerson, x.HeadFatherName, x.HeadMotherName, x.Status, ward = x.Ward == null ? null : x.Ward.Name })
-                .FirstOrDefaultAsync();
-            if (family is null) return Results.NotFound();
-            var members = await db.Parishioners.AsNoTracking().Where(p => p.FamilyId == id)
-                .OrderBy(p => p.SortOrder).ThenBy(p => p.DateOfBirth)
-                .Select(p => new { p.Id, p.Name, p.BaptismalName, p.NameMalayalam, p.Gender, p.FamilyPosition, p.IsFamilyHead, p.SortOrder, p.DateOfBirth, p.FatherName, p.MotherName, p.SpouseName, p.Status, p.MarriageDate })
-                .ToListAsync();
-            return Results.Ok(new { family, members });
-        });
-
         api.MapGet("/parishioners/{id:guid}", async (ParishDbContext db, Guid id) =>
         {
             var p = await db.Parishioners.AsNoTracking()

@@ -1,4 +1,17 @@
 import { ErrorBoundary } from './components/ErrorBoundary'
+import WardListPrint from './pages/WardListPrint'
+import ReligiousMembersPage from './pages/ReligiousMembers'
+import ReligiousListPrint from './pages/ReligiousListPrint'
+import UorMembers from './pages/UorMembers'
+import { resumeAdminKeep } from './components/DeleteCertificate'
+import TombsListPrint from './pages/TombsListPrint'
+import MarriageListPrint from './pages/MarriageListPrint'
+import MembersListPrint from './pages/MembersListPrint'
+import AttentionPrint from './pages/AttentionPrint'
+import MissingDatesPage from './pages/MissingDates'
+import MissingDatesPrint from './pages/MissingDatesPrint'
+import AalmasthithiBook from './pages/AalmasthithiBook'
+import { ProductTour, startTour } from './components/ProductTour'
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -6,9 +19,10 @@ import {
   Alert, Badge, Box, Snackbar, Button, ButtonBase, Collapse, Divider, IconButton, InputBase, Popover, Tooltip, Typography,
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
-import { ArrowLeft, Eraser, X,
+import { ArrowLeft, Compass, Eraser, X,
   BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, House, Houses, Lock, LockOpen,
   AlertTriangle, Church, MapPinned, Moon, ScrollText, Search, Settings as SettingsIcon, Sun, Users, type LucideIcon,
+  UserX,
 } from 'lucide-react'
 import { api, qs, type Settings } from './api'
 import { AdminGate, AuthGate, useAdminState } from './auth'
@@ -40,7 +54,6 @@ import ReviewPage from './pages/Review'
 import AttentionPage from './pages/Attention'
 import WardsPage from './pages/Wards'
 import FamilyListPrint from './pages/FamilyListPrint'
-import FamilyTreePage from './pages/FamilyTree'
 import RegistersPage from './pages/Registers'
 import ReportsPage from './pages/Reports'
 import { AuditLogPage, BackupsPage } from './pages/Admin'
@@ -110,6 +123,8 @@ function useResolvedMode(): 'light' | 'dark' {
 function Shell() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // A "delete, keep unlocked 5 minutes" still running (e.g. after a reload): lock when it ends.
+  useEffect(() => { resumeAdminKeep() }, [])
   // Leaving the administrator's pages (Backups, Data clean-up) locks them again at once.
   const qcShell = useQueryClient()
   const lastPath = useRef(pathname)
@@ -127,6 +142,7 @@ function Shell() {
       <Collapsed.Provider value={collapsed}>
         <Sidebar onToggle={() => setCollapsed((c) => !c)} />
       </Collapsed.Provider>
+      <ProductTour />
       <Box sx={{ ml: `${width + GAP * 2}px`, mr: `${GAP}px`, pt: `${GAP}px`, pb: 4, minWidth: 0, transition: 'margin-left .28s ease' }}>
         <Header />
         <Box component="main" sx={{ mt: 3, px: { xs: 0.5, md: 1 } }}>
@@ -139,14 +155,22 @@ function Shell() {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/families" element={<Families />} />
             <Route path="/reports/family-list" element={<FamilyListPrint />} />
+            <Route path="/reports/ward-list" element={<WardListPrint />} />
+            <Route path="/reports/aalmasthithi-book" element={<AalmasthithiBook />} />
             <Route path="/families/:id" element={<FamilyDetailPage />} />
-            <Route path="/families/:id/tree" element={<FamilyTreePage />} />
             <Route path="/parishioners" element={<MembersPage />} />
             <Route path="/parishioners/:id" element={<ParishionerDetailPage />} />
             <Route path="/m/wards" element={<WardsPage />} />
+            <Route path="/m/religiousMembers" element={<ReligiousMembersPage />} />
+            <Route path="/reports/religious-list" element={<ReligiousListPrint />} />
+            <Route path="/uor-members" element={<UorMembers />} />
+            <Route path="/reports/tombs-list" element={<TombsListPrint />} />
+            <Route path="/reports/marriage-list" element={<MarriageListPrint />} />
+            <Route path="/reports/members-list" element={<MembersListPrint />} />
             <Route path="/m/:module" element={<ModuleList />} />
             {/* New member (from Members or a family's Add member): the old +R form with the registers */}
             <Route path="/m/parishioners/new" element={<MemberEntryPage />} />
+            <Route path="/m/parishioners/:id/edit" element={<MemberEntryPage edit />} />
             <Route path="/m/:module/new" element={<ModuleRecord mode="new" />} />
             <Route path="/m/:module/:id" element={<CustomRedirect />} />
             <Route path="/m/:module/:id/edit" element={<ModuleRecord mode="edit" />} />
@@ -160,6 +184,9 @@ function Shell() {
             <Route path="/import" element={<ImportReportPage />} />
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/attention" element={<AttentionPage />} />
+            <Route path="/attention/print" element={<AttentionPrint />} />
+            <Route path="/attention/dates" element={<MissingDatesPage />} />
+            <Route path="/attention/dates/print" element={<MissingDatesPrint />} />
             <Route path="/cleanup" element={<AdminGate title="Data clean-up"><CleanupPage /></AdminGate>} />
             <Route path="*" element={<Typography>Page not found.</Typography>} />
           </Routes>
@@ -177,7 +204,7 @@ function NavLink({ to, label, sub, icon, accent, active, dense }: {
 }) {
   const collapsed = useContext(Collapsed)
   const link = (
-    <ButtonBase component={RouterLink} to={to} aria-label={label} sx={(t) => ({
+    <ButtonBase component={RouterLink} to={to} aria-label={label} data-tour={`nav:${to}`} sx={(t) => ({
       width: '100%', justifyContent: collapsed ? 'center' : 'flex-start', gap: 1.5, px: 1.25, py: dense ? 0.6 : 0.9, borderRadius: '14px', mb: 0.25,
       color: 'text.primary', textAlign: 'left', transition: 'background .18s ease, box-shadow .18s ease',
       '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.75)' },
@@ -230,7 +257,7 @@ function Sidebar({ onToggle }: { onToggle: () => void }) {
     })}>
       {/* Brand: the application name; the parish name sits under it. Clicking it collapses / expands the menu. */}
       <Tooltip title={collapsed ? 'Expand the menu' : 'Collapse the menu (icons only)'} placement="right">
-        <ButtonBase onClick={onToggle} aria-label={collapsed ? 'Expand the menu' : 'Collapse the menu'} aria-expanded={!collapsed}
+        <ButtonBase onClick={onToggle} data-tour="brand" aria-label={collapsed ? 'Expand the menu' : 'Collapse the menu'} aria-expanded={!collapsed}
           sx={{ display: 'block', textAlign: 'left', px: collapsed ? 0 : 2.25, pt: 2.25, pb: 1.5, borderRadius: '24px 24px 12px 12px',
             '&:hover': { backgroundColor: 'rgba(var(--accent-rgb), 0.06)' } }}>
           {collapsed
@@ -251,6 +278,7 @@ function Sidebar({ onToggle }: { onToggle: () => void }) {
         <NavLink to="/families" label="Families" icon={Houses} accent="gold" active={active('/families')} />
         <NavLink to="/parishioners" label="Members" icon={Users} accent="blue" active={active('/parishioners')} />
         <NavLink to="/m/religiousMembers" label="Religious members" icon={Church} accent="purple" active={active('/m/religiousMembers')} />
+        <NavLink to="/uor-members" label="Unauthorized members" icon={UserX} accent="coral" active={active('/uor-members')} />
         <NavLink to="/registers" label="Registers" sub={registerKeys.size ? `${(meta.data?.modules ?? []).filter((m) => registerKeys.has(m.key) && !m.hiddenInMenu).length} registers` : undefined} icon={BookOpen} accent="purple" active={onRegisters} />
         <NavLink to="/certificates" label="Certificate Center" icon={ScrollText} accent="coral" active={active('/certificates')} />
         <NavLink to="/reports" label="Reports" icon={BarChart3} accent="teal" active={active('/reports')} />
@@ -308,7 +336,18 @@ function Sidebar({ onToggle }: { onToggle: () => void }) {
 
       {/* Light / dark */}
       <Box sx={{ p: 1.25 }}>
-        <ButtonBase onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')} aria-label={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+        {/* the guided tour of the menu and the top bar */}
+        <Tooltip title={collapsed ? 'Product tour' : ''} placement="right">
+          <ButtonBase onClick={startTour} data-tour="tour" aria-label="Product tour" sx={(t) => ({
+            width: '100%', display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: 1.25,
+            p: collapsed ? 0.75 : 1, mb: 1, borderRadius: '14px', color: 'text.primary',
+            '&:hover': { background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.75)' },
+          })}>
+            <IconBadge icon={Compass} accent="gold" size={30} />
+            {!collapsed && <Typography variant="body2" sx={{ fontWeight: 650 }}>Product tour</Typography>}
+          </ButtonBase>
+        </Tooltip>
+        <ButtonBase data-tour="mode" onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')} aria-label={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           title={collapsed ? (mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme') : undefined} sx={(t) => ({
           width: '100%', display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'flex-start', gap: 1.25, p: collapsed ? 0.75 : 1.25, borderRadius: '18px',
           background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
@@ -370,7 +409,7 @@ function Header() {
       {/* Back to the previous page */}
       <Tooltip title={canGoBack ? 'Back to the previous page' : 'No previous page'}>
         <span>
-          <IconButton aria-label="Back to the previous page" onClick={() => nav(-1)} disabled={!canGoBack} sx={(t) => ({
+          <IconButton data-tour="back" aria-label="Back to the previous page" onClick={() => nav(-1)} disabled={!canGoBack} sx={(t) => ({
             width: 44, height: 44, flexShrink: 0,
             background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
             border: `1px solid ${t.palette.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.95)'}`,
@@ -381,7 +420,7 @@ function Header() {
         </span>
       </Tooltip>
       {/* Search */}
-      <Box component="form" onSubmit={(e) => { e.preventDefault(); if (q.trim()) nav(`/search?q=${encodeURIComponent(q.trim())}`) }}
+      <Box component="form" data-tour="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) nav(`/search?q=${encodeURIComponent(q.trim())}`) }}
         sx={(t) => ({
           flex: '1 1 420px', maxWidth: 680, mr: 'auto', display: 'flex', alignItems: 'center', gap: 1, px: 1.75, height: 44, borderRadius: 999,
           background: t.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.9)',
@@ -400,11 +439,11 @@ function Header() {
       </Box>
 
       <Tooltip title="Parish today">
-        <IconButton onClick={(e) => setBell(e.currentTarget)} sx={(t) => ({ ...pill(t), width: 42, height: 42, display: 'inline-flex', justifyContent: 'center', px: 0 })}>
+        <IconButton data-tour="bell" aria-label="Today" onClick={(e) => setBell(e.currentTarget)} sx={(t) => ({ ...pill(t), width: 42, height: 42, display: 'inline-flex', justifyContent: 'center', px: 0 })}>
           <Badge badgeContent={todayItems.length} color="error" max={99}><Bell size={19} /></Badge>
         </IconButton>
       </Tooltip>
-      <AppearanceButton buttonSx={(t: { palette: { mode: 'light' | 'dark' } }) => ({ ...pill(t), width: 42, height: 42, display: 'inline-flex', justifyContent: 'center', px: 0 })} />
+      <Box component="span" data-tour="appearance" sx={{ display: 'inline-flex' }}><AppearanceButton buttonSx={(t: { palette: { mode: 'light' | 'dark' } }) => ({ ...pill(t), width: 42, height: 42, display: 'inline-flex', justifyContent: 'center', px: 0 })} /></Box>
       <Popover open={!!bell} anchorEl={bell} onClose={() => setBell(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
         <Box sx={{ p: 2, width: 340, maxHeight: 420, overflowY: 'auto' }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Today in the parish</Typography>
@@ -426,7 +465,7 @@ function Header() {
       {/* A fresh copy of all the records, taken now and downloaded (to keep on a USB drive) */}
       <Tooltip title="Downloads a copy of all the records as they are now. Keep it on a USB drive or another computer.">
         {/* same look as the old dashboard call-to-action: blue gradient, icon in a circle with light waves spreading from it */}
-        <Button component="a" href="/api/backup/download" download className="cta-wave"
+        <Button component="a" href="/api/backup/download" download className="cta-wave" data-tour="backup"
           sx={{ ...bigButtonSx(CTA.issue), height: 42, fontSize: 13.5, pl: 0.75, pr: 2, display: { xs: 'none', md: 'inline-flex' } }}>
           <CtaIcon icon={DatabaseBackup} />
           Download Backup

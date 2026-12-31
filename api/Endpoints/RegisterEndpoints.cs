@@ -19,7 +19,7 @@ public static class RegisterEndpoints
 
     public static void MapRegisters(this WebApplication app)
     {
-        app.MapGet("/api/prefill/{module}", async (string module, Guid? parishionerId, Guid? familyId, ParishDbContext db, ModuleRegistry reg) =>
+        app.MapGet("/api/prefill/{module}", async (string module, Guid? parishionerId, Guid? familyId, string? side, ParishDbContext db, ModuleRegistry reg) =>
         {
             if (!reg.TryGet(module, out var handler)) return Results.NotFound();
             var key = handler.Def.Key;
@@ -41,7 +41,7 @@ public static class RegisterEndpoints
 
             var v = new Dictionary<string, object?>();
             if (FamilyModules.Contains(key)) await PrefillFamily(v, key, family, settings, db);
-            else if (CoupleModules.Contains(key)) PrefillCouple(v, key, person, family, settings);
+            else if (CoupleModules.Contains(key)) PrefillCouple(v, key, person, family, settings, side);
             else PrefillPerson(v, key, person, family, settings);
 
             // Only the module's own fields, without empty values; plus "<key>Title" for links.
@@ -134,15 +134,17 @@ public static class RegisterEndpoints
     }
 
     /// <summary>Fills the member's side (groom if male, bride if female) of a betrothal / marriage entry.</summary>
-    private static void PrefillCouple(Dictionary<string, object?> v, string module, Parishioner? p, Family? f, ParishSettings? s)
+    private static void PrefillCouple(Dictionary<string, object?> v, string module, Parishioner? p, Family? f, ParishSettings? s, string? chosenSide = null)
     {
-        var side = p?.Gender == Gender.Female ? "bride" : "groom";
+        // the side the member was chosen for (Groom / Bride drop-down), else by gender
+        var side = chosenSide is "groom" or "bride" ? chosenSide : p?.Gender == Gender.Female ? "bride" : "groom";
         v[side + "FamilyId"] = f?.Id;
         v[side + "HouseName"] = f?.Name;
         if (p is null) return;
         v[side + "ParishionerId"] = p.Id;
         v[side + "BaptismName"] = p.BaptismalName;
         v[side + "CivilName"] = p.Name;
+        if (module == "betrothals") v[side + "Gender"] = p.Gender;
         v[side + "FatherName"] = p.FatherName;
         v[side + "MotherName"] = p.MotherName;
         v[side + "Parish"] = s?.ParishName;

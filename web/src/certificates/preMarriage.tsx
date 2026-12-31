@@ -1,3 +1,4 @@
+import { houseOf } from './person'
 import { Certificate, Para, Rows, dt, sexLabel, v } from './layout'
 import type { TemplateProps } from './types'
 
@@ -13,7 +14,7 @@ export default function PreMarriage({ b, s }: TemplateProps) {
         rows={[
           ['Name', v(s, 'name')],
           ['Baptismal Name', v(s, 'baptismalName')],
-          ['Family Name', b.certificate.houseName || v(b.family, 'name') || v(s, 'familyIdTitle')],
+          ['Family Name', houseOf(b, s)],
           ['Male/Female', sexLabel(s.gender)],
           ['Name of Father', v(s, 'fatherName')],
           ['Name of Mother', v(s, 'motherName')],

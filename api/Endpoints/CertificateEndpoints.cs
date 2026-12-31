@@ -35,7 +35,7 @@ public static class CertificateEndpoints
             }
             var total = await query.CountAsync();
             var items = await query.OrderByDescending(x => x.SerialNo)
-                .Skip((Math.Max(page, 1) - 1) * pageSize).Take(Math.Clamp(pageSize, 1, 100))
+                .Skip(Paging.Skip(page, pageSize)).Take(Paging.Size(pageSize))
                 .Select(x => new
                 {
                     x.Id, x.SerialNo, x.TypeKey, x.CertificateType, x.Name, x.HouseName, x.IssueDate, x.SignedBy, x.ReceivedBy,
@@ -74,10 +74,10 @@ public static class CertificateEndpoints
                 existing.ParishionerId = personId; existing.FamilyId = familyId;
                 existing.Name = name; existing.HouseName = house;
                 existing.IssueDate = input.IssueDate ?? DateOnly.FromDateTime(DateTime.Today);
-                existing.SignedBy = Clean(input.SignedBy) ?? settings?.VicarName;
+                existing.SignedBy = Clean(input.SignedBy);   // as typed: no name filled in from Parish settings
                 existing.IssuedBy = Clean(input.IssuedBy) ?? "Vicar";
                 if (Clean(input.ReceivedBy) is { } rb) existing.ReceivedBy = rb;
-                if (Clean(input.Remarks) is { } rm) existing.Remarks = rm;
+                existing.Remarks = Clean(input.Remarks);   // the certificate's own remarks (member certificates): as typed, may be cleared
                 db.CertificateRevisions.Add(Revision(existing, existing.Revision, "Updated", snapshot));
                 await db.SaveChangesAsync();
                 await tx.CommitAsync();
@@ -98,7 +98,7 @@ public static class CertificateEndpoints
                 Name = name,
                 HouseName = house,
                 IssueDate = input.IssueDate ?? DateOnly.FromDateTime(DateTime.Today),
-                SignedBy = Clean(input.SignedBy) ?? settings?.VicarName,
+                SignedBy = Clean(input.SignedBy),
                 IssuedBy = Clean(input.IssuedBy) ?? "Vicar",
                 ReceivedBy = Clean(input.ReceivedBy),
                 Remarks = Clean(input.Remarks),
@@ -111,12 +111,25 @@ public static class CertificateEndpoints
         });
 
         // The certificate already issued for this type / record / party, if any (the Issue window then says it will update it).
+        // Delete an issued certificate (and its update history): for the system administrator only (administrator password).
+        // Its number is not given again; the deletion is in the activity log.
+        c.MapDelete("/{id:guid}", async (Guid id, ParishDbContext db) =>
+        {
+            var x = await db.Certificates.FirstOrDefaultAsync(z => z.Id == id);
+            if (x is null) return Results.NotFound();
+            db.CertificateRevisions.RemoveRange(db.CertificateRevisions.Where(r => r.CertificateId == id));
+            db.Certificates.Remove(x);
+            db.Log("CertificateDeleted", $"Deleted {x.CertificateType} No. {x.LegacyId ?? x.SerialNo} ({x.Name})", "CertificateIssue", id);
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        }).RequireAuthorization(Policies.Admin);
+
         c.MapGet("/existing", async (ParishDbContext db, string type, Guid recordId, string? party) =>
         {
             var x = await db.Certificates.AsNoTracking()
                 .Where(x => x.TypeKey == type && x.SourceId == recordId && x.Party == party)
                 .OrderByDescending(x => x.SerialNo)
-                .Select(x => new { x.Id, x.SerialNo, x.LegacyId, x.IssueDate, revision = x.Revision < 1 ? 1 : x.Revision, x.UpdatedAt })
+                .Select(x => new { x.Id, x.SerialNo, x.LegacyId, x.IssueDate, revision = x.Revision < 1 ? 1 : x.Revision, x.UpdatedAt, x.Remarks })
                 .FirstOrDefaultAsync();
             return Results.Ok(new { certificate = x });
         });
@@ -171,7 +184,7 @@ public static class CertificateEndpoints
             {
                 SerialNo = 0, TypeKey = t.Key, CertificateType = t.Name, SourceModule = t.Source, SourceId = recordId, Party = party,
                 ParishionerId = personId, FamilyId = familyId, Name = name, HouseName = house,
-                IssueDate = DateOnly.FromDateTime(DateTime.Today), SignedBy = settings?.VicarName, IssuedBy = "Vicar",
+                IssueDate = DateOnly.FromDateTime(DateTime.Today), SignedBy = null, IssuedBy = "Vicar",
             };
             return Results.Ok(await Bundle(db, reg, stub));
         });

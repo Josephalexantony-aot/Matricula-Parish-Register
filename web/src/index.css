@@ -263,3 +263,7 @@ html.page-scrollbar { overflow-y: scroll; scrollbar-width: auto; scrollbar-color
 html.page-scrollbar::-webkit-scrollbar { width: 12px; }
 html.page-scrollbar::-webkit-scrollbar-track { background: rgba(var(--accent-rgb), 0.08); }
 html.page-scrollbar::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), 0.6); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* Paging bars stick to the bottom of the window while a list scrolls: the card holding one must not clip it. */
+.MuiCard-root:has(.cdms-pager), .MuiPaper-root:has(> .cdms-pager) { overflow: visible !important; }
+@media print { .cdms-pager { position: static !important; box-shadow: none !important; } }

@@ -100,19 +100,21 @@ public static partial class Catalog
                 new("familyNo", "Athmasthithi No.", Integer) { List = true, Search = true, Section = "Family register", Help = "Family register number. Left empty, the next free number is used." },
                 new("registerBookNo", "Athmasthithi book No.", Integer),
                 new("registerPageNo", "Athmasthithi page No.", Integer),
-                new("name", "Family (house) name") { Required = true, List = true, Search = true, MaxLength = 150 },
                 new("wardId", "Ward", Reference) { Ref = "wards", List = true, Filter = true },
+                new("name", "Family (house) name") { Required = true, List = true, Search = true, MaxLength = 150 },
                 new("houseNo", "House No.") { Search = true },
                 new("registrationYear", "Registration year", Year),
                 new("status", "Status", Select) { Options = FamilyStatus.All, List = true, Filter = true },
 
                 new("headPerson", "Official name of head", Text) { List = true, Search = true, Section = "Head of family", Help = "Printed on the Aalmasthithi certificate. Set automatically when a member is marked as head of family." },
-                new("headSpouseDetails", "Wife/Husband of head: name, diocese, parish, family of father, mother", LongText) { Wide = true, MaxLength = 250 },
+                // Removed from the form (31 Dec 2026); the column and any values already entered stay in the database.
+                new("headSpouseDetails", "Wife/Husband of head: name, diocese, parish, family of father, mother", LongText) { Wide = true, MaxLength = 250, Hidden = true, List = false },
 
                 new("phone", "Phone No.", Phone) { Search = true, Section = "Address & contact", Help = "Several numbers can be separated by commas." },
                 new("address", "Address, P.O., Pincode", LongText) { Wide = true },
 
                 new("economicCategory", "Ration card category (APL / BPL)", Select) { Options = EconomicCategories, Filter = true, Section = "Family details", Help = "APL: above poverty line. BPL: below poverty line." },
+                new("aadhaarNo", "Aadhaar No. (any one member)") { MaxLength = 14, Help = "12 digits, of any one member of the family. Shown masked on the family page." },
                 new("monthlyIncome", "Monthly income", FieldType.Decimal),
                 new("isDalitFamily", "Dalit family", Bool) { Filter = true },
 
@@ -131,6 +133,15 @@ public static partial class Catalog
                 if (changed && f.FamilyNo is int no && ctx.Db.Families.Any(x => x.FamilyNo == no && x.Id != f.Id))
                     ctx.Error("familyNo", $"Athmasthithi number {no} is already used.");
                 if (f.MonthlyIncome < 0) ctx.Error("monthlyIncome", "Monthly income cannot be negative.");
+                // Aadhaar: 12 digits (spaces allowed), never starting with 0 or 1; kept as "1234 5678 9012"
+                if (!string.IsNullOrWhiteSpace(f.AadhaarNo))
+                {
+                    var digits = new string(f.AadhaarNo.Where(char.IsDigit).ToArray());
+                    if (digits.Length != 12 || f.AadhaarNo.Any(ch => !char.IsDigit(ch) && ch != ' ' && ch != '-') || digits[0] is '0' or '1')
+                        ctx.Error("aadhaarNo", "Enter the 12-digit Aadhaar number (it does not start with 0 or 1).");
+                    else f.AadhaarNo = $"{digits[..4]} {digits[4..8]} {digits[8..]}";
+                }
+                else f.AadhaarNo = null;
                 return Task.CompletedTask;
             },
             BeforeSave = (rec, ctx) =>
@@ -144,12 +155,17 @@ public static partial class Catalog
 
         r.Add<Parishioner>(new ModuleDef
         {
-            Key = "parishioners", Title = "Parishioners", Singular = "Parishioner", Menu = "Parish", Order = 20, Icon = "person",
+            Key = "parishioners", Title = "Members", Singular = "Member", Menu = "Parish", Order = 20, Icon = "person",
+            ListData = ["dateOfBirth"],   // for the Members list's Age column
+            ExtraSortsLast = new() { ["age"] = (System.Linq.Expressions.Expression<Func<Parishioner, bool>>)(x => x.DateOfBirth == null) },
             TitleField = "name", SubtitleField = "familyPosition", DefaultSort = "name", DefaultSortDesc = false, CustomRoute = "/parishioners",
             // The Members list's "Living" column: ascending = living first, descending = deceased first (each by name).
             ExtraSorts = new Dictionary<string, System.Linq.Expressions.LambdaExpression>
             {
                 ["living"] = (System.Linq.Expressions.Expression<Func<Parishioner, int>>)(x => x.Status == PersonStatus.Deceased ? 1 : 0),
+                // Age: ascending = youngest first (latest date of birth); no date of birth last
+                ["age"] = (System.Linq.Expressions.Expression<Func<Parishioner, int>>)(x => x.DateOfBirth == null ? 99999999
+                    : 99999999 - (x.DateOfBirth.Value.Year * 10000 + x.DateOfBirth.Value.Month * 100 + x.DateOfBirth.Value.Day)),
             },
             Fields =
             [
@@ -180,7 +196,7 @@ public static partial class Catalog
                 new("parishDuties", "Parish duties"),
                 new("representsFamily", "Represents family", Bool),
                 new("needsAttention", "Needs attention (UOR)", Bool) { Filter = true },
-                new("marriedAndResiding", "Married & residing here", Bool) { Help = "Old-system flag, labelled \"Divorced\" in one old screen and \"Married and reside\" in another. Meaning to be confirmed." },
+                new("marriedAndResiding", "Married & residing here", Bool) { Hidden = true, Help = "Removed from the forms (29 Dec 2026); the stored values are kept. " + "Old-system flag, labelled \"Divorced\" in one old screen and \"Married and reside\" in another. Meaning to be confirmed." },
 
                 new("mobile", "Mobile No.", Phone) { List = true, Search = true, Section = "Contact, education & work" },
                 new("phone", "Phone No.", Phone) { Search = true },

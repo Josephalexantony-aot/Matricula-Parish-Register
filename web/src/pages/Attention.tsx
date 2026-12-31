@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Box, Button, ButtonBase, Card, Chip, Collapse, Stack, Typography } from '@mui/material'
-import { CheckCircle2, ChevronDown, ChevronUp, Wrench } from 'lucide-react'
+import { CalendarX2, CheckCircle2, ChevronDown, ChevronUp, Printer, Wrench } from 'lucide-react'
 import { api } from '../api'
 import { ErrorBox, Loading, PageHeader, SearchBox } from '../components/common'
 import { fmtDateTime } from '../format'
@@ -37,6 +37,7 @@ export default function AttentionPage() {
   return (
     <>
       <PageHeader title="Needs attention"
+        actions={<Button variant="contained" startIcon={<CalendarX2 size={17} />} component={RouterLink} to="/attention/dates">Missing dates</Button>}
         subtitle={`Things in the records that can be put right — ${total.toLocaleString()} in all. The list is worked out afresh each time, so whatever you fix disappears from it. Checked ${fmtDateTime(q.data.asOf)}.`} />
       {groups.length === 0 ? (
         <Alert icon={<CheckCircle2 />} severity="success">Nothing needs attention — the records are in good order.</Alert>
@@ -67,6 +68,12 @@ export default function AttentionPage() {
                     </Box>
                     {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                   </ButtonBase>
+                  {/* print this kind as a work list (all of them, not only the ones listed here) */}
+                  <Box sx={{ px: 2, pb: isOpen ? 0.5 : 1.5, mt: -1, display: 'flex', justifyContent: 'flex-end' }}>
+                    <Button size="small" variant="outlined" startIcon={<Printer size={14} />} component={RouterLink} to={`/attention/print?group=${encodeURIComponent(g.key)}`}>
+                      Print {g.count.toLocaleString()}
+                    </Button>
+                  </Box>
                   <Collapse in={isOpen} unmountOnExit>
                     <Box sx={{ px: 2, pb: 1.5 }}>
                       {items.slice(0, limit).map((i, n) => (

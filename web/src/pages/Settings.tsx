@@ -7,7 +7,7 @@ import { ErrorBox, Loading, PageHeader } from '../components/common'
 
 const empty: Settings = {
   parishName: '', churchName: null, place: null, address: null, forane: null, diocese: null, rite: null, phone: null, email: null,
-  vicarName: null, assistantVicarName: null, printLetterhead: true, letterheadTopMarginMm: 43, certificateBorder: true, legacyParishId: null,
+  vicarName: null, assistantVicarName: null, printLetterhead: true, letterheadTopMarginMm: 50, certificateBorder: true, legacyParishId: null,
 }
 
 export default function SettingsPage() {
@@ -59,7 +59,7 @@ export default function SettingsPage() {
               control={<Switch checked={form.printLetterhead} onChange={(e) => setForm((f) => ({ ...f, printLetterhead: e.target.checked }))} />}
               label={form.printLetterhead ? 'Print the parish heading (plain paper)' : 'Pre-printed letterhead paper (leave the top blank)'} />
             {!form.printLetterhead
-              ? <TextField label="Blank space at the top (mm)" type="number" {...bind('letterheadTopMarginMm', 'The old system used 43 mm')} />
+              ? <TextField label="Blank space at the top (mm)" type="number" {...bind('letterheadTopMarginMm', '50 mm unless changed')} />
               : <Box />}
             <FormControlLabel
               control={<Switch checked={form.certificateBorder} onChange={(e) => setForm((f) => ({ ...f, certificateBorder: e.target.checked }))} />}

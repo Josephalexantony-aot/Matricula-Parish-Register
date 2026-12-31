@@ -1,21 +1,20 @@
 import { setField } from '../exclusive'
 import { Component, Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Alert, Box, Breadcrumbs, Button, Card, Divider, IconButton, Link, MenuItem, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup,
-  Tooltip, Typography,
-} from '@mui/material'
-import { MousePointerClick, ZoomIn, ZoomOut } from 'lucide-react'
+import { Alert, Box, Button, Card, Divider, IconButton, MenuItem, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
+import { MousePointerClick, PanelRightClose, PanelRightOpen, ZoomIn, ZoomOut } from 'lucide-react'
+import { SheetEditPopover } from './SheetEditPopover'
+import { SignerInput, rememberSigner } from './SignerInput'
 import { ApiError, api, qs } from '../api'
 import { templates, type CertificateBundle } from '../certificates'
 import { FieldInput } from './fields'
 import { DateInput } from './DateInput'
 import { todayIso } from '../format'
 import { Loading, PageHeader } from './common'
-import { CertificatePreview, fieldsFor } from './CertificatePreview'
-import { sections } from '../pages/ModuleRecord'
-import { listPath, recordPath, type FieldDef, type ModuleDef, type RecordData } from '../meta'
+import { CertificatePreview, fieldsFor, rank, useSheetOrder } from './CertificatePreview'
+import { sections, withLegacyGodparent } from '../pages/ModuleRecord'
+import { recordPath, type FieldDef, type ModuleDef, type RecordData } from '../meta'
 
 /**
  * Behind the white certificate: a soft wash of the colour theme's accent (blue on Blue sky / Ocean, orange on Sunset),
@@ -60,9 +59,9 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
   })
 
   // ---- which certificate is shown (and for whom, on two-sided ones)
-  const [typeKey, setTypeKey] = useState(m.certificates[0].key)
+  const [typeKey, setTypeKey] = useState(() => m.certificates.find((t) => t.key === sp.get('cert'))?.key ?? m.certificates[0].key)
   const type = m.certificates.find((t) => t.key === typeKey) ?? m.certificates[0]
-  const [party, setParty] = useState<string | null>(type.parties?.[0] ?? null)
+  const [party, setParty] = useState<string | null>(() => (type.parties?.includes(sp.get('party') ?? '') ? sp.get('party') : type.parties?.[0]) ?? null)
   const [zoom, setZoom] = useState(0.7)
   // the certificate's signature and date (as in the Issue window): printed on the preview, carried into "Save & issue"
   const [issueDate, setIssueDate] = useState(todayIso())
@@ -84,21 +83,35 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
   useEffect(() => { if (read.current.size !== usedKeys.length) setUsedKeys([...read.current]) })
 
   // Removed fields (hidden) are never shown; a field left off new entries only shows there if the certificate prints it.
-  const visible = m.fields.filter((f) => !f.hidden && (!isNew || !f.hideOnNew || usedKeys.includes(f.key)))
+  // (an old confirmation entry with only the combined sponsor: that value in place of the godfather and godmother)
+  const visible = withLegacyGodparent(m.fields, record ?? {}).filter((f) => !f.hidden && (!isNew || !f.hideOnNew || usedKeys.includes(f.key)))
   const [flash, setFlash] = useState<string[]>([])
   const fieldBox = useRef<HTMLDivElement>(null)
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const sheetOrder = useSheetOrder(sheetRef, visible, form as RecordData, usedKeys)
+  const onSheet = visible.filter((f) => usedKeys.includes(f.key)).sort((x, y) => rank(sheetOrder, x.key) - rank(sheetOrder, y.key))
+  const offSheet = visible.filter((f) => !usedKeys.includes(f.key))
   function onSheetClick(e: MouseEvent) {
     const el = (e.target as HTMLElement).closest('td, p, div') as HTMLElement | null
     if (!el) return
-    const txt = el.innerText.trim()
-    const isFoot = (!!signedBy && txt.includes(signedBy)) || /^(Asst\. )?Vicar$/.test(txt) || /^Date\b/.test(txt) && !el.closest('tr')
+    // the date, seal and signature at the foot: the date of issue, who signs and the name
+    const isFoot = !!el.closest('.cert-footer')
     const keys = isFoot ? ['_signature'] : fieldsFor(el, visible.filter((f) => !f.readOnly), form as RecordData)
-    if (keys.length === 0) return
+    // open the small editor right on the clicked line (and, if the side panel is open, show the field there too)
+    if (keys.length === 0) return       // a line not taken from the entry (heading, fixed text): nothing to edit
+    setEdit({ anchor: el, keys, snapshot: { form, issueDate, issuedBy, signer } })
+    if (!panelOpen) return
     setFlash(keys)
-    const first = fieldBox.current?.querySelector<HTMLElement>(`[data-field="${keys[0]}"]`)
-    first?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    first?.querySelector<HTMLElement>('input, textarea, [role="combobox"]')?.focus({ preventScroll: true })
+    fieldBox.current?.querySelector<HTMLElement>(`[data-field="${keys[0]}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     window.setTimeout(() => setFlash((f) => (f === keys ? [] : f)), 2600)
+  }
+  // ---- the editor on the certificate, and the side panel with every field (closed by default; remembered)
+  const [edit, setEdit] = useState<{ anchor: HTMLElement; keys: string[]; snapshot: { form: Record<string, unknown>; issueDate: string; issuedBy: 'Vicar' | 'Asst. Vicar'; signer: string | null } } | null>(null)
+  const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem('cdms.certPanel') === 'open')
+  const togglePanel = () => setPanelOpen((o) => { localStorage.setItem('cdms.certPanel', o ? 'closed' : 'open'); return !o })
+  function cancelEdit() {
+    if (edit) { setForm(edit.snapshot.form); setIssueDate(edit.snapshot.issueDate); setIssuedBy(edit.snapshot.issuedBy); setSigner(edit.snapshot.signer) }
+    setEdit(null)
   }
 
   // ---- save (and optionally go on to issue the certificate)
@@ -115,32 +128,92 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
       qc.invalidateQueries({ queryKey: ['stats'] })
       setSaved(true)
       if (res.notes?.length) window.dispatchEvent(new CustomEvent('app-notify', { detail: res.notes }))
+      rememberSigner(signedBy)
       if (issue) { setIssueFor(res.id); return }
       const back = sp.get('returnTo')
       nav(back && back.startsWith('/') ? back : recordPath(m, res.id), { replace: true })
     },
   })
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {}
+  // The Registration No. is never filled in by itself, and may be left empty.
+  function trySave(issue: boolean) {
+    save.mutate(issue)
+  }
+  // a field the server refused: open the side panel, where the field shows its message
+  useEffect(() => { if (save.error && Object.keys(errors).length) setPanelOpen(true) }, [save.error])   // eslint-disable-line react-hooks/exhaustive-deps
   const title = isNew ? `New ${m.singular.toLowerCase()}` : `Edit: ${(record!._title as string) || m.singular}`
 
   const Template = templates[type.key]
   const b = bundle.data
-  const parishSigner = b ? (issuedBy === 'Vicar' ? b.parish.vicarName : b.parish.assistantVicarName) ?? '' : ''
-  const signedBy = signer ?? parishSigner
+  // the signer's name is not filled in beforehand: typed, or chosen from the names typed before on this computer
+  const signedBy = signer ?? ''
   const live: CertificateBundle | null = b
     ? { ...b, source: tracked as RecordData, certificate: { ...b.certificate, party: party as 'Groom' | 'Bride' | null, signedBy, issuedBy, issueDate } }
     : null
 
+  // Choosing a member (or a family) in a drop-down fills that person's details into the entry, as when the entry is
+  // started from the member's page, so they print on the certificate. Groom / Bride: only that side is filled.
+  // The groom's / bride's family may be from another parish: a family name typed that is not in the list goes into
+  // that side's house name (printed on the certificate) and the link stays empty.
+  function outsideFamily(f: FieldDef) {
+    const side = /^(groom|bride)FamilyId$/.exec(f.key)?.[1]
+    if (!side) return undefined
+    const houseKey = `${side}HouseName`
+    return {
+      value: form[f.key] ? null : (form[houseKey] as string | null) ?? null,
+      onChange: (text: string | null) => setForm((x) => ({ ...x, [f.key]: null, [`${f.key}Title`]: null, [houseKey]: text })),
+    }
+  }
+  async function fillFromLink(f: FieldDef, v: unknown) {
+    const m2 = /^(groom|bride)?(ParishionerId|FamilyId)$/i.exec(f.key)
+    if (!m2 || typeof v !== 'string' || !v) return
+    const side = m2[1]?.toLowerCase() as 'groom' | 'bride' | undefined
+    const isMember = /ParishionerId$/i.test(f.key)
+    try {
+      const data = await api.get<Record<string, unknown>>(`/prefill/${m.key}${qs({ parishionerId: isMember ? v : undefined, familyId: isMember ? undefined : v, side })}`)
+      setForm((x) => {
+        const next = { ...x }
+        for (const [k, val] of Object.entries(data)) {
+          if (k === f.key || k === `${f.key}Title`) continue
+          if (side && !k.startsWith(side) && k !== 'dateOfMarriage') continue      // the other party stays as it is
+          if (!side && !isMember && !/^(familyId|houseName)(Title)?$/.test(k)) continue   // a family: just the family and house name
+          if (k === 'dateOfMarriage' && x[k]) continue
+          next[k] = val
+        }
+        return next
+      })
+    } catch { /* a register without pre-filling: the link alone is kept */ }
+  }
+  const issueInputs = (
+    <>
+      <DateInput label="Date of issue" value={issueDate} onChange={(v) => setIssueDate(v ?? todayIso())} />
+      <TextField select label="Signed by" value={issuedBy} onChange={(e) => { setIssuedBy(e.target.value as 'Vicar' | 'Asst. Vicar'); setSigner(null) }}>
+        <MenuItem value="Vicar">Vicar</MenuItem>
+        <MenuItem value="Asst. Vicar">Asst. Vicar</MenuItem>
+      </TextField>
+      <SignerInput label={issuedBy === 'Vicar' ? "Vicar's name" : "Asst. Vicar's name"} value={signedBy} onChange={setSigner} />
+    </>
+  )
+  const fieldInput = (f: FieldDef, printed: boolean) => (
+    <Box key={f.key} data-field={f.key} sx={{
+      position: 'relative', borderRadius: '12px', transition: 'box-shadow .25s ease, background-color .25s ease',
+      ...(printed && { '&::before': { content: '""', position: 'absolute', left: -10, top: 10, bottom: 10, width: 3, borderRadius: 2, bgcolor: 'rgba(var(--accent-rgb), 0.7)' } }),
+      ...(flash.includes(f.key) && { backgroundColor: 'rgba(var(--accent-rgb), 0.12)', boxShadow: '0 0 0 3px rgb(var(--accent-rgb))' }),
+    }}>
+      <FieldInput field={f} value={form[f.key]} error={errors[f.key]?.[0]} record={form}
+        refTitle={form[`${f.key}Title`] as string | null}
+        onChange={(v) => { setForm((x) => setField(x, f.key, v)); void fillFromLink(f, v) }}
+        freeText={outsideFamily(f)} />
+    </Box>
+  )
+
   return (
     <>
-      <Breadcrumbs sx={{ mb: 1 }}>
-        <Link component={RouterLink} to={listPath(m)} underline="hover" color="inherit">{m.title}</Link>
-        <Typography color="text.primary">{title}</Typography>
-      </Breadcrumbs>
       <PageHeader title={title} />
-      <Card component="form" onSubmit={(e) => { e.preventDefault(); save.mutate(false) }}
-        sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, height: { md: 'calc(100vh - 200px)' }, minHeight: { md: 560 }, overflow: 'hidden' }}>
-        {/* ---- the certificate, live */}
+      <Card component="form" onSubmit={(e) => { e.preventDefault(); trySave(false) }}
+        sx={{ display: 'flex', flexDirection: 'column', height: { md: 'calc(100vh - 200px)' }, minHeight: { md: 560 }, overflow: 'hidden' }}>
+        <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: { xs: 'column', md: 'row' } }}>
+        {/* ---- the certificate, live; click a line to edit it */}
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', ...sheetBackdrop }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, py: 1, bgcolor: 'rgba(255,255,255,0.55)', backdropFilter: 'blur(10px)', borderBottom: '1px solid rgba(var(--accent-rgb),0.18)', '.dark &': { bgcolor: 'rgba(15,23,42,0.6)' }, flexWrap: 'wrap', rowGap: 1 }}>
             {m.certificates.length > 1
@@ -158,18 +231,22 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
             )}
             <Box sx={{ flex: 1 }} />
             <Typography variant="caption" sx={{ color: 'text.secondary', display: { xs: 'none', lg: 'flex' }, alignItems: 'center', gap: 0.5 }}>
-              <MousePointerClick size={14} /> Click a line to find its field
+              <MousePointerClick size={14} /> Click a line to edit it
             </Typography>
             <Tooltip title="Smaller"><IconButton size="small" onClick={() => setZoom((z) => Math.max(0.4, +(z - 0.1).toFixed(2)))}><ZoomOut size={17} /></IconButton></Tooltip>
             <Typography variant="caption" sx={{ minWidth: 34, textAlign: 'center' }}>{Math.round(zoom * 100)}%</Typography>
             <Tooltip title="Larger"><IconButton size="small" onClick={() => setZoom((z) => Math.min(1.3, +(z + 0.1).toFixed(2)))}><ZoomIn size={17} /></IconButton></Tooltip>
+            <Button size="small" variant={panelOpen ? 'contained' : 'outlined'} onClick={togglePanel}
+              startIcon={panelOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}>
+              {panelOpen ? 'Hide all fields' : 'All fields'}
+            </Button>
           </Stack>
           <Box sx={{ flex: 1, overflow: 'auto', py: 3, minHeight: { xs: 420, md: 0 } }}>
             {bundle.isLoading ? <Loading />
               : bundle.error || !live ? <Box sx={{ p: 3 }}><Alert severity="warning">The certificate preview could not be prepared ({bundle.error?.message ?? 'unknown error'}). You can still fill in and save the entry.</Alert></Box>
                 : !Template ? <Box sx={{ p: 3 }}><Alert severity="info">This certificate has no printed layout.</Alert></Box>
                   : (
-                    <Box onClick={onSheetClick} sx={{
+                    <Box ref={sheetRef} onClick={onSheetClick} sx={{
                       zoom, width: 'fit-content', mx: 'auto', bgcolor: '#fff', colorScheme: 'light', borderRadius: '2px', cursor: 'pointer',
                       boxShadow: '0 1px 2px rgba(0,0,0,0.08), 0 18px 50px -14px rgba(var(--accent-rgb),0.45)',
                       '& tr:hover td, & p:hover': { backgroundColor: 'rgba(28,126,214,0.08)' },
@@ -180,14 +257,29 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
           </Box>
         </Box>
 
-        {/* ---- the entry's fields */}
-        <Box sx={{ width: { xs: '100%', md: 460 }, flexShrink: 0, display: 'flex', flexDirection: 'column', borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, borderColor: 'divider', minHeight: 0 }}>
+        {/* ---- every field of the entry (side panel, opened with "All fields") */}
+        <Box sx={{ width: { xs: '100%', md: 440 }, flexShrink: 0, display: panelOpen ? 'flex' : 'none', flexDirection: 'column', borderLeft: { md: 1 }, borderTop: { xs: 1, md: 0 }, borderColor: 'divider', minHeight: 0 }}>
           <Box ref={fieldBox} sx={{ flex: 1, overflow: 'auto', p: 2.5 }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 1.5 }}>
               <Box component="span" sx={{ width: 3, height: 14, borderRadius: 2, bgcolor: 'rgb(var(--accent-rgb))' }} />
               Marked fields are printed on the certificate.
             </Typography>
             {save.error && <Alert severity="error" sx={{ mb: 1.5 }}>{Object.keys(errors).length ? 'Please correct the highlighted fields.' : save.error.message}</Alert>}
+            {/* the details the certificate prints, in its order (line by line), then the entry's other details */}
+            {onSheet.length > 0 && (
+              <>
+                <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>On the certificate</Typography>
+                <Stack spacing={1.5}>{onSheet.map((f) => fieldInput(f, true))}</Stack>
+              </>
+            )}
+            {sections(offSheet).filter((g) => g.fields.length > 0).map((g, i) => (
+              <Fragment key={i}>
+                {(i > 0 || onSheet.length > 0) && <Divider sx={{ my: 1.75 }} />}
+                {(g.title || onSheet.length > 0) && <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>{i === 0 && onSheet.length > 0 ? `Other details${g.title ? ` · ${g.title}` : ''}` : g.title}</Typography>}
+                <Stack spacing={1.5}>{g.fields.map((f) => fieldInput(f, false))}</Stack>
+              </Fragment>
+            ))}
+            <Divider sx={{ my: 1.75 }} />
             {/* the signature and date printed at the foot of the certificate (not part of the register entry) */}
             <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>Issue</Typography>
             <Stack spacing={1.5} data-field="_signature" sx={{
@@ -195,45 +287,23 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
               '&::before': { content: '""', position: 'absolute', left: -10, top: 10, bottom: 10, width: 3, borderRadius: 2, bgcolor: 'rgba(var(--accent-rgb), 0.7)' },
               ...(flash.includes('_signature') && { backgroundColor: 'rgba(var(--accent-rgb), 0.12)', boxShadow: '0 0 0 3px rgb(var(--accent-rgb))' }),
             }}>
-              <DateInput label="Date of issue" value={issueDate} onChange={(v) => setIssueDate(v ?? todayIso())} />
-              <TextField select label="Signed by" value={issuedBy} onChange={(e) => { setIssuedBy(e.target.value as 'Vicar' | 'Asst. Vicar'); setSigner(null) }}>
-                <MenuItem value="Vicar">Vicar</MenuItem>
-                <MenuItem value="Asst. Vicar">Asst. Vicar</MenuItem>
-              </TextField>
-              <TextField label={issuedBy === 'Vicar' ? "Vicar's name" : "Asst. Vicar's name"} value={signedBy} onChange={(e) => setSigner(e.target.value)}
-                helperText="Printed above the signature line. Defaults to the name in Parish settings." />
+              {issueInputs}
             </Stack>
-            <Divider sx={{ my: 1.75 }} />
-            {sections(visible).filter((g) => g.fields.length > 0).map((s, i) => (
-              <Fragment key={i}>
-                {i > 0 && <Divider sx={{ my: 1.75 }} />}
-                {s.title && <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>{s.title}</Typography>}
-                <Stack spacing={1.5}>
-                  {s.fields.map((f: FieldDef) => {
-                    const printed = usedKeys.includes(f.key)
-                    return (
-                      <Box key={f.key} data-field={f.key} sx={{
-                        position: 'relative', borderRadius: '12px', transition: 'box-shadow .25s ease, background-color .25s ease',
-                        ...(printed && { '&::before': { content: '""', position: 'absolute', left: -10, top: 10, bottom: 10, width: 3, borderRadius: 2, bgcolor: 'rgba(var(--accent-rgb), 0.7)' } }),
-                        ...(flash.includes(f.key) && { backgroundColor: 'rgba(var(--accent-rgb), 0.12)', boxShadow: '0 0 0 3px rgb(var(--accent-rgb))' }),
-                      }}>
-                        <FieldInput field={f} value={form[f.key]} error={errors[f.key]?.[0]} record={form}
-                          refTitle={form[`${f.key}Title`] as string | null}
-                          onChange={(v) => setForm((x) => setField(x, f.key, v))} />
-                      </Box>
-                    )
-                  })}
-                </Stack>
-              </Fragment>
-            ))}
           </Box>
-          <Stack direction="row" spacing={1} sx={{ px: 2.5, py: 1.5, borderTop: 1, borderColor: 'divider', justifyContent: 'flex-end', bgcolor: 'background.paper' }}>
-            <Button onClick={() => nav(-1)} disabled={save.isPending}>Cancel</Button>
-            <Button variant="outlined" disabled={save.isPending} onClick={() => save.mutate(true)}>Save &amp; issue</Button>
-            <Button type="submit" variant="contained" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Button>
-          </Stack>
         </Box>
+        </Box>
+        <Stack direction="row" spacing={1} sx={{ px: 2.5, py: 1.5, borderTop: 1, borderColor: 'divider', justifyContent: 'flex-end', alignItems: 'center', bgcolor: 'background.paper' }}>
+            {save.error && <Typography variant="body2" color="error" sx={{ mr: 'auto' }}>{Object.keys(errors).length ? 'Please correct the highlighted fields (opened on the right).' : save.error.message}</Typography>}
+            <Button onClick={() => nav(-1)} disabled={save.isPending}>Cancel</Button>
+            <Button variant="outlined" disabled={save.isPending} onClick={() => trySave(true)}>Save &amp; issue</Button>
+            <Button type="submit" variant="contained" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Button>
+        </Stack>
       </Card>
+      <SheetEditPopover anchor={edit?.anchor ?? null} onDone={() => setEdit(null)} onCancel={cancelEdit}
+        title={edit?.keys[0] === '_signature' ? 'Date and signature' : edit && edit.keys.length > 1 ? 'Edit these details' : undefined}>
+        {edit && (edit.keys[0] === '_signature' ? issueInputs
+            : edit.keys.map((k) => { const f = visible.find((x) => x.key === k); return f ? <Fragment key={k}>{fieldInput(f, false)}</Fragment> : null }))}
+      </SheetEditPopover>
       <Snackbar open={saved} autoHideDuration={2500} onClose={() => setSaved(false)} message="Saved" />
       {issueFor && (
         <CertificatePreview type={type} module={m.key} recordId={issueFor} party={party} initialIssue={{ issueDate, issuedBy, signedBy: signer }}

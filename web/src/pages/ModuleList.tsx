@@ -1,8 +1,11 @@
+import { DateInput } from '../components/DateInput'
+import { todayIso } from '../format'
+import { Pager, usePageSize } from '../components/Pager'
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link as RouterLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
-  Button, Card, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TableSortLabel, TextField, Typography,
+  Box, Button, Card, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel, TextField, Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import { api, qs, type Paged } from '../api'
@@ -11,8 +14,8 @@ import { FieldValue } from '../components/fields'
 import { useDebounced } from '../hooks'
 import { recordPath, useModule, type FieldDef, type ModuleDef, type RecordData } from '../meta'
 import { statusLabel } from '../format'
+import { Printer } from 'lucide-react'
 
-const PAGE_SIZE = 25
 
 /** Generic searchable, sortable, filterable list for any module (driven by /api/meta). */
 /**
@@ -66,11 +69,15 @@ function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainRefere
     return [...first, ...all.filter((c) => !firstColumns.includes(c.key))]
   }, [m, firstColumns])
   const filterFields = m.fields.filter((f) => f.filter && !f.hidden)
-  const filters = Object.fromEntries(filterFields.map((f) => [f.key, sp.get(f.key) ?? '']))
+  // a date filter is a range: <key>From / <key>To (this year, this month, one date, between dates)
+  const filters = Object.fromEntries(filterFields.flatMap((f) => f.type === 'Date'
+    ? [[`${f.key}From`, sp.get(`${f.key}From`) ?? ''], [`${f.key}To`, sp.get(`${f.key}To`) ?? '']]
+    : [[f.key, sp.get(f.key) ?? '']]))
 
+  const [size, setSize] = usePageSize(`m:${m.key}`)
   const list = useQuery({
-    queryKey: ['m', m.key, q, page, sort, desc, filters],
-    queryFn: () => api.get<Paged<RecordData>>(`/m/${m.key}${qs({ q, page, pageSize: PAGE_SIZE, sort, desc, ...filters })}`),
+    queryKey: ['m', m.key, q, page, size, sort, desc, filters],
+    queryFn: () => api.get<Paged<RecordData>>(`/m/${m.key}${qs({ q, page, pageSize: size, sort, desc, ...filters })}`),
     placeholderData: keepPreviousData,
   })
 
@@ -83,6 +90,7 @@ function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainRefere
         actions={(extraActions || m.canCreate) && (
           <>
             {extraActions}
+            {m.key === 'tombs' && <Button variant="outlined" startIcon={<Printer size={17} />} component={RouterLink} to="/reports/tombs-list">Print list</Button>}
             {m.canCreate && (onNew
               ? <Button variant="contained" startIcon={<AddIcon />} onClick={onNew}>New {m.singular.toLowerCase()}</Button>
               : <Button variant="contained" startIcon={<AddIcon />} component={RouterLink} to={`/m/${m.key}/new`}>New {m.singular.toLowerCase()}</Button>)}
@@ -90,7 +98,24 @@ function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainRefere
         )} />
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2, flexWrap: 'wrap', alignItems: { md: 'center' } }} useFlexGap>
         {m.fields.some((f) => f.search) && <SearchBox value={text} onChange={setText} placeholder={`Search ${m.title.toLowerCase()}…`} />}
-        {filterFields.map((f) => <FilterInput key={f.key} field={f} value={filters[f.key]} onChange={(v) => update({ [f.key]: v })} />)}
+        {filterFields.map((f) => f.type === 'Date'
+          ? <DateFilter key={f.key} field={f} from={filters[`${f.key}From`]} to={filters[`${f.key}To`]}
+              onChange={(from, to) => update({ [`${f.key}From`]: from, [`${f.key}To`]: to })} />
+          : <FilterInput key={f.key} field={f} value={filters[f.key]} onChange={(v) => update({ [f.key]: v })} />)}
+        {m.key === 'marriages' && (
+          <JubileeFilter years={sp.get('jubilee')} year={sp.get('jyear')}
+            onChange={(years, year) => {
+              const n = Number(years), y = Number(year) || new Date().getFullYear()
+              const wed = n > 0 ? y - n : null
+              update({ jubilee: years, jyear: years ? String(y) : null, dateOfMarriageFrom: wed ? `${wed}-01-01` : null, dateOfMarriageTo: wed ? `${wed}-12-31` : null })
+            }} />
+        )}
+        {m.key === 'marriages' && (
+          <Button variant="outlined" startIcon={<Printer size={17} />} component={RouterLink}
+            to={`/reports/marriage-list${qs({ jubilee: sp.get('jubilee'), jyear: sp.get('jyear'), from: filters.dateOfMarriageFrom, to: filters.dateOfMarriageTo, q })}`}>
+            Print list
+          </Button>
+        )}
       </Stack>
       {list.isLoading ? <Loading /> : list.error ? <ErrorBox error={list.error} /> : (
         <Card>
@@ -99,14 +124,14 @@ function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainRefere
               <TableRow>
                 {columns.map((c) => (
                   <Fragment key={c.key}>
-                  <TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
                     <TableSortLabel active={activeSort === c.key} direction={activeSort === c.key && activeDesc ? 'desc' : 'asc'}
                       onClick={() => update({ sort: c.key, desc: activeSort === c.key && !activeDesc ? '1' : '0' }, false)}>
                       {c.label}
                     </TableSortLabel>
                   </TableCell>
                   {extraColumns?.filter((x) => x.after === c.key).map((x) => (
-                    <TableCell key={x.key} align={x.align}>
+                    <TableCell key={x.key} align={x.align} sx={{ whiteSpace: 'nowrap' }}>
                       {x.sortKey
                         ? <TableSortLabel active={activeSort === x.sortKey} direction={activeSort === x.sortKey && activeDesc ? 'desc' : 'asc'}
                             onClick={() => update({ sort: x.sortKey!, desc: activeSort === x.sortKey && !activeDesc ? '1' : '0' }, false)}>{x.label}</TableSortLabel>
@@ -123,7 +148,7 @@ function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainRefere
                 <TableRow key={r.id} hover className="row-link" onClick={() => nav(recordPath(m, r.id), { state: { from: `${location.pathname}${location.search}` } })}>
                   {columns.map((c, ci) => (
                     <Fragment key={c.key}>
-                      <TableCell sx={firstColumns && ci === 0 ? { fontWeight: 650 } : undefined}>
+                      <TableCell sx={{ ...(firstColumns && ci === 0 && { fontWeight: 650 }), ...(c.key === 'name' && { whiteSpace: 'nowrap' }) }}>
                         <FieldValue field={c} record={r} plain={plainReferences} />
                       </TableCell>
                       {extraColumns?.filter((x) => x.after === c.key).map((x) => <TableCell key={x.key} align={x.align}>{x.render(r)}</TableCell>)}
@@ -138,8 +163,8 @@ function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainRefere
               )}
             </TableBody>
           </Table>
-          <TablePagination component="div" count={list.data!.total} page={page - 1} rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[]}
-            onPageChange={(_, p) => update({ page: p > 0 ? String(p + 1) : null }, false)} />
+          <Pager count={list.data!.total} page={page} size={size} onSize={setSize}
+            onPage={(p) => update({ page: p > 1 ? String(p) : null }, false)} />
         </Card>
       )}
     </>
@@ -163,6 +188,47 @@ function FilterInput({ field, value, onChange }: { field: FieldDef; value: strin
   )
 }
 
+/**
+ * A date filter: All, This year, This month, A particular date (calendar) or Between dates (two calendars).
+ * Kept in the address as <key>From / <key>To, which the server filters on.
+ */
+function DateFilter({ field, from, to, onChange }: { field: FieldDef; from: string; to: string; onChange: (from: string | null, to: string | null) => void }) {
+  const today = todayIso()
+  const yearFrom = `${today.slice(0, 4)}-01-01`, yearTo = `${today.slice(0, 4)}-12-31`
+  const monthFrom = `${today.slice(0, 7)}-01`
+  const monthTo = (() => { const d = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0); return `${today.slice(0, 7)}-${String(d.getDate()).padStart(2, '0')}` })()
+  const derived = !from && !to ? 'all' : from === yearFrom && to === yearTo ? 'year' : from === monthFrom && to === monthTo ? 'month' : from && from === to ? 'date' : 'range'
+  const [mode, setMode] = useState(derived)
+  useEffect(() => { if (from || to) setMode(derived) }, [from, to]) // eslint-disable-line react-hooks/exhaustive-deps
+  const choose = (m: string) => {
+    setMode(m)
+    if (m === 'all') onChange(null, null)
+    else if (m === 'year') onChange(yearFrom, yearTo)
+    else if (m === 'month') onChange(monthFrom, monthTo)
+    else if (m === 'date') onChange(from && from === to ? from : null, from && from === to ? to : null)
+  }
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <TextField select label={field.label} value={mode} onChange={(e) => choose(e.target.value)} sx={{ minWidth: 180, maxWidth: 220 }}>
+        <MenuItem value="all">All</MenuItem>
+        <MenuItem value="year">This year</MenuItem>
+        <MenuItem value="month">This month</MenuItem>
+        <MenuItem value="date">A particular date…</MenuItem>
+        <MenuItem value="range">Between dates…</MenuItem>
+      </TextField>
+      {mode === 'date' && (
+        <Box sx={{ width: 170 }}><DateInput label="Date" value={from || null} onChange={(v) => onChange(v, v)} /></Box>
+      )}
+      {mode === 'range' && (
+        <>
+          <Box sx={{ width: 170 }}><DateInput label="From" value={from || null} onChange={(v) => onChange(v, to || null)} /></Box>
+          <Box sx={{ width: 170 }}><DateInput label="To" value={to || null} onChange={(v) => onChange(from || null, v)} /></Box>
+        </>
+      )}
+    </Stack>
+  )
+}
+
 function RefFilter({ field, value, onChange }: { field: FieldDef; value: string; onChange: (v: string | null) => void }) {
   // Small reference lists (wards, classifications…) are shown as a dropdown.
   const opts = useQuery({ queryKey: ['lookup-all', field.ref], queryFn: () => api.get<{ id: string; title: string }[]>(`/m/${field.ref}/lookup?take=500`), staleTime: 60_000 })
@@ -171,5 +237,37 @@ function RefFilter({ field, value, onChange }: { field: FieldDef; value: string;
       <MenuItem value="">All</MenuItem>
       {opts.data?.map((o) => <MenuItem key={o.id} value={o.id}>{o.title}</MenuItem>)}
     </TextField>
+  )
+}
+
+/**
+ * Marriage Register: the couples celebrating a jubilee — 10, 25, 50 or 60 years, or any number of years — in a year (this
+ * year unless changed). It sets the date-of-marriage filter to the wedding year (e.g. a 25th jubilee in 2026: married in 2001).
+ */
+function JubileeFilter({ years, year, onChange }: { years: string | null; year: string | null; onChange: (years: string | null, year: string | null) => void }) {
+  const preset = ['10', '25', '50', '60']
+  const [other, setOther] = useState(!!years && !preset.includes(years))
+  const y = year ?? String(new Date().getFullYear())
+  return (
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+      <TextField select size="small" label="Jubilee" value={other ? 'other' : years ?? ''} sx={{ minWidth: 150 }}
+        onChange={(e) => {
+          const v = e.target.value
+          if (v === 'other') { setOther(true); return }
+          setOther(false); onChange(v || null, v ? y : null)
+        }}>
+        <MenuItem value="">All marriages</MenuItem>
+        {preset.map((n) => <MenuItem key={n} value={n}>{n} years</MenuItem>)}
+        <MenuItem value="other">Other number of years…</MenuItem>
+      </TextField>
+      {other && (
+        <TextField size="small" type="number" label="Years" value={years ?? ''} sx={{ width: 90 }}
+          onChange={(e) => onChange(e.target.value || null, y)} slotProps={{ htmlInput: { min: 1, max: 99 } }} />
+      )}
+      {(years || other) && (
+        <TextField size="small" type="number" label="In the year" value={y} sx={{ width: 110 }}
+          onChange={(e) => onChange(years, e.target.value || null)} slotProps={{ htmlInput: { min: 1900, max: 2200 } }} />
+      )}
+    </Stack>
   )
 }

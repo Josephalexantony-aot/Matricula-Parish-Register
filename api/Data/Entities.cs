@@ -99,6 +99,8 @@ public class Family : Record
     public bool IsDalitFamily { get; set; }
     /// <summary>Ration card category: "APL" (above poverty line) or "BPL" (below poverty line).</summary>
     public string? EconomicCategory { get; set; }
+    /// <summary>Aadhaar No. of any one member of the family (12 digits, stored as "1234 5678 9012"); shown masked on the family page.</summary>
+    public string? AadhaarNo { get; set; }
     public int? LedgerPageNo { get; set; }
 
     public string Status { get; set; } = FamilyStatus.Active;

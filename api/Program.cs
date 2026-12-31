@@ -75,6 +75,7 @@ app.MapCompleteness();
 app.MapAttention();
 app.MapReports();
 app.MapWards();
+app.MapMissingDates();
 app.Map("/api/{**rest}", () => Results.NotFound()); // unknown API paths are 404s, never the HTML app
 app.MapFallbackToFile("index.html");
 

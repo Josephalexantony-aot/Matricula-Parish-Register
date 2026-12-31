@@ -21,8 +21,8 @@ public class ParishSettings
     // ---- certificate printing (replaces the old, unused printing_setup table)
     /// <summary>True: print on blank paper with the parish heading. False: pre-printed letterhead paper — leave the top blank.</summary>
     public bool PrintLetterhead { get; set; } = true;
-    /// <summary>Blank space at the top when using pre-printed letterhead (old system: 1.69 in ≈ 43 mm).</summary>
-    public int LetterheadTopMarginMm { get; set; } = 43;
+    /// <summary>Blank space at the top when using pre-printed letterhead: 50 mm unless changed (the old system used 43 mm).</summary>
+    public int LetterheadTopMarginMm { get; set; } = 50;
     /// <summary>Draw a border around the certificate.</summary>
     public bool CertificateBorder { get; set; } = true;
 }

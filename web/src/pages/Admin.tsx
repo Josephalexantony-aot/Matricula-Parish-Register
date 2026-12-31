@@ -1,7 +1,8 @@
+import { Pager, usePageSize } from '../components/Pager'
 import { useRef, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Button, Card, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, Typography,
+  Alert, Button, Card, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography,
 } from '@mui/material'
 import BackupIcon from '@mui/icons-material/BackupOutlined'
 import { api, qs, type Paged } from '../api'
@@ -89,9 +90,10 @@ export function AuditLogPage() {
   const [text, setText] = useState('')
   const q = useDebounced(text)
   const [page, setPage] = useState(1)
+  const [size, setSize] = usePageSize('audit')
   const log = useQuery({
-    queryKey: ['audit', 'all', q, page],
-    queryFn: () => api.get<Paged<AuditEntry>>(`/audit${qs({ q, page, pageSize: 50 })}`),
+    queryKey: ['audit', 'all', q, page, size],
+    queryFn: () => api.get<Paged<AuditEntry>>(`/audit${qs({ q, page, pageSize: size })}`),
     placeholderData: keepPreviousData,
   })
   return (
@@ -114,7 +116,7 @@ export function AuditLogPage() {
               ))}
             </TableBody>
           </Table>
-          <TablePagination component="div" count={log.data!.total} page={page - 1} rowsPerPage={50} rowsPerPageOptions={[]} onPageChange={(_, p) => setPage(p + 1)} />
+          <Pager count={log.data!.total} page={page} size={size} onSize={setSize} onPage={setPage} />
         </Card>
       )}
     </>

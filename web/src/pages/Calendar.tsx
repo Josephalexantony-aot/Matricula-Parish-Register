@@ -110,7 +110,7 @@ function ViewToggle({ view, setView }: { view: 'today' | 'month'; setView: (v: '
   )
 }
 
-type Range = { from: string; to: string; mode: 'week' | 'year' | 'month' | 'upcoming' | 'custom'; month?: number }
+type Range = { from: string; to: string; mode: 'today' | 'week' | 'year' | 'month' | 'upcoming' | 'custom'; month?: number }
 const MONTH_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 const UPCOMING = 10
 /** The kinds that can be chosen (events are not part of this list). */
@@ -130,7 +130,8 @@ function occasion(it: CalendarItem) {
  */
 function ParishToday({ today, viewToggle }: { today: string; viewToggle: React.ReactNode }) {
   const year = Number(today.slice(0, 4))
-  const [range, setRange] = useState<Range>({ from: today, to: addDays(today, 7), mode: 'week' })
+  // opens on today only; This week / This year / a month / Upcoming are a click away
+  const [range, setRange] = useState<Range>({ from: today, to: today, mode: 'today' })
   const [kinds, setKinds] = useState<string[]>(kindOrder)
   const [withPhone, setWithPhone] = useState(true)
   // "Upcoming 10" looks a year ahead and keeps the first ten
@@ -169,12 +170,14 @@ function ParishToday({ today, viewToggle }: { today: string; viewToggle: React.R
               onChange={(v) => v && setRange((r) => ({ from: v, to: r.mode === 'upcoming' ? addDays(v, 7) : (r.to < v ? v : r.to), mode: 'custom' }))} />
             <DateInput size="small" label="To" value={range.mode === 'upcoming' ? addDays(today, 365) : range.to} sx={{ width: 165 }}
               onChange={(v) => v && setRange((r) => ({ from: r.mode === 'upcoming' ? today : (r.from > v ? v : r.from), to: v, mode: 'custom' }))} />
-            <ToggleButtonGroup size="small" exclusive value={['week', 'year', 'upcoming'].includes(range.mode) ? range.mode : null} sx={toggleSx}
+            <ToggleButtonGroup size="small" exclusive value={['today', 'week', 'year', 'upcoming'].includes(range.mode) ? range.mode : null} sx={toggleSx}
               onChange={(_, v) => {
+                if (v === 'today') setRange({ from: today, to: today, mode: 'today' })
                 if (v === 'week') setRange({ from: today, to: addDays(today, 7), mode: 'week' })
                 if (v === 'year') setRange({ from: `${year}-01-01`, to: `${year}-12-31`, mode: 'year' })
                 if (v === 'upcoming') setRange({ from: today, to: addDays(today, 365), mode: 'upcoming' })
               }}>
+              <ToggleButton value="today">Today</ToggleButton>
               <ToggleButton value="week">This week</ToggleButton>
               <ToggleButton value="year">This year</ToggleButton>
               <ToggleButton value="upcoming">Upcoming {UPCOMING}</ToggleButton>

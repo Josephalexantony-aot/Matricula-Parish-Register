@@ -77,7 +77,7 @@ public static partial class Catalog
                 new("classificationId", "Classification", Reference) { Ref = "classifications", Filter = true },
                 new("wardId", "Ward", Reference) { Ref = "wards", List = true, Filter = true, Section = "About" },
                 new("familyId", "Family", Reference) { Ref = "families" },
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners" },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners" },
                 new("pending", "Pending", Bool) { Filter = true },
                 new("notes", "Notes", LongText) { Search = true },
             ],

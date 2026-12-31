@@ -1,7 +1,8 @@
+import { ALL_ROWS, usePageSize } from '../components/Pager'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Alert, Box, Button, ButtonBase, Card, Pagination, Stack, Typography } from '@mui/material'
+import { Alert, Box, Button, ButtonBase, Card, MenuItem, Pagination, Stack, TextField, Typography } from '@mui/material'
 import {
   Baby, BadgeCheck, ArrowRightLeft, Check, ChevronRight, Church, FileCheck, Flame, Flower2, Gem, GraduationCap, HandHeart, Heart,
   History, Home, Landmark, Printer, ScrollText, ShieldCheck, Users, Wheat, Droplets, type LucideIcon,
@@ -46,7 +47,6 @@ const GROUPS: { title: string; icon: LucideIcon; accent: Accent; has: (key: stri
   { title: 'Other certificates', icon: ScrollText, accent: 'teal', has: (k) => OTHER.includes(k) },
 ]
 
-const PAGE_SIZE = 12
 
 interface Choice { type: CertificateTypeRef; module: ModuleDef }
 
@@ -80,6 +80,7 @@ export default function IssueCertificatePage() {
   const step2 = useRef<HTMLDivElement>(null)
   const scrollToStep2 = useRef(false)
   const [page, setPage] = useState(1)
+  const [size, setSize] = usePageSize('issue-pick')   // rows per page: 10 / 30 / 50 / All
 
   const choices = useMemo<Choice[]>(
     () => (meta.data?.modules ?? []).flatMap((m) => m.certificates.map((t) => ({ type: t, module: m }))),
@@ -90,9 +91,9 @@ export default function IssueCertificatePage() {
   useEffect(() => { setPage(1) }, [q])   // a new search starts again at the first page
 
   const list = useQuery({
-    queryKey: ['issue-pick', picked?.module.key, q, page],
+    queryKey: ['issue-pick', picked?.module.key, q, page, size],
     enabled: !!picked,
-    queryFn: () => api.get<Paged<RecordData>>(`/m/${picked!.module.key}${qs({ q, page, pageSize: PAGE_SIZE, nameOnly: true, sort: q ? undefined : picked!.module.defaultSort, desc: q ? undefined : picked!.module.defaultSortDesc })}`),
+    queryFn: () => api.get<Paged<RecordData>>(`/m/${picked!.module.key}${qs({ q, page, pageSize: size, nameOnly: true, sort: q ? undefined : picked!.module.defaultSort, desc: q ? undefined : picked!.module.defaultSortDesc })}`),
     placeholderData: keepPreviousData,
   })
 
@@ -212,14 +213,28 @@ export default function IssueCertificatePage() {
                     )
                   })}
                 </Stack>
-                {(list.data?.total ?? 0) > PAGE_SIZE && (
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 2, alignItems: 'center', justifyContent: 'space-between' }}>
+                {(list.data?.total ?? 0) > 10 && (
+                  <Stack className="cdms-pager" direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={(t) => ({
+                    mt: 2, alignItems: 'center', justifyContent: 'space-between', position: 'sticky', bottom: 0, zIndex: 3, py: 1, px: 1.5,
+                    borderRadius: '14px', bgcolor: t.palette.mode === 'dark' ? 'rgba(22, 28, 44, 0.94)' : 'rgba(255, 255, 255, 0.94)',
+                    backdropFilter: 'blur(10px)', boxShadow: '0 -8px 18px -14px rgba(20, 25, 60, 0.45)',
+                  })}>
                     <Typography variant="body2" color="text.secondary">
-                      {(page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + (list.data?.items.length ?? 0)} of {list.data?.total.toLocaleString()}
+                      {size >= ALL_ROWS ? `All ${list.data?.total.toLocaleString()}`
+                        : <>{(page - 1) * size + 1}–{(page - 1) * size + (list.data?.items.length ?? 0)} of {list.data?.total.toLocaleString()}</>}
                       {q ? '' : ' · type a name to narrow the list'}
                     </Typography>
-                    <Pagination page={page} count={Math.ceil((list.data?.total ?? 0) / PAGE_SIZE)} onChange={(_, v) => setPage(v)}
-                      shape="rounded" color="primary" siblingCount={1} boundaryCount={1} />
+                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                      <TextField select size="small" label="Rows per page" value={size} sx={{ minWidth: 130 }}
+                        onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }}>
+                        {[10, 30, 50].map((n) => <MenuItem key={n} value={n}>{n}</MenuItem>)}
+                        <MenuItem value={ALL_ROWS}>All</MenuItem>
+                      </TextField>
+                      {size < ALL_ROWS && (
+                        <Pagination page={page} count={Math.ceil((list.data?.total ?? 0) / size)} onChange={(_, v) => setPage(v)}
+                          shape="rounded" color="primary" siblingCount={1} boundaryCount={1} />
+                      )}
+                    </Stack>
                   </Stack>
                 )}
               </>

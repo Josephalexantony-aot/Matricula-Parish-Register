@@ -429,6 +429,9 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<string>("BrideFatherName")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BrideGender")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("BrideHouseName")
                         .HasColumnType("TEXT");
 
@@ -481,6 +484,9 @@ namespace Cdms.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("GroomFatherName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GroomGender")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("GroomHouseName")
@@ -923,6 +929,12 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<string>("Gender")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Godfather")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Godmother")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Godparent")
                         .HasColumnType("TEXT");
 
@@ -1271,6 +1283,9 @@ namespace Cdms.Api.Data.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AadhaarNo")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Address")
@@ -1755,6 +1770,9 @@ namespace Cdms.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("DateOfBaptism")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("DateOfBirth")
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("DateOfCommunion")

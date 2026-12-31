@@ -43,10 +43,15 @@ interface InputProps {
   refTitle?: string | null
   /** The whole form's values, for inputs that depend on another field (e.g. the members of the chosen family). */
   record?: Record<string, unknown>
+  /**
+   * For a link that may also be to someone outside the parish (e.g. the bride's family from another parish): typing a name
+   * that is not in the list offers "Use …"; choosing it clears the link and passes the typed name here.
+   */
+  freeText?: { value: string | null; onChange: (text: string | null) => void }
 }
 
 /** Form input for any field type. Values: strings for text/date, numbers for numeric, boolean, or Guid string. */
-export function FieldInput({ field, value, onChange, error, refTitle, autoFocus, record }: InputProps) {
+export function FieldInput({ field, value, onChange, error, refTitle, autoFocus, record, freeText }: InputProps) {
   const common = {
     autoFocus,
     label: field.label,
@@ -102,7 +107,7 @@ export function FieldInput({ field, value, onChange, error, refTitle, autoFocus,
         </TextField>
       )
     case 'Reference':
-      return <ReferencePicker field={field} value={str || null} title={refTitle ?? null} onChange={onChange} common={common} />
+      return <ReferencePicker field={field} value={str || null} title={refTitle ?? null} onChange={onChange} common={common} freeText={freeText} />
     case 'LongText':
       return <TextField {...common} value={str} onChange={(e) => text(e.target.value)} multiline minRows={2}
         slotProps={{ htmlInput: { maxLength: field.maxLength ?? undefined, style: field.malayalam ? { fontFamily: MAL_FONT } : undefined } }} />
@@ -113,33 +118,49 @@ export function FieldInput({ field, value, onChange, error, refTitle, autoFocus,
   }
 }
 
-interface Option { id: string; title: string; subtitle?: string | null }
+interface Option { id: string; title: string; subtitle?: string | null; typed?: boolean }
 
-function ReferencePicker({ field, value, title, onChange, common }: {
+function ReferencePicker({ field, value, title, onChange, common, freeText }: {
   field: FieldDef; value: string | null; title: string | null; onChange: (v: unknown) => void
   common: { label: string; required: boolean; error: boolean; helperText?: string; disabled: boolean }
+  freeText?: InputProps['freeText']
 }) {
   const [input, setInput] = useState('')
   const q = useDebounced(input, 250)
-  const [selected, setSelected] = useState<Option | null>(value ? { id: value, title: title ?? '…' } : null)
+  const [selected, setSelected] = useState<Option | null>(
+    value ? { id: value, title: title ?? '…' } : freeText?.value ? { id: '', title: freeText.value, typed: true } : null)
   const lookup = useQuery({
     queryKey: ['lookup', field.ref, q],
     queryFn: () => api.get<Option[]>(`/m/${field.ref}/lookup${qs({ q })}`),
     staleTime: 10_000,
   })
-  const options = lookup.data ?? []
+  const found = lookup.data ?? []
+  const typed = input.trim()
+  // "Use …": a name typed that is not in the list (someone from another parish)
+  const offer: Option[] = freeText && typed && !found.some((o) => o.title.toLowerCase() === typed.toLowerCase())
+    ? [{ id: `typed:${typed}`, title: typed, typed: true }] : []
+  const options = [...(selected && !found.some((o) => o.id === selected.id) && !selected.typed ? [selected] : []), ...found, ...offer]
   return (
     <Autocomplete
       value={selected}
-      options={selected && !options.some((o) => o.id === selected.id) ? [selected, ...options] : options}
+      options={options}
       getOptionLabel={(o) => o.title}
-      isOptionEqualToValue={(a, b) => a.id === b.id}
+      renderOption={(props, o) => (
+        <li {...props} key={o.id}>
+          {o.typed ? <span>Use “<b>{o.title}</b>” <Typography component="span" variant="caption" color="text.secondary">(not in the list: another parish)</Typography></span> : o.title}
+        </li>
+      )}
+      isOptionEqualToValue={(a, b) => a.id === b.id || (!!a.typed && !!b.typed && a.title === b.title)}
       filterOptions={(x) => x}
       loading={lookup.isFetching}
       disabled={common.disabled}
-      onChange={(_, o) => { setSelected(o); onChange(o?.id ?? null) }}
+      onChange={(_, o) => {
+        if (o?.typed) { setSelected({ id: '', title: o.title, typed: true }); onChange(null); freeText?.onChange(o.title); return }
+        if (freeText && !o && selected?.typed) freeText.onChange(null)
+        setSelected(o); onChange(o?.id ?? null)
+      }}
       onInputChange={(_, v, reason) => { if (reason === 'input') setInput(v) }}
-      renderInput={(p) => <TextField {...p} {...common} placeholder="Type to search…" />}
+      renderInput={(p) => <TextField {...p} {...common} placeholder={freeText ? 'Type to search, or type a family from another parish…' : 'Type to search…'} />}
     />
   )
 }

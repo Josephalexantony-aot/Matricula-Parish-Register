@@ -1,16 +1,17 @@
+import { DeleteCertificateButton } from '../components/DeleteCertificate'
+import { Pager, usePageSize } from '../components/Pager'
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link as RouterLink } from 'react-router-dom'
 import PrintIcon from '@mui/icons-material/PrintOutlined'
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined'
 import { useAuth } from '../auth'
-import { Alert, Button, Card, CircularProgress, MenuItem, Tooltip, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material'
+import { Alert, Button, Card, CircularProgress, MenuItem, Tooltip, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { api, qs, type CertificateRow, type Paged } from '../api'
 import { ErrorBox, Loading, PageHeader, SearchBox } from '../components/common'
 import { fmtDate } from '../format'
 import { useDebounced, useListState } from '../hooks'
 
-const PAGE_SIZE = 25
 const EXPORT_LIMIT = 5000
 
 /** Downloads every certificate matching the search and type on screen, as a CSV file that opens in Excel. */
@@ -49,9 +50,10 @@ export default function Certificates() {
   const debounced = useDebounced(text)
   useEffect(() => { if (debounced !== q) set({ q: debounced }) }, [debounced]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [size, setSize] = usePageSize('certificates')
   const list = useQuery({
-    queryKey: ['certificates', q, type, page],
-    queryFn: () => api.get<Paged<CertificateRow> & { types: { key: string; name: string }[] }>(`/certificates${qs({ q, type, page, pageSize: PAGE_SIZE })}`),
+    queryKey: ['certificates', q, type, page, size],
+    queryFn: () => api.get<Paged<CertificateRow> & { types: { key: string; name: string }[] }>(`/certificates${qs({ q, type, page, pageSize: size })}`),
     placeholderData: keepPreviousData,
   })
 
@@ -91,7 +93,8 @@ export default function Certificates() {
                     </TableCell>
                     <TableCell>{c.signedBy}</TableCell>
                     <TableCell>{c.receivedBy}</TableCell>
-                    <TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      <DeleteCertificateButton id={c.id} label={`${c.certificateType} No. ${c.serialNo}`} />
                       {c.imported && (
                         <Tooltip title={printable
                           ? 'Issued by the old system and brought across in the import. Reprints show the original certificate number.'
@@ -110,8 +113,7 @@ export default function Certificates() {
               )}
             </TableBody>
           </Table>
-          <TablePagination component="div" count={list.data!.total} page={page - 1} rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[]}
-            onPageChange={(_, p) => set({ page: p + 1 })} />
+          <Pager count={list.data!.total} page={page} size={size} onSize={setSize} onPage={(p) => set({ page: p })} />
         </Card>
       )}
     </>

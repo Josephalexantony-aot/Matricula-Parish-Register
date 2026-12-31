@@ -83,7 +83,7 @@ public static class SystemEndpoints
             }
             var total = await query.CountAsync();
             var items = await query.OrderByDescending(a => a.Id)
-                .Skip((Math.Max(page, 1) - 1) * pageSize).Take(Math.Clamp(pageSize, 1, 200)).ToListAsync();
+                .Skip(Paging.Skip(page, pageSize)).Take(Paging.Size(pageSize)).ToListAsync();
             return new { total, page, pageSize, items };
         });
     }

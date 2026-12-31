@@ -21,6 +21,44 @@ public static class WardEndpoints
 
     public static void MapWards(this WebApplication app)
     {
+        // Every ward with its figures (the Wards list's "Families" counts and the printed ward list), plus families without a
+        // ward and the totals. Current families (status Active) and current members (status Active), as on the ward page.
+        app.MapGet("/api/wards/summary", async (ParishDbContext db) =>
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var wards = await db.Wards.AsNoTracking().OrderBy(w => w.WardNo).Select(w => new { w.Id, w.WardNo, w.Name }).ToListAsync();
+            var families = await db.Families.AsNoTracking()
+                .Where(f => f.Status == null || f.Status == "" || f.Status == FamilyStatus.Active)
+                .Select(f => new { f.Id, f.WardId, f.EconomicCategory }).ToListAsync();
+            var famWard = families.ToDictionary(f => f.Id, f => f.WardId);
+            var members = await db.Parishioners.AsNoTracking()
+                .Where(p => p.Status == PersonStatus.Active && p.FamilyId != null)
+                .Select(p => new { p.FamilyId, p.Gender, p.DateOfBirth, p.IsFamilyHead }).ToListAsync();
+            var current = members.Where(m => famWard.ContainsKey(m.FamilyId!.Value)).ToList();
+            var withHead = current.Where(m => m.IsFamilyHead).Select(m => m.FamilyId!.Value).ToHashSet();
+
+            object Row(Guid? wardId, int? wardNo, string name)
+            {
+                var fams = families.Where(f => f.WardId == wardId).ToList();
+                var ids = fams.Select(f => f.Id).ToHashSet();
+                var ms = current.Where(m => ids.Contains(m.FamilyId!.Value)).ToList();
+                var ages = ms.Select(m => Age(m.DateOfBirth, today)).ToList();
+                return new
+                {
+                    id = wardId, wardNo, name,
+                    families = fams.Count, members = ms.Count,
+                    men = ms.Count(m => m.Gender == Gender.Male), women = ms.Count(m => m.Gender == Gender.Female),
+                    children = ages.Count(a => a < 13), youth = ages.Count(a => a is >= 13 and < 18),
+                    adults = ages.Count(a => a is >= 18 and < 60), seniors = ages.Count(a => a >= 60),
+                    apl = fams.Count(f => f.EconomicCategory == "APL"), bpl = fams.Count(f => f.EconomicCategory == "BPL"),
+                    withoutHead = fams.Count(f => !withHead.Contains(f.Id)),
+                };
+            }
+            var rows = wards.Select(w => Row(w.Id, w.WardNo, w.Name)).ToList();
+            var noWard = families.Any(f => f.WardId == null) ? Row(null, null, "Families without a ward") : null;
+            return Results.Ok(new { wards = rows, noWard, totals = new { families = families.Count, members = current.Count } });
+        });
+
         app.MapGet("/api/wards/{id:guid}/dashboard", async (ParishDbContext db, Guid id) =>
         {
             var ward = await db.Wards.AsNoTracking().Where(w => w.Id == id).Select(w => new { w.Id, w.WardNo, w.Name }).FirstOrDefaultAsync();

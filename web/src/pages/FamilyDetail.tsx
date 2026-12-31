@@ -2,13 +2,10 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { DeleteRecordButton } from '../components/deleteRecord'
-import {
-  Box, Breadcrumbs, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Table, TableBody,
-  TableCell, TableHead, TableRow, Typography,
-} from '@mui/material'
+import { Box, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import PersonAddIcon from '@mui/icons-material/PersonAddOutlined'
-import { ChevronDown, ChevronUp, Network } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronUp } from 'lucide-react'
 import { useAuth } from '../auth'
 import { api, type FamilyDetail, type LinkedRegisterEntry } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
@@ -52,7 +49,10 @@ export function FieldSections({ fields, record, skip = [] }: { fields: FieldDef[
               <Box key={f.key} sx={f.wide || f.type === 'LongText' ? { gridColumn: '1 / -1' } : undefined}>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{f.label}</Typography>
                 <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap' }}>
-                  {f.type === 'Select' && typeof record[f.key] === 'string' && STATUS_LABELS[record[f.key] as string] && f.key === 'status'
+                  {f.key === 'aadhaarNo' && typeof record[f.key] === 'string' && record[f.key]
+                    // shown masked (the full number is only on the edit form)
+                    ? `XXXX XXXX ${String(record[f.key]).replace(/\D/g, '').slice(-4)}`
+                    : f.type === 'Select' && typeof record[f.key] === 'string' && STATUS_LABELS[record[f.key] as string] && f.key === 'status'
                     ? STATUS_LABELS[record[f.key] as string]
                     : <FieldValue field={f} record={record} />}
                 </Typography>
@@ -92,7 +92,7 @@ export function RegisterList({ entries, empty }: { entries: LinkedRegisterEntry[
 }
 
 /** Shown at once on the family page; the rest open with "Show more" (as on the member page). */
-const FAMILY_KEY_FIELDS = ['familyNo', 'name', 'wardId', 'houseNo', 'headPerson', 'headSpouseDetails', 'phone', 'address', 'economicCategory', 'status']
+const FAMILY_KEY_FIELDS = ['familyNo', 'name', 'wardId', 'houseNo', 'headPerson', 'phone', 'address', 'economicCategory', 'status']
 
 export default function FamilyDetailPage() {
   const [more, setMore] = useState(false)
@@ -113,10 +113,6 @@ export default function FamilyDetailPage() {
 
   return (
     <>
-      <Breadcrumbs sx={{ mb: 1 }}>
-        <Link component={RouterLink} to="/families" underline="hover" color="inherit">Families</Link>
-        <Typography color="text.primary">{f.name}</Typography>
-      </Breadcrumbs>
       <PageHeader
         title={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><span>{f.name}</span><StatusTag status={f.status} /></Stack>}
         subtitle={
@@ -130,7 +126,8 @@ export default function FamilyDetailPage() {
         }
         actions={(
           <>
-            <Button variant="outlined" startIcon={<Network size={18} />} component={RouterLink} to={`/families/${f.id}/tree`}>Family tree</Button>
+            <Button variant="outlined" startIcon={<BookOpen size={18} />} component={RouterLink}
+              to={`/reports/aalmasthithi-book?family=${f.id}&name=${encodeURIComponent(f.name)}`}>Print Athmasthithi booklet</Button>
             {canEdit && <>
             {module && r && <IssueCertificateButton types={module.certificates} record={r} module="families" />}
             <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/families/${f.id}/edit?returnTo=${here}`}>Edit family</Button>
@@ -240,3 +237,4 @@ export default function FamilyDetailPage() {
     </>
   )
 }
+

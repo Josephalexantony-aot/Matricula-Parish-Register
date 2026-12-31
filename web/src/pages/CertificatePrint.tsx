@@ -2,6 +2,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { HideEmptyRows } from '../certificates/layout'
 import { Alert, Box, Button, CircularProgress, Snackbar, Stack, Typography } from '@mui/material'
 import { ArrowLeft, FileDown, History, Printer, Share2, Smartphone } from 'lucide-react'
 import { CertificateHistory } from '../components/CertificateHistory'
@@ -88,7 +89,7 @@ export default function CertificatePrint() {
         boxShadow: '0 6px 20px -14px rgba(15,35,80,0.45)',
       }}>
         <Button onClick={goBack} startIcon={<ArrowLeft size={17} />} sx={{ color: '#0f2347', fontWeight: 700, borderRadius: '10px' }}>Back</Button>
-        <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Box sx={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
           <Typography noWrap sx={{ fontWeight: 800, color: '#0f2347', lineHeight: 1.2 }}>{c.certificateType}</Typography>
           <Typography noWrap variant="caption" sx={{ color: '#5d6782' }}>
             No. {c.legacyId ?? c.serialNo} · {c.name}
@@ -118,7 +119,7 @@ export default function CertificatePrint() {
           Certificate No. {c.serialNo} ({c.name}) cannot be printed. {problem}
         </Alert>
       ) : (
-        <div ref={sheetRef}><ErrorBoundary what="The certificate" compact><Template b={b} s={b.source} /></ErrorBoundary></div>
+        <div ref={sheetRef}><ErrorBoundary what="The certificate" compact><HideEmptyRows.Provider value><Template b={b} s={b.source} /></HideEmptyRows.Provider></ErrorBoundary></div>
       )}
       {historyOpen && <CertificateHistory id={c.id} title={`${c.certificateType} · No. ${c.legacyId ?? c.serialNo} · ${c.name}`} onClose={() => setHistoryOpen(false)} />}
       {phoneOpen && b && (

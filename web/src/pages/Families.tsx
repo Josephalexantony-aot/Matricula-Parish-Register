@@ -1,16 +1,16 @@
+import { Pager, usePageSize } from '../components/Pager'
 import { useEffect, useState } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Box, Button, ButtonBase, Card, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Tooltip, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, Card, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography } from '@mui/material'
 import { api, qs, type FamilyRow, type Paged, type Ward } from '../api'
 import { ErrorBox, Loading, PageHeader, SearchBox } from '../components/common'
-import { ChevronDown, Plus, Printer, Users } from 'lucide-react'
+import { BookOpen, ChevronDown, Plus, Printer, Users, UserPlus } from 'lucide-react'
 import { useModule } from '../meta'
 import { NewRecordDialog } from '../components/RecordDialog'
 import { STATUS_LABELS, StatusTag } from './FamilyDetail'
 import { useDebounced, useListState } from '../hooks'
 
-const PAGE_SIZE = 25
 const MAL_FONT = '"Nirmala UI", "Noto Sans Malayalam", "Segoe UI", sans-serif'
 const STATUSES = ['Active', 'TempTransferred', 'TransferredOut']
 
@@ -34,9 +34,10 @@ export default function Families() {
   const [adding, setAdding] = useState(false)
   // Opened from a ward (Wards → Families) or with a ward chosen in the filter: new families start in that ward.
   const ward = wards.data?.find((w) => w.id === wardId)
+  const [size, setSize] = usePageSize('families')
   const list = useQuery({
-    queryKey: ['families', q, wardId, status, page],
-    queryFn: () => api.get<Paged<FamilyRow>>(`/families${qs({ q, wardId, status, page, pageSize: PAGE_SIZE })}`),
+    queryKey: ['families', q, wardId, status, page, size],
+    queryFn: () => api.get<Paged<FamilyRow>>(`/families${qs({ q, wardId, status, page, pageSize: size })}`),
     placeholderData: keepPreviousData,
   })
 
@@ -45,7 +46,8 @@ export default function Families() {
       <PageHeader title="Families" subtitle="Search by family name, family number, head of family, place or any member's name."
         actions={<>
           {/* the print page starts with the ward chosen here */}
-          <Button variant="outlined" startIcon={<Printer size={18} />} component={RouterLink} to={`/reports/family-list?ward=${wardId}`}>Print list</Button>
+          <Button variant="outlined" startIcon={<Printer size={18} />} component={RouterLink} to={`/reports/family-list?ward=${wardId}`}>Print family list</Button>
+          <Button variant="outlined" startIcon={<BookOpen size={18} />} component={RouterLink} to={`/reports/aalmasthithi-book${wardId ? `?ward=${wardId}` : ''}`}>Print Athmasthithi book</Button>
           {familyModule?.canCreate && <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setAdding(true)}>New family</Button>}
         </>} />
       {familyModule && (
@@ -101,10 +103,7 @@ export default function Families() {
               )}
             </TableBody>
           </Table>
-          <TablePagination
-            component="div" count={list.data!.total} page={page - 1} rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[]}
-            onPageChange={(_, p) => set({ page: p + 1 })}
-          />
+          <Pager count={list.data!.total} page={page} size={size} onSize={setSize} onPage={(p) => set({ page: p })} />
         </Card>
       )}
     </>
@@ -117,9 +116,15 @@ export default function Families() {
  */
 function MembersDropdown({ family }: { family: FamilyRow }) {
   const nav = useNavigate()
+  const here = useLocation()
   const [open, setOpen] = useState(false)
   const label = `${family.memberCount} ${family.memberCount === 1 ? 'Member' : 'Members'}`
-  if (family.memberCount === 0) return <Typography variant="body2" color="text.secondary" sx={{ pr: 1, whiteSpace: 'nowrap' }}>{label}</Typography>
+  // Add member for this family: the family (and its phone) filled in; after saving, back to this list
+  const addMember = () => {
+    setOpen(false)
+    nav(`/m/parishioners/new?familyId=${family.id}&familyIdTitle=${encodeURIComponent(family.name)}`
+      + `${family.phone ? `&phone=${encodeURIComponent(family.phone)}` : ''}&returnTo=${encodeURIComponent(here.pathname + here.search)}`)
+  }
   return (
     <Tooltip open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} placement="bottom-end" enterDelay={120} leaveDelay={150}
       slotProps={{ tooltip: { sx: (t) => ({
@@ -129,7 +134,7 @@ function MembersDropdown({ family }: { family: FamilyRow }) {
       title={
         <Box sx={{ maxHeight: 320, overflowY: 'auto' }}>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 1, pt: 0.25, pb: 0.5, fontWeight: 700 }}>
-            {family.memberCount} member{family.memberCount === 1 ? '' : 's'} · click a name to open
+            {family.memberCount === 0 ? 'No members yet' : `${family.memberCount} member${family.memberCount === 1 ? '' : 's'} · click a name to open`}
           </Typography>
           {family.members.map((m) => (
             <ButtonBase key={m.id} onClick={() => { setOpen(false); nav(`/parishioners/${m.id}`) }}
@@ -139,6 +144,14 @@ function MembersDropdown({ family }: { family: FamilyRow }) {
               <Typography variant="caption" color="text.secondary" noWrap>{m.isFamilyHead ? 'Head' : m.familyPosition ?? ''}</Typography>
             </ButtonBase>
           ))}
+          {/* at the end of the list: add a new member to this family */}
+          <Box sx={{ borderTop: 1, borderColor: 'divider', mt: 0.5, pt: 0.5 }}>
+            <ButtonBase onClick={addMember}
+              sx={{ display: 'flex', width: '100%', justifyContent: 'flex-start', gap: 1, px: 1, py: 0.7, borderRadius: '8px', color: 'primary.main',
+                fontWeight: 700, fontSize: 14, '&:hover': { bgcolor: 'rgba(var(--accent-rgb), 0.10)' } }}>
+              <UserPlus size={16} /> Add member
+            </ButtonBase>
+          </Box>
         </Box>
       }>
       <ButtonBase onClick={() => setOpen((o) => !o)} aria-label={`${family.memberCount} members — show names`}

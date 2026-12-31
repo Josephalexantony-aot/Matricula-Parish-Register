@@ -47,7 +47,7 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         var total = await query.CountAsync();
 
         if (q.Sort is not null && Def.ExtraSorts?.TryGetValue(q.Sort, out var extra) == true)
-            query = OrderByExpression(query, extra, q.Desc ?? false, Def.TitleField);
+            query = OrderByExpression(query, extra, q.Desc ?? false, Def.TitleField, Def.ExtraSortsLast?.GetValueOrDefault(q.Sort));
         else
         {
             var sortKey = q.Sort is not null && (_props.ContainsKey(q.Sort) || q.Sort is "createdAt" or "updatedAt") ? q.Sort : Def.DefaultSort;
@@ -55,9 +55,9 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
             query = OrderBy(query, sortKey, desc, q.Sort is null ? NameMatchRank(q.Q) : null);
         }
 
-        var pageSize = Math.Clamp(q.PageSize, 1, 200);
-        var rows = await query.Skip((Math.Max(q.Page, 1) - 1) * pageSize).Take(pageSize).ToListAsync();
-        var listFields = Def.Fields.Where(f => f.List || f.Key == Def.TitleField || f.Key == Def.SubtitleField).ToArray();
+        var pageSize = Paging.Size(q.PageSize);   // 10 / 30 / 50 or "All"
+        var rows = await query.Skip(Paging.Skip(q.Page, pageSize)).Take(pageSize).ToListAsync();
+        var listFields = Def.Fields.Where(f => f.List || f.Key == Def.TitleField || f.Key == Def.SubtitleField || Def.ListData.Contains(f.Key)).ToArray();
         var items = rows.Select(r => ToDict(r, listFields)).ToList();
         await AddReferenceTitles(db, items, listFields);
         return new { total, page = q.Page, pageSize, items };
@@ -169,11 +169,25 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
     }
 
     /// <summary>Orders by a worked-out value (see <see cref="ModuleDef.ExtraSorts"/>), then by the title field.</summary>
-    private static IQueryable<T> OrderByExpression(IQueryable<T> query, System.Linq.Expressions.LambdaExpression key, bool desc, string titleField)
+    private static IQueryable<T> OrderByExpression(IQueryable<T> query, System.Linq.Expressions.LambdaExpression key, bool desc, string titleField,
+        System.Linq.Expressions.LambdaExpression? last = null)
     {
-        var method = typeof(Queryable).GetMethods().First(m => m.Name == (desc ? "OrderByDescending" : "OrderBy") && m.GetParameters().Length == 2)
-            .MakeGenericMethod(typeof(T), key.ReturnType);
-        var ordered = (IOrderedQueryable<T>)method.Invoke(null, [query, key])!;
+        IOrderedQueryable<T> ordered;
+        if (last is not null)
+        {
+            // rows the "last" test marks (e.g. no date of birth) go after the others in both directions
+            var first = typeof(Queryable).GetMethods().First(m => m.Name == "OrderBy" && m.GetParameters().Length == 2).MakeGenericMethod(typeof(T), last.ReturnType);
+            ordered = (IOrderedQueryable<T>)first.Invoke(null, [query, last])!;
+            var then = typeof(Queryable).GetMethods().First(m => m.Name == (desc ? "ThenByDescending" : "ThenBy") && m.GetParameters().Length == 2)
+                .MakeGenericMethod(typeof(T), key.ReturnType);
+            ordered = (IOrderedQueryable<T>)then.Invoke(null, [ordered, key])!;
+        }
+        else
+        {
+            var method = typeof(Queryable).GetMethods().First(m => m.Name == (desc ? "OrderByDescending" : "OrderBy") && m.GetParameters().Length == 2)
+                .MakeGenericMethod(typeof(T), key.ReturnType);
+            ordered = (IOrderedQueryable<T>)method.Invoke(null, [query, key])!;
+        }
         var p = Expression.Parameter(typeof(T), "x");
         var title = Expression.Property(p, Pascal(titleField));
         var thenBy = typeof(Queryable).GetMethods().First(m => m.Name == "ThenBy" && m.GetParameters().Length == 2)
@@ -259,7 +273,7 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
         {
             if (!body.TryGetProperty(f.Key, out var el))
             {
-                if (isNew && f.Required) ctx.Error(f.Key, $"{f.Label} is required.");
+                if (isNew && f.Required && !f.AutoOnNew) ctx.Error(f.Key, $"{f.Label} is required.");
                 continue;
             }
             var pi = _props[f.Key];
@@ -272,7 +286,7 @@ public sealed class ModuleHandler<T>(ModuleDef def, ModuleRegistry registry) : I
             }
             catch (FormatException ex) { ctx.Error(f.Key, ex.Message); continue; }
 
-            if (value is null && f.Required) { ctx.Error(f.Key, $"{f.Label} is required."); continue; }
+            if (value is null && f.Required && !(isNew && f.AutoOnNew)) { ctx.Error(f.Key, $"{f.Label} is required."); continue; }
             if (value is string sv && f.Type == FieldType.Select && f.Options is not null && !f.AllowOther && !f.Options.Contains(sv))
                 ctx.Error(f.Key, $"{f.Label}: choose one of the listed values.");
             if (value is DateOnly d && f.NotFuture && d > DateOnly.FromDateTime(DateTime.Today))

@@ -1,6 +1,6 @@
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Box, Breadcrumbs, Button, ButtonBase, Card, CardContent, Chip, Link, Stack, Tooltip, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, Card, CardContent, Chip, Stack, Tooltip, Typography } from '@mui/material'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import { Cake, Church, Heart, Home, Houses, Printer, Ruler, Users } from 'lucide-react'
 import { api } from '../api'
@@ -46,10 +46,6 @@ export default function WardDashboard({ id }: { id: string }) {
 
   return (
     <>
-      <Breadcrumbs sx={{ mb: 1 }}>
-        <Link component={RouterLink} to="/m/wards" underline="hover" color="inherit">Wards</Link>
-        <Typography color="text.primary">{title}</Typography>
-      </Breadcrumbs>
       <PageHeader title={title} subtitle={`${d.families.total} families · ${d.members.current} members`} actions={
         <>
           <Button variant="contained" startIcon={<Home size={17} />} component={RouterLink} to={`/families?ward=${id}`}>Families</Button>

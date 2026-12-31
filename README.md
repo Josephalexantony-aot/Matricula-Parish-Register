@@ -4,7 +4,7 @@
 It is a web application that runs on the parish PC as a Windows service; staff use it in a browser, and other office PCs (and phones)
 can connect over the local network. No internet and no central server are needed. The records stay on the parish's own PC.
 
-**Current version: 1.9.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+**Current version: 1.9.1** — see [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## Documents
 
@@ -107,8 +107,13 @@ After adding or changing entity fields: `dotnet ef migrations add <Name> -o Data
 ## Build a release and install in a parish
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.9.0   # → deploy\output\CDMS-Setup-1.9.0-x64.exe
+.\deploy\build-release.ps1 -Version 1.9.2   # → deploy\output\CDMS-Setup-1.9.2-x64.exe
 ```
+
+The installer is **password protected**: the build asks for the password (typed twice, not shown), or takes it from
+`-InstallerPassword "…"` or the `CDMS_INSTALLER_PASSWORD` environment variable. Setup asks for it before installing, and the
+files inside the installer are encrypted with it. The password is never saved in the project. To change it, build the
+installer again with the new password (installers built earlier keep the old one). `-NoInstallerPassword` builds one anyone can run.
 
 Building: [docs/INSTALL.md](docs/INSTALL.md). Installing in a parish: **[docs/PARISH-INSTALLATION-GUIDE.md](docs/PARISH-INSTALLATION-GUIDE.md)**.
 

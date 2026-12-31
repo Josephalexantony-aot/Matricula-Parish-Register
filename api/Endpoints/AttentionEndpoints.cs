@@ -20,8 +20,10 @@ public static class AttentionEndpoints
     {
         public readonly List<Item> Items = [];
         public int Count;
-        public void Add(Item i) { Count++; if (Items.Count < MaxItems) Items.Add(i); }
-        public object Json() => new { key, title, why, area, priority, count = Count, items = Items, more = Count - Items.Count };
+        public string Key => key;
+        public void Add(Item i) { Count++; Items.Add(i); }
+        /// <summary>At most <paramref name="max"/> items (the page lists the first 300; a printout asks for all of one kind).</summary>
+        public object Json(int max) { var items = Items.Take(max).ToList(); return new { key, title, why, area, priority, count = Count, items, more = Count - items.Count }; }
     }
 
     private static bool Has(string? s) => !string.IsNullOrWhiteSpace(s);
@@ -33,7 +35,8 @@ public static class AttentionEndpoints
 
     public static void MapAttention(this WebApplication app)
     {
-        app.MapGet("/api/attention", async (ParishDbContext db, bool summary = false) =>
+        // ?group=<key>&all=true: every item of one kind (for printing it)
+        app.MapGet("/api/attention", async (ParishDbContext db, bool summary = false, string? group = null, bool all = false) =>
         {
             var today = DateOnly.FromDateTime(DateTime.Today);
             var editMember = (Guid id) => $"/m/parishioners/{id}/edit?{Back}";
@@ -149,7 +152,8 @@ public static class AttentionEndpoints
             }.Where(g => g.Count > 0).ToList();
             var total = groups.Sum(g => g.Count);
             if (summary) return Results.Ok(new { total, groups = groups.Count });
-            return Results.Ok(new { total, groups = groups.Select(g => g.Json()), asOf = DateTime.Now });
+            var max = all ? int.MaxValue : MaxItems;
+            return Results.Ok(new { total, groups = groups.Where(g => group is null || g.Key == group).Select(g => g.Json(max)), asOf = DateTime.Now });
         });
     }
 }

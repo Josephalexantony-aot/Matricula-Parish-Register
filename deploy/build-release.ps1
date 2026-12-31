@@ -11,11 +11,16 @@
   Needs on the build PC: Node.js 20+, the .NET 10 SDK, and Inno Setup 6 or 7 (https://jrsoftware.org/isinfo.php) for the installer.
 #>
 param(
-  [string] $Version = '1.9.0',
+  [string] $Version = '1.9.2',
   [ValidateSet('x64', 'x86')] [string] $Arch = 'x64',
   [switch] $SkipInstaller,
   # Delete and re-download all web packages first (slow; normally not needed).
-  [switch] $Clean
+  [switch] $Clean,
+  # The password the installer asks for before installing (the files inside are encrypted with it). Not given here: taken
+  # from the CDMS_INSTALLER_PASSWORD environment variable, or asked for (typed twice, not shown). -NoInstallerPassword
+  # builds an installer that anyone can run.
+  [string] $InstallerPassword,
+  [switch] $NoInstallerPassword
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -54,6 +59,21 @@ if (-not $iscc) {
   Write-Warning "Inno Setup is not installed, so no installer was made. Install it (winget install JRSoftware.InnoSetup) and run this again."
   return
 }
-& $iscc "/DAppVersion=$Version" "/DArch=$Arch" (Join-Path $PSScriptRoot 'installer\CDMS.iss')
+$isccArgs = @("/DAppVersion=$Version", "/DArch=$Arch")
+if (-not $NoInstallerPassword) {
+  if (-not $InstallerPassword) { $InstallerPassword = $env:CDMS_INSTALLER_PASSWORD }
+  if (-not $InstallerPassword) {
+    $plain = { param($s) [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)) }
+    $a = & $plain (Read-Host 'Installer password (asked when installing CDMS)' -AsSecureString)
+    $b = & $plain (Read-Host 'Type the installer password again' -AsSecureString)
+    if ($a -ne $b) { throw 'The two passwords are not the same. Nothing was built into an installer.' }
+    $InstallerPassword = $a
+  }
+  if ($InstallerPassword.Length -lt 6) { throw 'The installer password must have at least 6 characters.' }
+  if ($InstallerPassword -match '"') { throw 'The installer password cannot contain a double quote (").' }
+  $isccArgs += "/DInstallerPassword=$InstallerPassword"
+  Write-Host 'The installer will ask for the password before installing.' -ForegroundColor Yellow
+}
+& $iscc @isccArgs (Join-Path $PSScriptRoot 'installer\CDMS.iss')
 if ($LASTEXITCODE) { throw 'Inno Setup failed' }
 Get-ChildItem (Join-Path $PSScriptRoot 'output') -Filter "CDMS-Setup-$Version-$Arch.exe" | ForEach-Object { Write-Host "Installer: $($_.FullName)" -ForegroundColor Green }

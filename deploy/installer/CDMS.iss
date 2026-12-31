@@ -1,6 +1,6 @@
 ; Inno Setup script for CDMS Parish Info (Diocese of Kothamangalam).
 ; Build with deploy\build-release.ps1 (it publishes the app first), or:
-;   ISCC.exe /DAppVersion=1.9.0 /DArch=x64 deploy\installer\CDMS.iss
+;   ISCC.exe /DAppVersion=1.9.2 /DArch=x64 deploy\installer\CDMS.iss
 ;
 ; What the installer does:
 ;   - installs the program to C:\Program Files\CDMS (the records live separately in C:\ProgramData\CDMS)
@@ -14,7 +14,7 @@
 ;   - uninstall removes the program and service but KEEPS the records
 
 #ifndef AppVersion
-  #define AppVersion "1.9.0"
+  #define AppVersion "1.9.2"
 #endif
 #ifndef Arch
   #define Arch "x64"
@@ -61,6 +61,12 @@ UninstallDisplayIcon={app}\CDMS.ico
 SetupLogging=yes
 CloseApplications=no
 InfoAfterFile=after-install.txt
+; Installer password (given when the installer is built; never stored in this file): setup asks for it before installing,
+; and the program files inside the installer are encrypted with it, so they cannot be taken out without it.
+#ifdef InstallerPassword
+Password={#InstallerPassword}
+Encryption=full
+#endif
 
 [Tasks]
 Name: "lan"; Description: "Let other computers in the parish office use it (opens port {#Port} in Windows Firewall)"; Flags: unchecked

@@ -75,6 +75,7 @@ public class HolyCommunionRecord : Record, IRegisterEntry
     public string? MotherName { get; set; }
     public string? Parish { get; set; }
     public string? Diocese { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
     public DateOnly? DateOfBaptism { get; set; }
     public DateOnly? DateOfCommunion { get; set; }
     /// <summary>Legacy from_other_parish (repurposed as "Place of holy Communion").</summary>
@@ -115,6 +116,9 @@ public class ConfirmationRecord : Record, IRegisterEntry
     public string? Minister { get; set; }
     /// <summary>Legacy name_of_godfather_mother (one free-text sponsor).</summary>
     public string? Godparent { get; set; }
+    /// <summary>Godfather and godmother (parish, house name, name), since 29 Dec 2026; the old combined <see cref="Godparent"/> is kept.</summary>
+    public string? Godfather { get; set; }
+    public string? Godmother { get; set; }
     public string? Vicar { get; set; }
     public string? FromOtherParish { get; set; }
     public string? Remarks { get; set; }
@@ -207,6 +211,8 @@ public class BetrothalRecord : Record, IRegisterEntry
     public Guid? GroomFamilyId { get; set; }
     public string? GroomBaptismName { get; set; }
     public string? GroomCivilName { get; set; }
+    /// <summary>"M" / "F": printed on the NOC (Form A); filled in from the member when one is chosen.</summary>
+    public string? GroomGender { get; set; }
     public string? GroomHouseName { get; set; }
     public string? GroomFatherName { get; set; }
     public string? GroomMotherName { get; set; }
@@ -223,6 +229,8 @@ public class BetrothalRecord : Record, IRegisterEntry
     public Guid? BrideFamilyId { get; set; }
     public string? BrideBaptismName { get; set; }
     public string? BrideCivilName { get; set; }
+    /// <summary>"M" / "F": printed on the NOC (Form A); filled in from the member when one is chosen.</summary>
+    public string? BrideGender { get; set; }
     public string? BrideHouseName { get; set; }
     public string? BrideFatherName { get; set; }
     public string? BrideMotherName { get; set; }

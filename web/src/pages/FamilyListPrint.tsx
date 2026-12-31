@@ -40,7 +40,10 @@ interface Column { id: string; source: SourceKey | 'blank'; label: string; weigh
 interface Config {
   title: string
   note: string
+  /** The wards chosen; empty = all wards (and families without a ward), unless `noWards`. */
   wardIds: string[]
+  /** "Unselect all": no ward chosen, so no families are listed. */
+  noWards?: boolean
   status: 'Active' | 'all' | 'TransferredOut' | 'TempTransferred'
   groupByWard: boolean
   pageBreakPerWard: boolean
@@ -60,6 +63,7 @@ const DEFAULTS: Config = {
   title: 'Family list',
   note: '',
   wardIds: [],
+  noWards: false,
   status: 'Active',
   groupByWard: true,
   pageBreakPerWard: true,
@@ -104,7 +108,7 @@ export default function FamilyListPrint() {
       : { to: `/families${fromWard ? `?ward=${fromWard}` : ''}`, label: 'Back to Families' }
   const [cfg, setCfg] = useState<Config>(() => {
     const c = loadConfig()
-    return fromWard === null ? c : { ...c, wardIds: fromWard ? [fromWard] : [] }
+    return fromWard === null ? c : { ...c, wardIds: fromWard ? [fromWard] : [], noWards: false }
   })
   useEffect(() => { localStorage.setItem(STORAGE, JSON.stringify(cfg)) }, [cfg])
   const set = <K extends keyof Config>(k: K, v: Config[K]) => setCfg((c) => ({ ...c, [k]: v }))
@@ -112,12 +116,15 @@ export default function FamilyListPrint() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const wards = useQuery({ queryKey: ['wards-all'], queryFn: () => api.get<WardRow[]>('/wards') })
   const families = useQuery({
-    queryKey: ['report-families', cfg.wardIds, cfg.status],
+    queryKey: ['report-families', cfg.wardIds, cfg.status, !!cfg.noWards],
+    enabled: !cfg.noWards,
     queryFn: () => api.get<FamilyRow[]>(`/reports/families${qs({ wardIds: cfg.wardIds.join(','), status: cfg.status, noWard: cfg.wardIds.length === 0 })}`),
   })
 
+  // "Unselect all": no ward chosen, so nothing is listed (the empty choice must not fall back to "all wards")
+  const shownFamilies = useMemo(() => (cfg.noWards ? [] : families.data ?? []), [cfg.noWards, families.data])
   const groups = useMemo(() => {
-    const rows = families.data ?? []
+    const rows = shownFamilies
     if (!cfg.groupByWard) return [{ key: 'all', heading: null as string | null, rows }]
     const map = new Map<string, { key: string; heading: string; rows: FamilyRow[] }>()
     for (const f of rows) {
@@ -126,7 +133,7 @@ export default function FamilyListPrint() {
       map.get(key)!.rows.push(f)
     }
     return [...map.values()]
-  }, [families.data, cfg.groupByWard])
+  }, [shownFamilies, cfg.groupByWard])
 
   const sheet = <Sheet cfg={cfg} groups={groups} parish={settings.data} />
 
@@ -143,7 +150,7 @@ export default function FamilyListPrint() {
         height: { lg: 'calc(100vh - 230px)' }, minHeight: { lg: 420 },
       }}>
         <Box sx={{ height: { lg: '100%' }, overflowY: { lg: 'auto' }, pr: { lg: 0.5 } }}>
-          <Options cfg={cfg} set={set} setCfg={setCfg} wards={wards.data ?? []} count={families.data?.length}
+          <Options cfg={cfg} set={set} setCfg={setCfg} wards={wards.data ?? []} count={cfg.noWards ? 0 : families.data?.length}
             onPrint={() => window.print()} onDownload={() => downloadCsv(cfg, groups)} loading={families.isLoading} />
         </Box>
         <Box sx={{ overflowX: 'auto', overflowY: { lg: 'auto' }, height: { lg: '100%' }, pb: 2, borderRadius: 1 }}>
@@ -198,7 +205,8 @@ function Sheet({ cfg, groups, parish }: { cfg: Config; groups: { key: string; he
     </div>
   )
 
-  if (groups.every((g) => g.rows.length === 0)) return <>{header}<p style={{ textAlign: 'center', color: '#666' }}>No families match the chosen wards and status.</p></>
+  if (groups.every((g) => g.rows.length === 0))
+    return <>{header}<p style={{ textAlign: 'center', color: '#666' }}>{cfg.noWards ? 'No ward chosen — choose one or more wards on the left.' : 'No families match the chosen wards and status.'}</p></>
 
   return (
     <div style={{ fontFamily: '"Plus Jakarta Sans Variable", "Segoe UI", "Nirmala UI", Arial, sans-serif' }}>
@@ -290,20 +298,40 @@ function Options({ cfg, set, setCfg, wards, count, onPrint, onDownload, loading 
       </Section>
 
       <Section title="Which families">
-        <TextField select label="Wards" value={cfg.wardIds}
-          slotProps={{ select: { multiple: true, renderValue: (v) => (v as string[]).length === 0 ? 'All wards' : `${(v as string[]).length} ward(s)` } }}
-          onChange={(e) => set('wardIds', typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as unknown as string[]))}>
-          {wards.map((w) => (
-            <MenuItem key={w.id} value={w.id}><Checkbox size="small" checked={cfg.wardIds.includes(w.id)} sx={{ p: 0.5, mr: 1 }} />{w.wardNo}. {w.name}</MenuItem>
-          ))}
-        </TextField>
-        {cfg.wardIds.length > 0 && <Button size="small" onClick={() => set('wardIds', [])} sx={{ alignSelf: 'flex-start' }}>Select all wards</Button>}
-        <TextField select label="Families" value={cfg.status} onChange={(e) => set('status', e.target.value as Config['status'])}>
-          <MenuItem value="Active">Current families</MenuItem>
-          <MenuItem value="TempTransferred">Temporarily transferred</MenuItem>
-          <MenuItem value="TransferredOut">Transferred out</MenuItem>
-          <MenuItem value="all">All families</MenuItem>
-        </TextField>
+        {(() => {
+          // all wards = nothing stored (also takes in families without a ward); "Unselect all" = none
+          const allIds = wards.map((w) => w.id)
+          const all = !cfg.noWards && cfg.wardIds.length === 0
+          const chosen = all ? allIds : cfg.noWards ? [] : cfg.wardIds
+          const choose = (list: string[]) => setCfg((c) => list.length === 0 ? { ...c, wardIds: [], noWards: true }
+            : list.length === allIds.length ? { ...c, wardIds: [], noWards: false } : { ...c, wardIds: list, noWards: false })
+          return (
+            <>
+              <TextField select label="Wards" value={chosen}
+                slotProps={{ select: { multiple: true, renderValue: () => all ? 'All wards' : chosen.length === 0 ? 'No ward chosen' : `${chosen.length} of ${allIds.length} wards` } }}
+                onChange={(e) => choose(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as unknown as string[]))}>
+                {wards.map((w) => (
+                  <MenuItem key={w.id} value={w.id}><Checkbox size="small" checked={chosen.includes(w.id)} sx={{ p: 0.5, mr: 1 }} />{w.wardNo}. {w.name}</MenuItem>
+                ))}
+              </TextField>
+              <Stack direction="row" spacing={1}>
+                <Button size="small" variant="outlined" onClick={() => choose(allIds)} disabled={all}>Select all</Button>
+                <Button size="small" variant="outlined" onClick={() => choose([])} disabled={chosen.length === 0}>Unselect all</Button>
+              </Stack>
+              {cfg.noWards && <Typography variant="caption" color="warning.main">No ward chosen — choose one or more wards to list their families.</Typography>}
+            </>
+          )
+        })()}
+        {/* current families only (ticked by default); untick to choose transferred or all families */}
+        <FormControlLabel control={<Checkbox checked={cfg.status === 'Active'} onChange={(e) => set('status', e.target.checked ? 'Active' : 'all')} />}
+          label="Current families only" />
+        {cfg.status !== 'Active' && (
+          <TextField select label="Families" value={cfg.status} onChange={(e) => set('status', e.target.value as Config['status'])}>
+            <MenuItem value="TempTransferred">Temporarily transferred</MenuItem>
+            <MenuItem value="TransferredOut">Transferred out</MenuItem>
+            <MenuItem value="all">All families</MenuItem>
+          </TextField>
+        )}
         <FormControlLabel control={<Switch checked={cfg.groupByWard} onChange={(e) => set('groupByWard', e.target.checked)} />} label="Group by ward (ward name as heading)" />
         {cfg.groupByWard && <FormControlLabel control={<Switch checked={cfg.pageBreakPerWard} onChange={(e) => set('pageBreakPerWard', e.target.checked)} />} label="Each ward on a new page" />}
       </Section>

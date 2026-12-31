@@ -2,10 +2,7 @@ import { setField } from '../exclusive'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Alert, Box, Breadcrumbs, Button, Card, CardContent,
-  Divider, Link, Snackbar, Stack, Typography,
-} from '@mui/material'
+import { Alert, Box, Button, Card, CardContent, Divider, Snackbar, Stack, Typography } from '@mui/material'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import HistoryIcon from '@mui/icons-material/HistoryOutlined'
 import { ApiError, api, qs } from '../api'
@@ -17,6 +14,8 @@ import { IssueCertificateButton } from '../components/certificates'
 import { HistoryDialog } from '../components/history'
 import { DeleteRecordButton } from '../components/deleteRecord'
 import { RegisterEditor, usesRegisterEditor } from '../components/RegisterEditor'
+import { RegisterSheetView } from '../components/RegisterSheetView'
+import { OrderImageInput, OrderImageView, saveOrderImage } from '../components/OrderImage'
 import WardDashboard from './WardDashboard'
 import { listPath, recordPath, useModule, type FieldDef, type ModuleDef, type RecordData } from '../meta'
 
@@ -39,7 +38,9 @@ function NewRecord({ m }: { m: ModuleDef }) {
   const prefill = useQuery({
     queryKey: ['prefill', m.key, parishionerId, familyId],
     queryFn: () => api.get<Record<string, unknown>>(`/prefill/${m.key}${qs({ parishionerId, familyId })}`),
-    enabled: !!(parishionerId || familyId),
+    // registers always: a new entry starts with the parish name and diocese from Parish settings (and, from a member or
+    // family, their details too)
+    enabled: !!(parishionerId || familyId) || usesRegisterEditor(m),
     retry: false,
   })
   if (prefill.isLoading) return <Loading />
@@ -58,19 +59,24 @@ function Existing({ m, id, edit }: { m: ModuleDef; id: string; edit: boolean }) 
   if (rec.isLoading) return <Loading />
   if (rec.error || !rec.data) return <ErrorBox error={rec.error} />
   if (edit) return usesRegisterEditor(m) ? <RegisterEditor m={m} record={rec.data} /> : <RecordForm m={m} record={rec.data} />
-  return <RecordView m={m} r={rec.data} />
+  return <RecordView m={m} r={rec.data}>{m.key === 'tombs' && <OrderImageView module="tombs" recordId={rec.data.id} />}</RecordView>
 }
 
-function Crumbs({ m, title }: { m: ModuleDef; title: string }) {
-  return (
-    <Breadcrumbs sx={{ mb: 1 }}>
-      <Link component={RouterLink} to={listPath(m)} underline="hover" color="inherit">{m.title}</Link>
-      <Typography color="text.primary">{title}</Typography>
-    </Breadcrumbs>
-  )
-}
 
 /** Groups fields into sections (a field with `section` starts a new one). */
+/**
+ * Confirmation entries from before the godfather and godmother were kept apart have only the old combined sponsor
+ * ("Name of godfather / godmother"), which the certificate prints as one "Godfather / Godmother" line. While the separate
+ * godfather and godmother are empty, that combined value is shown (and edited) in their place, as the certificate has it.
+ */
+export function withLegacyGodparent(fields: FieldDef[], r: RecordData | Record<string, unknown>): FieldDef[] {
+  const combined = fields.find((f) => f.key === 'godparent')
+  const blank = (k: string) => r[k] === null || r[k] === undefined || String(r[k]).trim() === ''
+  if (!combined || blank('godparent') || !blank('godfather') || !blank('godmother')) return fields
+  return fields.flatMap((f) => f.key === 'godfather' ? [{ ...combined, label: 'Godfather / Godmother', hidden: false, hideOnNew: false }]
+    : f.key === 'godmother' || f.key === 'godparent' ? [] : [f])
+}
+
 export function sections(fields: FieldDef[]): { title: string | null; fields: FieldDef[] }[] {
   const out: { title: string | null; fields: FieldDef[] }[] = []
   for (const f of fields) {
@@ -88,9 +94,29 @@ export function RecordView({ m, r, actions, children }: { m: ModuleDef; r: Recor
   const title = (r._title as string) || m.singular
   const subtitle = m.subtitleField ? (r[m.subtitleField] as string | null) : null
 
+  const detailsCard = (
+      <Card>
+      <CardContent>
+        {sections(withLegacyGodparent(m.fields, r)).map((g) => ({ ...g, fields: g.fields.filter((f) => !f.hidden) })).filter((g) => g.fields.length > 0).map((s, i) => (
+          <Fragment key={i}>
+            {i > 0 && <Divider sx={{ my: 2 }} />}
+            {s.title && <Typography variant="overline" color="text.secondary">{s.title}</Typography>}
+            <Box sx={grid}>
+              {s.fields.map((f) => (
+                <Box key={f.key} sx={f.wide || f.type === 'LongText' ? { gridColumn: '1 / -1' } : undefined}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{f.label}</Typography>
+                  <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap' }}><FieldValue field={f} record={r} /></Typography>
+                </Box>
+              ))}
+            </Box>
+          </Fragment>
+        ))}
+      </CardContent>
+    </Card>
+  )
+
   return (
     <>
-      <Crumbs m={m} title={title} />
       <PageHeader title={title} subtitle={subtitle ?? undefined} actions={
         <>
           {actions}
@@ -100,24 +126,8 @@ export function RecordView({ m, r, actions, children }: { m: ModuleDef; r: Recor
           <DeleteRecordButton moduleKey={m.key} id={r.id} title={title} afterDelete={listPath(m)} />
         </>
       } />
-      <Card>
-        <CardContent>
-          {sections(m.fields).map((g) => ({ ...g, fields: g.fields.filter((f) => !f.hidden) })).filter((g) => g.fields.length > 0).map((s, i) => (
-            <Fragment key={i}>
-              {i > 0 && <Divider sx={{ my: 2 }} />}
-              {s.title && <Typography variant="overline" color="text.secondary">{s.title}</Typography>}
-              <Box sx={grid}>
-                {s.fields.map((f) => (
-                  <Box key={f.key} sx={f.wide || f.type === 'LongText' ? { gridColumn: '1 / -1' } : undefined}>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{f.label}</Typography>
-                    <Typography variant="body2" component="div" sx={{ whiteSpace: 'pre-wrap' }}><FieldValue field={f} record={r} /></Typography>
-                  </Box>
-                ))}
-              </Box>
-            </Fragment>
-          ))}
-        </CardContent>
-      </Card>
+      {/* a register entry is shown as its certificate; every field is under "All details" */}
+      {usesRegisterEditor(m) ? <RegisterSheetView m={m} r={r} details={detailsCard} /> : detailsCard}
       {children}
       {history && <HistoryDialog entityId={r.id} title={title} onClose={() => setHistory(false)} />}
     </>
@@ -146,10 +156,16 @@ export function RecordForm({ m, record, initial }: { m: ModuleDef; record?: Reco
   // Members: an empty Phone No. is filled from the family's phone (on Edit too)
   useFamilyPhone(m.key === 'parishioners' ? form : {}, (phone) => setForm((x) => ({ ...x, phone })))
   const [saved, setSaved] = useState(false)
+  // Family tomb: the photo of the order, saved with the record
+  const hasOrderImage = m.key === 'tombs'
+  const [orderFile, setOrderFile] = useState<File | null>(null)
+  const [orderRemove, setOrderRemove] = useState(false)
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const body = Object.fromEntries(m.fields.filter((f) => !f.readOnly).map((f) => [f.key, form[f.key] ?? null]))
-      return isNew ? api.post<{ id: string; notes?: string[] }>(`/m/${m.key}`, body) : api.put<{ id: string; notes?: string[] }>(`/m/${m.key}/${record!.id}`, body)
+      const res = await (isNew ? api.post<{ id: string; notes?: string[] }>(`/m/${m.key}`, body) : api.put<{ id: string; notes?: string[] }>(`/m/${m.key}/${record!.id}`, body))
+      if (hasOrderImage) await saveOrderImage(m.key, res.id, orderFile, orderRemove)
+      return res
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ['m', m.key] })
@@ -167,7 +183,6 @@ export function RecordForm({ m, record, initial }: { m: ModuleDef; record?: Reco
 
   return (
     <>
-      <Crumbs m={m} title={title} />
       <PageHeader title={title} />
       <Card component="form" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         <CardContent>
@@ -187,6 +202,11 @@ export function RecordForm({ m, record, initial }: { m: ModuleDef; record?: Reco
               </Box>
             </Fragment>
           ))}
+          {hasOrderImage && (
+            <Box sx={{ mt: 2.5 }}>
+              <OrderImageInput module={m.key} recordId={record?.id} file={orderFile} onFile={setOrderFile} remove={orderRemove} onRemove={setOrderRemove} />
+            </Box>
+          )}
           <Stack direction="row" spacing={1} sx={{ mt: 3, justifyContent: 'flex-end' }}>
             <Button onClick={() => nav(-1)} disabled={save.isPending}>Cancel</Button>
             <Button type="submit" variant="contained" disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Button>

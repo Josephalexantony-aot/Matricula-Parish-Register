@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 public static class ReportEndpoints
 {
@@ -32,13 +32,13 @@ public static class ReportEndpoints
             if (reg.TryGet("religiousMembers", out var rel))
                 people.Add(Row("religious", "No. of Religious Members", await Total(rel, db, []), "/m/religiousMembers", null));
 
-            // Old wording, old order (the old page had no Initiation / Family Tomb lines; they are added at the end).
-            string[] order = ["baptisms", "confirmations", "communions", "betrothals", "marriages", "deaths", "transfers", "initiations", "tombs"];
+            // Old wording, old order (the old page had no Family Tomb line; it is added at the end). The Christian Initiation register was removed.
+            string[] order = ["baptisms", "confirmations", "communions", "betrothals", "marriages", "deaths", "transfers", "tombs"];
             var labels = new Dictionary<string, string>
             {
                 ["baptisms"] = "Baptisms", ["confirmations"] = "Confirmations", ["communions"] = "Holy Communions", ["betrothals"] = "Betrothals",
                 ["marriages"] = "Marriages", ["deaths"] = "Deaths", ["transfers"] = "Transfer Registered",
-                ["initiations"] = "Christian Initiations", ["tombs"] = "Family Tombs",
+                ["tombs"] = "Family Tombs",
             };
             var registers = new List<object>();
             foreach (var key in order)
@@ -108,6 +108,79 @@ public static class ReportEndpoints
 
         // Families with their ward, for printed / downloaded lists (e.g. a ward collection sheet).
         // wardIds: comma-separated ward ids (empty = all wards); status: "Active" (default), "all", or a family status.
+        // Members for the printed member list: the Members page's filters (search, gender, status, blood group, education,
+        // married, head of family, UOR, family) plus wards. Filtering by ward is by the member's family.
+        app.MapGet("/api/reports/members", async (ParishDbContext db, string? q, string? gender, string? status, string? bloodGroup, string? education,
+            bool? isMarried, bool? isFamilyHead, bool? needsAttention, Guid? familyId, string? wardIds, bool noWard = true) =>
+        {
+            var query = db.Parishioners.AsNoTracking();
+            if (!string.IsNullOrWhiteSpace(status) && !status.Equals("all", StringComparison.OrdinalIgnoreCase)) query = query.Where(p => p.Status == status);
+            if (!string.IsNullOrWhiteSpace(gender)) query = query.Where(p => p.Gender == gender);
+            if (!string.IsNullOrWhiteSpace(bloodGroup)) query = query.Where(p => p.BloodGroup == bloodGroup);
+            if (!string.IsNullOrWhiteSpace(education)) query = query.Where(p => p.Education == education);
+            if (isMarried is { } m) query = query.Where(p => p.IsMarried == m);
+            if (isFamilyHead is { } h) query = query.Where(p => p.IsFamilyHead == h);
+            if (needsAttention is { } na) query = query.Where(p => p.NeedsAttention == na);
+            if (familyId is { } fid) query = query.Where(p => p.FamilyId == fid);
+            var wards = (wardIds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(x => Guid.TryParse(x, out var g) ? g : (Guid?)null).OfType<Guid>().ToList();
+            if (wards.Count > 0)
+                query = noWard ? query.Where(p => p.Family == null || p.Family.WardId == null || wards.Contains(p.Family.WardId.Value))
+                               : query.Where(p => p.Family != null && p.Family.WardId != null && wards.Contains(p.Family.WardId.Value));
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var t = q.Trim().ToLower();
+                query = query.Where(p => (p.Name != null && p.Name.ToLower().Contains(t)) || (p.BaptismalName != null && p.BaptismalName.ToLower().Contains(t))
+                    || (p.Family != null && p.Family.Name.ToLower().Contains(t)));
+            }
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var rows = await query.Select(p => new
+            {
+                p.Id, p.Name, p.BaptismalName, p.Gender, p.Status, p.DateOfBirth, p.BloodGroup, p.Phone, p.Mobile, p.Email, p.Education, p.Occupation,
+                p.FamilyPosition, p.IsFamilyHead, p.SortOrder,
+                familyName = p.Family == null ? null : p.Family.Name, familyNo = p.Family == null ? null : p.Family.FamilyNo, houseNo = p.Family == null ? null : p.Family.HouseNo,
+                wardNo = p.Family == null || p.Family.Ward == null ? (int?)null : p.Family.Ward.WardNo,
+            }).ToListAsync();
+            return Results.Ok(rows
+                .OrderBy(r => r.wardNo ?? int.MaxValue).ThenBy(r => r.familyNo ?? int.MaxValue).ThenBy(r => r.SortOrder).ThenBy(r => r.Name)
+                .Select(r => new
+                {
+                    r.Id, r.Name, r.BaptismalName, r.Gender, r.Status, r.DateOfBirth, r.BloodGroup, r.Education, r.Occupation, r.familyName, r.houseNo, r.wardNo,
+                    relation = r.IsFamilyHead ? "Head" : r.FamilyPosition,
+                    phone = string.Join(", ", new[] { r.Mobile, r.Phone }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                    r.Email,
+                    age = r.DateOfBirth is { } d ? today.Year - d.Year - (today < d.AddYears(today.Year - d.Year) ? 1 : 0) : (int?)null,
+                }));
+        });
+
+        // Members marked "Needs attention (UOR)": name, family, ward, age and the notes saying what needs attention.
+        // status: current members (default) or "all". Filtering by ward and searching is done on the page.
+        app.MapGet("/api/reports/uor-members", async (ParishDbContext db, string? status) =>
+        {
+            var query = db.Parishioners.AsNoTracking().Where(p => p.NeedsAttention);
+            if (!string.Equals(status, "all", StringComparison.OrdinalIgnoreCase)) query = query.Where(p => p.Status == PersonStatus.Active);
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var rows = await query
+                .Select(p => new
+                {
+                    p.Id, p.Name, p.BaptismalName, p.Gender, p.Status, p.DateOfBirth, p.Phone, p.Mobile, p.Notes,
+                    familyId = p.FamilyId, familyName = p.Family == null ? null : p.Family.Name, familyNo = p.Family == null ? null : p.Family.FamilyNo,
+                    houseNo = p.Family == null ? null : p.Family.HouseNo,
+                    wardId = p.Family == null ? null : p.Family.WardId,
+                    wardNo = p.Family == null || p.Family.Ward == null ? (int?)null : p.Family.Ward.WardNo,
+                    wardName = p.Family == null || p.Family.Ward == null ? null : p.Family.Ward.Name,
+                })
+                .ToListAsync();
+            return Results.Ok(rows
+                .OrderBy(r => r.wardNo ?? int.MaxValue).ThenBy(r => r.familyNo ?? int.MaxValue).ThenBy(r => r.Name)
+                .Select(r => new
+                {
+                    r.Id, r.Name, r.BaptismalName, r.Gender, r.Status, r.Phone, r.Mobile, r.Notes, r.familyId, r.familyName, r.familyNo, r.houseNo,
+                    r.wardId, r.wardNo, r.wardName,
+                    age = r.DateOfBirth is { } d ? today.Year - d.Year - (today < d.AddYears(today.Year - d.Year) ? 1 : 0) : (int?)null,
+                }));
+        });
+
         app.MapGet("/api/reports/families", async (ParishDbContext db, string? wardIds, string? status, bool noWard = true) =>
         {
             var query = db.Families.AsNoTracking();
@@ -131,6 +204,36 @@ public static class ReportEndpoints
                 .ToListAsync();
             // Ordered by ward, then family number (families without a number last), then name.
             return rows.OrderBy(r => r.wardNo ?? int.MaxValue).ThenBy(r => r.FamilyNo ?? int.MaxValue).ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase);
+        });
+
+        // The Athmasthithi book (the old system's "Athmasthithi Report"): each family with its register details and its
+        // members' dates. wardIds / status as above (status "Active" = current families); ids: particular families
+        // (comma-separated; then the wards are not used). As JSON (for the screen) and as a PDF (opens in Adobe).
+        app.MapGet("/api/reports/athmasthithi", async (ParishDbContext db, string? wardIds, string? status, string? ids, bool noWard = true) =>
+            await AthmasthithiBook.LoadAsync(db, wardIds, status, ids, noWard));
+        // print=false: for the preview on the page (the file does not ask Adobe to print when opened)
+        app.MapGet("/api/reports/athmasthithi.pdf", async (ParishDbContext db, string? wardIds, string? status, string? ids, string? order, string? title,
+            bool noWard = true, bool cover = true, int font = 18, bool print = true) =>
+        {
+            var families = await AthmasthithiBook.LoadAsync(db, wardIds, status, ids, noWard);
+            families = order switch
+            {
+                "name" => families.OrderBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+                "number" => families.OrderBy(f => f.FamilyNo ?? int.MaxValue).ToList(),
+                _ => families,
+            };
+            var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
+            var pdf = AthmasthithiBook.Pdf(families, settings, string.IsNullOrWhiteSpace(title) ? "Athmasthithi Book" : title.Trim(), cover, Math.Clamp(font, 12, 24), print);
+            return print ? Results.File(pdf, "application/pdf", $"Athmasthithi-book-{DateTime.Now:yyyy-MM-dd}.pdf") : Results.File(pdf, "application/pdf");
+        });
+
+        // Family booklets (to give to each family): the Aalmasthithi certificate's details, A5 pages in folding order on
+        // A4 landscape sheets, one booklet per family. Same family choice as the book.
+        app.MapGet("/api/reports/family-booklets.pdf", async (ParishDbContext db, string? wardIds, string? status, string? ids,
+            bool noWard = true, int font = 16, bool print = true, bool hideEmpty = false) =>
+        {
+            var pdf = await FamilyBooklet.PdfAsync(db, wardIds, status, ids, noWard, Math.Clamp(font, 12, 24), print, hideEmpty);
+            return print ? Results.File(pdf, "application/pdf", $"Family-booklets-{DateTime.Now:yyyy-MM-dd}.pdf") : Results.File(pdf, "application/pdf");
         });
     }
 }

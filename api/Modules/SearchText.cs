@@ -1,4 +1,4 @@
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 /// <summary>Shared helpers so every search box in the app behaves the same way.</summary>
 public static class SearchText
@@ -31,4 +31,17 @@ public static class SearchText
         ["families"] = ["name", "nameMalayalam", "headPerson"],
         ["transfers"] = ["familyName", "headOfFamily"],
     };
+}
+
+/// <summary>
+/// Paging for every list: 10 / 30 / 50 rows per page, or "All" (sent as a large page size). The page size is limited once,
+/// and the same limited size is used to skip and to take (before, a page size over the limit skipped rows).
+/// </summary>
+public static class Paging
+{
+    /// <summary>"All": the largest page size accepted.</summary>
+    public const int All = 100_000;
+    public static int Size(int pageSize) => Math.Clamp(pageSize, 1, All);
+    /// <summary>Rows to skip for a 1-based page (no overflow for silly page numbers).</summary>
+    public static int Skip(int page, int pageSize) => (int)Math.Min(int.MaxValue, (Math.Max(page, 1) - 1L) * Size(pageSize));
 }

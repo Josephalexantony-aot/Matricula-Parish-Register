@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using static Matricula.Api.Modules.FieldType;
+using Cdms.Api.Data;
+using static Cdms.Api.Modules.FieldType;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 public static partial class Catalog
 {
@@ -63,7 +63,7 @@ public static partial class Catalog
             Fields =
             [
                 new("wardMeetingId", "Ward meeting", Reference) { Ref = "wardMeetings", List = true, Filter = true },
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners" },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners" },
                 new("familyId", "Family", Reference) { Ref = "families", List = true, Filter = true },
                 new("name", "Name") { List = true, Search = true, ReadOnly = true },
                 new("notes", "Notes"),
@@ -72,7 +72,7 @@ public static partial class Catalog
             {
                 var p = (WardMeetingParticipant)rec;
                 if (p.WardMeetingId is null) ctx.Error("wardMeetingId", "Choose the meeting.");
-                if (p.ParishionerId is null && p.FamilyId is null) ctx.Error("parishionerId", "Choose a parishioner or a family.");
+                if (p.ParishionerId is null && p.FamilyId is null) ctx.Error("parishionerId", "Choose a member or a family.");
                 if (p.ParishionerId is { } pid)
                 {
                     var person = await ctx.Db.Parishioners.AsNoTracking().FirstOrDefaultAsync(x => x.Id == pid);

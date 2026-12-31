@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Certificates;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
+using Cdms.Api.Certificates;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
+using System.Text.Json;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 public record IssueCertificateInput(
     string Type, Guid RecordId, string? Party, DateOnly? IssueDate,
@@ -34,20 +35,20 @@ public static class CertificateEndpoints
             }
             var total = await query.CountAsync();
             var items = await query.OrderByDescending(x => x.SerialNo)
-                .Skip((Math.Max(page, 1) - 1) * pageSize).Take(Math.Clamp(pageSize, 1, 100))
+                .Skip(Paging.Skip(page, pageSize)).Take(Paging.Size(pageSize))
                 .Select(x => new
                 {
                     x.Id, x.SerialNo, x.TypeKey, x.CertificateType, x.Name, x.HouseName, x.IssueDate, x.SignedBy, x.ReceivedBy,
-                    x.SourceModule, x.SourceId, imported = x.LegacyId != null, originalNo = x.LegacyId,
+                    x.SourceModule, x.SourceId, imported = x.LegacyId != null, originalNo = x.LegacyId, revision = x.Revision < 1 ? 1 : x.Revision,
                 })
                 .ToListAsync();
             var types = await db.Certificates.Select(x => x.TypeKey).Distinct().ToListAsync();
-            return new { total, page, pageSize, items, types = CertificateTypes.All.Where(t => types.Contains(t.Key)).Select(t => new { t.Key, t.Name }) };
+            return new { total, page, pageSize, items, types = CertificateTypes.All.Concat(CertificateTypes.Retired).Where(t => types.Contains(t.Key)).Select(t => new { t.Key, t.Name }) };
         });
 
         c.MapPost("/issue", async (ParishDbContext db, ModuleRegistry reg, IssueCertificateInput input) =>
         {
-            var type = CertificateTypes.Find(input.Type);
+            var type = CertificateTypes.FindIssuable(input.Type);
             if (type is null) return Invalid("type", "Unknown certificate type.");
             if (!reg.TryGet(type.Source, out var handler)) return Invalid("type", $"The {type.Source} register is not available yet.");
             var record = await handler.GetAsync(db, input.RecordId);
@@ -55,11 +56,34 @@ public static class CertificateEndpoints
             if (type.Parties is not null && (input.Party is null || !type.Parties.Contains(input.Party)))
                 return Invalid("party", $"Choose who the certificate is for: {string.Join(" or ", type.Parties)}.");
             var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
-            if (string.IsNullOrWhiteSpace(settings?.ParishName))
-                return Invalid("settings", "Enter the parish details in Parish settings before issuing certificates.");
+            // Missing parish details never stop a certificate: the page warns, and the certificate is issued and printed anyway.
 
             var (personId, familyId, name, house) = Describe(type, record, input.Party);
             await using var tx = await db.Database.BeginTransactionAsync();
+            var snapshot = JsonSerializer.Serialize(record);
+
+            // The same certificate (type, record, party) already issued: update it — same number — and keep its history.
+            var existing = await db.Certificates
+                .Where(x => x.TypeKey == type.Key && x.SourceId == input.RecordId && x.Party == input.Party)
+                .OrderByDescending(x => x.SerialNo).FirstOrDefaultAsync();
+            if (existing is not null)
+            {
+                if (!await db.CertificateRevisions.AnyAsync(r => r.CertificateId == existing.Id))
+                    db.CertificateRevisions.Add(Revision(existing, 1, "Issued (before history was kept)", null));
+                existing.Revision = Math.Max(existing.Revision, 1) + 1;
+                existing.ParishionerId = personId; existing.FamilyId = familyId;
+                existing.Name = name; existing.HouseName = house;
+                existing.IssueDate = input.IssueDate ?? DateOnly.FromDateTime(DateTime.Today);
+                existing.SignedBy = Clean(input.SignedBy);   // as typed: no name filled in from Parish settings
+                existing.IssuedBy = Clean(input.IssuedBy) ?? "Vicar";
+                if (Clean(input.ReceivedBy) is { } rb) existing.ReceivedBy = rb;
+                existing.Remarks = Clean(input.Remarks);   // the certificate's own remarks (member certificates): as typed, may be cleared
+                db.CertificateRevisions.Add(Revision(existing, existing.Revision, "Updated", snapshot));
+                await db.SaveChangesAsync();
+                await tx.CommitAsync();
+                return Results.Ok(new { existing.Id, existing.SerialNo, updated = true, revision = existing.Revision });
+            }
+
             var next = (await db.Certificates.MaxAsync(x => (int?)x.SerialNo) ?? 0) + 1;
             var cert = new CertificateIssue
             {
@@ -74,58 +98,136 @@ public static class CertificateEndpoints
                 Name = name,
                 HouseName = house,
                 IssueDate = input.IssueDate ?? DateOnly.FromDateTime(DateTime.Today),
-                SignedBy = Clean(input.SignedBy) ?? settings.VicarName,
+                SignedBy = Clean(input.SignedBy),
                 IssuedBy = Clean(input.IssuedBy) ?? "Vicar",
                 ReceivedBy = Clean(input.ReceivedBy),
                 Remarks = Clean(input.Remarks),
             };
             db.Certificates.Add(cert);
+            db.CertificateRevisions.Add(Revision(cert, 1, "Issued", snapshot));
             await db.SaveChangesAsync();
             await tx.CommitAsync();
-            return Results.Created($"/api/certificates/{cert.Id}", new { cert.Id, cert.SerialNo });
-        }).RequireAuthorization(Policies.CanEdit);
+            return Results.Created($"/api/certificates/{cert.Id}", new { cert.Id, cert.SerialNo, updated = false, revision = 1 });
+        });
+
+        // The certificate already issued for this type / record / party, if any (the Issue window then says it will update it).
+        // Delete an issued certificate (and its update history): for the system administrator only (administrator password).
+        // Its number is not given again; the deletion is in the activity log.
+        c.MapDelete("/{id:guid}", async (Guid id, ParishDbContext db) =>
+        {
+            var x = await db.Certificates.FirstOrDefaultAsync(z => z.Id == id);
+            if (x is null) return Results.NotFound();
+            db.CertificateRevisions.RemoveRange(db.CertificateRevisions.Where(r => r.CertificateId == id));
+            db.Certificates.Remove(x);
+            db.Log("CertificateDeleted", $"Deleted {x.CertificateType} No. {x.LegacyId ?? x.SerialNo} ({x.Name})", "CertificateIssue", id);
+            await db.SaveChangesAsync();
+            return Results.NoContent();
+        }).RequireAuthorization(Policies.Admin);
+
+        c.MapGet("/existing", async (ParishDbContext db, string type, Guid recordId, string? party) =>
+        {
+            var x = await db.Certificates.AsNoTracking()
+                .Where(x => x.TypeKey == type && x.SourceId == recordId && x.Party == party)
+                .OrderByDescending(x => x.SerialNo)
+                .Select(x => new { x.Id, x.SerialNo, x.LegacyId, x.IssueDate, revision = x.Revision < 1 ? 1 : x.Revision, x.UpdatedAt, x.Remarks })
+                .FirstOrDefaultAsync();
+            return Results.Ok(new { certificate = x });
+        });
+
+        // A certificate's update history, newest first, each with what changed in the printed record since the line before.
+        c.MapGet("/{id:guid}/history", async (ParishDbContext db, ModuleRegistry reg, Guid id) =>
+        {
+            var cert = await db.Certificates.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+            if (cert is null) return Results.NotFound();
+            var revs = await db.CertificateRevisions.AsNoTracking().Where(r => r.CertificateId == id).OrderBy(r => r.Revision).ToListAsync();
+            var labels = cert.SourceModule is not null && reg.TryGet(cert.SourceModule, out var h)
+                ? h.Def.Fields.Where(f => !f.Hidden).ToDictionary(f => f.Key, f => f.Label) : [];
+            var lines = new List<object>();
+            Dictionary<string, JsonElement>? prev = null;
+            foreach (var r in revs)
+            {
+                var snap = r.Snapshot is null ? null : JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(r.Snapshot);
+                var changes = new List<object>();
+                if (prev is not null && snap is not null)
+                    foreach (var (key, label) in labels)
+                    {
+                        var a = prev.TryGetValue(key, out var av) ? Text(av) : null;
+                        var b = snap.TryGetValue(key, out var bv) ? Text(bv) : null;
+                        if (a != b) changes.Add(new { field = label, from = a, to = b });
+                    }
+                lines.Add(new { r.Revision, r.Action, at = r.CreatedAt, r.IssueDate, r.SignedBy, r.IssuedBy, r.Name, r.HouseName, changes, known = snap is not null });
+                if (snap is not null) prev = snap;
+            }
+            lines.Reverse();
+            return Results.Ok(new { revision = Math.Max(cert.Revision, 1), lines });
+        });
 
         // Everything a certificate layout needs, read live (a reprint reflects later corrections, as in the old system).
         c.MapGet("/{id:guid}", async (ParishDbContext db, ModuleRegistry reg, Guid id) =>
         {
             var cert = await db.Certificates.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-            if (cert is null) return Results.NotFound();
-            var type = CertificateTypes.Find(cert.TypeKey);
-            var parish = await db.Settings.AsNoTracking().FirstOrDefaultAsync() ?? new ParishSettings();
-
-            Dictionary<string, object?>? source = null;
-            if (cert.SourceModule is not null && cert.SourceId is Guid sid && reg.TryGet(cert.SourceModule, out var h))
-                source = await h.GetAsync(db, sid);
-
-            // People and families linked from the source record (e.g. groom and bride), by field key.
-            var linked = new Dictionary<string, object?>();
-            if (source is not null && reg.TryGet(cert.SourceModule!, out var sh))
-                foreach (var f in sh.Def.Fields.Where(f => f.Type == FieldType.Reference && f.Ref is "parishioners" or "families"))
-                    if (source.GetValueOrDefault(f.Key) is Guid lid)
-                        linked[f.Key] = await reg.Get(f.Ref!).GetAsync(db, lid);
-
-            var person = cert.ParishionerId is Guid pid ? await reg.Get("parishioners").GetAsync(db, pid) : null;
-            var familyId = cert.FamilyId ?? (person?.GetValueOrDefault("familyId") as Guid?);
-            var family = familyId is Guid fid ? await reg.Get("families").GetAsync(db, fid) : null;
-            if (family?.GetValueOrDefault("wardId") is Guid wardId)
-                family["wardNo"] = await db.Wards.Where(w => w.Id == wardId).Select(w => (int?)w.WardNo).FirstOrDefaultAsync();
-
-            // Family certificates list the members with their sacrament records.
-            List<object>? members = null;
-            if (familyId is Guid famId && cert.TypeKey is "aalmasthithi" or "transfer")
-            {
-                var statuses = cert.TypeKey == "transfer" ? new[] { PersonStatus.TransferredOut } : new[] { PersonStatus.Active };
-                var memberIds = await db.Parishioners.AsNoTracking()
-                    .Where(p => p.FamilyId == famId && statuses.Contains(p.Status))
-                    .OrderByDescending(p => p.IsFamilyHead).ThenBy(p => p.SortOrder).ThenBy(p => p.DateOfBirth)
-                    .Select(p => p.Id).ToListAsync();
-                members = [];
-                foreach (var mid in memberIds)
-                    members.Add(new { person = await reg.Get("parishioners").GetAsync(db, mid), registers = await RegistersOf(db, reg, mid) });
-            }
-
-            return Results.Ok(new { certificate = cert, type, parish, source, linked, person, family, members });
+            return cert is null ? Results.NotFound() : Results.Ok(await Bundle(db, reg, cert));
         });
+
+        // The same, for a certificate not issued yet (the member page's Preview / Issue): nothing is saved, the
+        // certificate No. shows as 0 and the date as today.
+        // A new, unsaved register entry has no recordId: the bundle then carries everything but the record, which the editor fills in live.
+        c.MapGet("/preview", async (ParishDbContext db, ModuleRegistry reg, string type, Guid? recordId, string? party) =>
+        {
+            var t = CertificateTypes.FindIssuable(type);
+            if (t is null || !reg.TryGet(t.Source, out var handler)) return Results.NotFound();
+            var record = recordId is Guid rid ? await handler.GetAsync(db, rid) : new Dictionary<string, object?>();
+            if (record is null) return Results.NotFound();
+            var settings = await db.Settings.AsNoTracking().FirstOrDefaultAsync();
+            var (personId, familyId, name, house) = Describe(t, record, party);
+            var stub = new CertificateIssue
+            {
+                SerialNo = 0, TypeKey = t.Key, CertificateType = t.Name, SourceModule = t.Source, SourceId = recordId, Party = party,
+                ParishionerId = personId, FamilyId = familyId, Name = name, HouseName = house,
+                IssueDate = DateOnly.FromDateTime(DateTime.Today), SignedBy = null, IssuedBy = "Vicar",
+            };
+            return Results.Ok(await Bundle(db, reg, stub));
+        });
+    }
+
+    /// <summary>Everything a certificate layout needs for <paramref name="cert"/>, read live from the records.</summary>
+    private static async Task<object> Bundle(ParishDbContext db, ModuleRegistry reg, CertificateIssue cert)
+    {
+        var type = CertificateTypes.Find(cert.TypeKey);
+        var parish = await db.Settings.AsNoTracking().FirstOrDefaultAsync() ?? new ParishSettings();
+
+        Dictionary<string, object?>? source = null;
+        if (cert.SourceModule is not null && cert.SourceId is Guid sid && reg.TryGet(cert.SourceModule, out var h))
+            source = await h.GetAsync(db, sid);
+
+        // People and families linked from the source record (e.g. groom and bride), by field key.
+        var linked = new Dictionary<string, object?>();
+        if (source is not null && reg.TryGet(cert.SourceModule!, out var sh))
+            foreach (var f in sh.Def.Fields.Where(f => f.Type == FieldType.Reference && f.Ref is "parishioners" or "families"))
+                if (source.GetValueOrDefault(f.Key) is Guid lid)
+                    linked[f.Key] = await reg.Get(f.Ref!).GetAsync(db, lid);
+
+        var person = cert.ParishionerId is Guid pid ? await reg.Get("parishioners").GetAsync(db, pid) : null;
+        var familyId = cert.FamilyId ?? (person?.GetValueOrDefault("familyId") as Guid?);
+        var family = familyId is Guid fid ? await reg.Get("families").GetAsync(db, fid) : null;
+        if (family?.GetValueOrDefault("wardId") is Guid wardId)
+            family["wardNo"] = await db.Wards.Where(w => w.Id == wardId).Select(w => (int?)w.WardNo).FirstOrDefaultAsync();
+
+        // Family certificates list the members with their sacrament records.
+        List<object>? members = null;
+        if (familyId is Guid famId && cert.TypeKey is "aalmasthithi" or "transfer")
+        {
+            var statuses = cert.TypeKey == "transfer" ? new[] { PersonStatus.TransferredOut } : new[] { PersonStatus.Active };
+            var memberIds = await db.Parishioners.AsNoTracking()
+                .Where(p => p.FamilyId == famId && statuses.Contains(p.Status))
+                .OrderByDescending(p => p.IsFamilyHead).ThenBy(p => p.SortOrder).ThenBy(p => p.DateOfBirth)
+                .Select(p => p.Id).ToListAsync();
+            members = [];
+            foreach (var mid in memberIds)
+                members.Add(new { person = await reg.Get("parishioners").GetAsync(db, mid), registers = await RegistersOf(db, reg, mid) });
+        }
+
+        return new { certificate = cert, type, parish, source, linked, person, family, members };
     }
 
     /// <summary>All register entries (full records) that link to a parishioner, grouped by module key.</summary>
@@ -165,6 +267,50 @@ public static class CertificateEndpoints
         var name = r.ContainsKey("groomBaptismName") ? $"{S("groomCivilName") ?? S("groomBaptismName")} & {S("brideCivilName") ?? S("brideBaptismName")}" : title;
         return (person, family, name, S("houseName") ?? S("familyName") ?? S("familyIdTitle"));
     }
+
+    /// <summary>
+    /// The Certificate Center lists each certificate with the name and house it was issued for. When a record a certificate
+    /// was printed from is corrected (or changed by the member sync), those are brought up to date, as a reprint already is.
+    /// </summary>
+    internal static async Task RefreshNamesAsync(ParishDbContext db, ModuleRegistry reg, IReadOnlyCollection<Guid> sourceIds)
+    {
+        if (sourceIds.Count == 0) return;
+        var ids = sourceIds.ToList();
+        var certs = await db.Certificates.Where(c => c.SourceId != null && ids.Contains(c.SourceId.Value)).ToListAsync();
+        if (certs.Count == 0) return;
+        foreach (var g in certs.GroupBy(c => (c.SourceModule, c.SourceId)))
+        {
+            if (g.Key.SourceModule is null || !reg.TryGet(g.Key.SourceModule, out var h)) continue;
+            var record = await h.GetAsync(db, g.Key.SourceId!.Value);
+            if (record is null) continue;
+            foreach (var c in g)
+            {
+                var type = CertificateTypes.Find(c.TypeKey);
+                if (type is null) continue;
+                var (_, _, name, house) = Describe(type, record, c.Party);
+                if (!string.IsNullOrWhiteSpace(name) && c.Name != name) c.Name = name;
+                if (c.HouseName != house) c.HouseName = house;
+            }
+        }
+        await db.SaveChangesAsync();
+    }
+
+    private static CertificateRevision Revision(CertificateIssue c, int revision, string action, string? snapshot) => new()
+    {
+        CertificateId = c.Id, Revision = revision, Action = action, IssueDate = c.IssueDate, SignedBy = c.SignedBy, IssuedBy = c.IssuedBy,
+        Name = c.Name, HouseName = c.HouseName, Snapshot = snapshot,
+        CreatedAt = action.StartsWith("Issued (") ? c.CreatedAt : DateTime.UtcNow,
+    };
+
+    /// <summary>A snapshot value as text (dates as DD-MM-YYYY), or null when empty.</summary>
+    private static string? Text(JsonElement v) => v.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => null,
+        JsonValueKind.String => v.GetString() is { Length: > 0 } s
+            ? (DateOnly.TryParseExact(s, "yyyy-MM-dd", out var d) ? d.ToString("dd-MM-yyyy") : s) : null,
+        JsonValueKind.True => "Yes", JsonValueKind.False => "No",
+        _ => v.GetRawText(),
+    };
 
     private static IResult Invalid(string field, string message) => Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

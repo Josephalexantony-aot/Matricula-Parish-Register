@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Text.Json;
-using Matricula.Api.Certificates;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
+using Cdms.Api.Certificates;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 public static class ModuleEndpoints
 {
@@ -15,10 +15,10 @@ public static class ModuleEndpoints
     public static void MapModules(this WebApplication app)
     {
         // Module definitions for the web app: menu, list columns, forms, validation hints.
-        app.MapGet("/api/meta", (ModuleRegistry reg, ClaimsPrincipal user) =>
+        app.MapGet("/api/meta", (ModuleRegistry reg) =>
         {
-            var canEdit = user.IsInRole(Roles.Admin) || user.IsInRole(Roles.Clerk);
-            var isAdmin = user.IsInRole(Roles.Admin);
+            // No sign-in: everyone may add, edit and delete records.
+            const bool canEdit = true, isAdmin = true;
             return new
             {
                 menus = MenuOrder,
@@ -33,7 +33,7 @@ public static class ModuleEndpoints
                     fields = d.Fields.Select(f => new
                     {
                         f.Key, f.Label, type = f.Type.ToString(), f.Required, f.Options, f.AllowOther, f.List, f.Search,
-                        f.Filter, f.Section, f.Ref, f.MaxLength, f.Help, f.NotFuture, f.ReadOnly, f.Wide, f.Malayalam,
+                        f.Filter, f.Section, f.Ref, f.MaxLength, f.Help, f.NotFuture, f.ReadOnly, f.Wide, f.Malayalam, f.HideOnNew, f.Hidden, f.Input,
                     }),
                 }),
             };
@@ -63,7 +63,7 @@ public static class ModuleEndpoints
             if (!reg.TryGet(module, out var h) || !h.Def.AllowCreate) return Results.NotFound();
             var (id, errors, notes) = await h.SaveAsync(db, null, body);
             return errors.Count > 0 ? Results.ValidationProblem(errors) : Results.Created($"/api/m/{module}/{id}", new { id, notes });
-        }).RequireAuthorization(Policies.CanEdit);
+        });
 
         m.MapPut("/{id:guid}", async (string module, Guid id, ModuleRegistry reg, ParishDbContext db, JsonElement body) =>
         {
@@ -71,7 +71,7 @@ public static class ModuleEndpoints
             var (savedId, errors, notes) = await h.SaveAsync(db, id, body);
             if (errors.ContainsKey("id")) return Results.NotFound();
             return errors.Count > 0 ? Results.ValidationProblem(errors) : Results.Ok(new { id = savedId, notes });
-        }).RequireAuthorization(Policies.CanEdit);
+        });
 
         m.MapDelete("/{id:guid}", async (string module, Guid id, ModuleRegistry reg, ParishDbContext db) =>
         {
@@ -82,7 +82,7 @@ public static class ModuleEndpoints
             // Photos and scans belong to the record.
             await db.Attachments.Where(a => a.RecordId == id).ExecuteDeleteAsync();
             return Results.NoContent();
-        }).RequireAuthorization(Policies.Admin);
+        });
     }
 
     /// <summary>Menu groups in the order of the old system's main menu.</summary>

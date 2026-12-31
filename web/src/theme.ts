@@ -40,6 +40,9 @@ export function glassSx(mode: 'light' | 'dark', strong = false) {
 /** The glass theme. `primary` is the light-mode accent (buttons, links); dark mode keeps its own accent. */
 export function createAppTheme(primary = '#4f46e5') {
   return createTheme({
+  // Without this MUI defaults to 'media': its CSS variables then follow the OS setting and ignore the light/dark toggle,
+  // so the two fought each other (flickering). 'class' makes the toggle the single source of truth (class on <html>).
+  cssVariables: { colorSchemeSelector: 'class' },
   colorSchemes: {
     light: {
       palette: {
@@ -110,6 +113,13 @@ export function createAppTheme(primary = '#4f46e5') {
       styleOverrides: {
         root: ({ theme: t }) => ({
           '&.MuiTableRow-hover:hover': { backgroundColor: alpha('#ffffff', 0.7), ...t.applyStyles('dark', { backgroundColor: alpha('#ffffff', 0.05) }) },
+          // Rows that open something (class "row-link", used by every clickable table): a clear highlight in the theme's
+          // accent colour with a bar on the left, so it reads as "click to open". Rows that only show data stay plain.
+          '&.row-link': { cursor: 'pointer', transition: 'background-color .12s ease, box-shadow .12s ease' },
+          '&.row-link:hover': {
+            backgroundColor: 'rgba(var(--accent-rgb), 0.12)', boxShadow: 'inset 4px 0 0 rgb(var(--accent-rgb))',
+            ...t.applyStyles('dark', { backgroundColor: 'rgba(142, 162, 255, 0.12)', boxShadow: 'inset 4px 0 0 #8ea2ff' }),
+          },
         }),
       },
     },

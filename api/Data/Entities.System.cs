@@ -1,4 +1,4 @@
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 /// <summary>Single-row table: details of the parish this install belongs to (used on certificates).</summary>
 public class ParishSettings
@@ -21,8 +21,8 @@ public class ParishSettings
     // ---- certificate printing (replaces the old, unused printing_setup table)
     /// <summary>True: print on blank paper with the parish heading. False: pre-printed letterhead paper — leave the top blank.</summary>
     public bool PrintLetterhead { get; set; } = true;
-    /// <summary>Blank space at the top when using pre-printed letterhead (old system: 1.69 in ≈ 43 mm).</summary>
-    public int LetterheadTopMarginMm { get; set; } = 43;
+    /// <summary>Blank space at the top when using pre-printed letterhead: 50 mm unless changed (the old system used 43 mm).</summary>
+    public int LetterheadTopMarginMm { get; set; } = 50;
     /// <summary>Draw a border around the certificate.</summary>
     public bool CertificateBorder { get; set; } = true;
 }
@@ -50,4 +50,26 @@ public class CertificateIssue : Record
     public string? IssuedBy { get; set; }
     public string? ReceivedBy { get; set; }
     public string? Remarks { get; set; }
+    /// <summary>
+    /// 1 when first issued; +1 each time the same certificate (same type, record and party) is issued again, which updates
+    /// this certificate (same number) instead of adding a new one. 0 on certificates from before revisions were kept (= 1).
+    /// </summary>
+    public int Revision { get; set; } = 1;
+}
+
+/// <summary>One line of a certificate's update history: the state when it was issued or updated, and what was printed.</summary>
+[Microsoft.EntityFrameworkCore.Index(nameof(CertificateId), nameof(Revision))]
+public class CertificateRevision : Record
+{
+    public Guid CertificateId { get; set; }
+    public int Revision { get; set; }
+    /// <summary>"Issued" or "Updated" ("Issued (before history was kept)" for the first line of an older certificate).</summary>
+    public string Action { get; set; } = "";
+    public DateOnly? IssueDate { get; set; }
+    public string? SignedBy { get; set; }
+    public string? IssuedBy { get; set; }
+    public string Name { get; set; } = "";
+    public string? HouseName { get; set; }
+    /// <summary>The record the certificate was printed from, as it was at this revision (JSON); null when not known.</summary>
+    public string? Snapshot { get; set; }
 }

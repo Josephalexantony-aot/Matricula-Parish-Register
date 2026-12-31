@@ -12,7 +12,7 @@ export default function RegistersPage() {
   const nav = useNavigate()
   const meta = useMeta()
   const stats = useQuery({ queryKey: ['stats'], queryFn: () => api.get<{ registers: { key: string; title: string; total: number }[] }>('/stats') })
-  const modules = (meta.data?.modules ?? []).filter((m) => m.menu === 'Registers')
+  const modules = (meta.data?.modules ?? []).filter((m) => m.menu === 'Registers' && !m.hiddenInMenu)
   const count = (key: string) => stats.data?.registers.find((r) => r.key === key)?.total
 
   return (

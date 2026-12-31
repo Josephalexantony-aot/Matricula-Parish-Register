@@ -1,4 +1,4 @@
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 // Every record gets a globally unique Id (safe to merge parish databases centrally later)
 // and keeps the id it had in the old system (LegacyId) for traceability.
@@ -97,6 +97,10 @@ public class Family : Record
     public decimal? MonthlyIncome { get; set; }
     public string? SubscribedPublications { get; set; }
     public bool IsDalitFamily { get; set; }
+    /// <summary>Ration card category: "APL" (above poverty line) or "BPL" (below poverty line).</summary>
+    public string? EconomicCategory { get; set; }
+    /// <summary>Aadhaar No. of any one member of the family (12 digits, stored as "1234 5678 9012"); shown masked on the family page.</summary>
+    public string? AadhaarNo { get; set; }
     public int? LedgerPageNo { get; set; }
 
     public string Status { get; set; } = FamilyStatus.Active;
@@ -121,6 +125,8 @@ public class Parishioner : Record
     public string? FatherName { get; set; }
     public string? MotherName { get; set; }
     public string? SpouseName { get; set; }
+    /// <summary>Divorced (added 24 Dec 2026; separate from the ambiguous old flag <see cref="MarriedAndResiding"/>).</summary>
+    public bool IsDivorced { get; set; }
     public bool IsMarried { get; set; }
 
     // Sacraments

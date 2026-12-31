@@ -14,15 +14,10 @@ export function FamilyRows({ f, ward }: { f: Rec | null; ward?: string }) {
     ['Aalmasthithi No', v(f, 'familyNo')],
     ['Aalmasthithi Book/Page', book],
     ['Ward/House No.', join('/', ward ?? join('. ', v(f, 'wardNo'), v(f, 'wardIdTitle')), v(f, 'houseNo'))],
-    ['Family Name', <>{v(f, 'name')}{v(f, 'nameMalayalam') && <> (<Ml>{v(f, 'nameMalayalam')}</Ml>)</>}</>],
+    ['Family Name', v(f, 'name')],
     ['Head of Family', v(f, 'headPerson')],
-    ["Head person's Father", v(f, 'headFatherName')],
-    ["Head person's Mother", v(f, 'headMotherName')],
-    ['Wife/Husband Details (Name, Diocese,Parish, House Name, father-Mother)', v(f, 'headSpouseDetails')],
-    ['Place', v(f, 'place')],
     ['Address', v(f, 'address')],
     ['Phone No.', v(f, 'phone')],
-    ['Residing From, and Date', v(f, 'residingFrom')],
     ['Notes', v(f, 'notes')],
   ]
   return <Rows rows={rows} />
@@ -41,14 +36,14 @@ function BaptismRecords({ r }: { r: Rec }) {
           ['Male / Female', sexLabel(r.gender)],
           ['Name of Father', v(r, 'fatherName')],
           ['Name of Mother', v(r, 'motherName')],
-          ['Parish', v(r, 'parish')],
-          ['Diocese', v(r, 'diocese')],
           ['Place of Birth', v(r, 'placeOfBirth')],
           ['Date of Birth', dt(r.dateOfBirth)],
           ['Place of Baptism', v(r, 'baptisedAt')],
           ['Date of Baptism', dt(r.dateOfBaptism)],
           ['Godfather :Name, Parish, Family', v(r, 'godfather')],
           ['Godmother :Name, Parish, Family', v(r, 'godmother')],
+          ['Parish', v(r, 'parish')],
+          ['Diocese', v(r, 'diocese')],
           ['Baptised By', v(r, 'baptisedBy')],
         ]}
       />

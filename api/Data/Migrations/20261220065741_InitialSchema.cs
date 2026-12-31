@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Matricula.Api.Data.Migrations
+namespace Cdms.Api.Data.Migrations
 {
     /// <inheritdoc />
     public partial class InitialSchema : Migration

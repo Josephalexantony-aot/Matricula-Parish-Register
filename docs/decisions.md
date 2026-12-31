@@ -125,11 +125,36 @@ certificates are never changed by them. **One exception, by request:** the Blue 
 
 ## 13. The application is called CDMS; internal names stay
 
-**What:** the official name is **CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**. Everything people see uses it. The program file (`Matricula.exe`), the Windows service name (`Matricula`), the data folder (`C:\ProgramData\Matricula`), the database (`matricula.db`) and the code namespace keep the working name.
+**What:** the official name is **CDMS** (Centralized Data Management System, Diocese of Kothamangalam), **Parish Info**. Everything people see uses it. The program file (`CDMS.exe`), the Windows service name (`Matricula`), the data folder (`C:\ProgramData\CDMS`), the database (`matricula.db`) and the code namespace keep the working name.
 
-**Why:** "Matricula" was a working name chosen during development; the official name must not be shared with another name. Renaming the service and moving every parish's data folder again (as when ParishNext became Matricula) would risk the records for no visible benefit, and staff never see those names except in a few support commands (`Start-Service Matricula`). If a full internal rename is wanted later, the installer already has the pattern for it (copy the data, switch the service, remove the old program).
+**Why:** "Matricula" was a working name chosen during development; the official name must not be shared with another name. Renaming the service and moving every parish's data folder again (as when ParishNext became Matricula) would risk the records for no visible benefit, and staff never see those names except in a few support commands (`Start-Service CDMS`). If a full internal rename is wanted later, the installer already has the pattern for it (copy the data, switch the service, remove the old program).
 
 **Identity:** with no logo file, the name is set in text: a blue screen badge, "DIOCESE OF KOTHAMANGALAM", "CDMS", "CENTRALIZED DATA MANAGEMENT SYSTEM", "PARISH INFO" (`web/src/components/Identity.tsx`). When an official logo image exists it can replace the badge in that one component, the installer icon and the browser icon.
+
+**Update (24 Dec 2026, version 1.7.0):** the internal names were changed too, so nothing installed carries the working name any more: `CDMS.exe`, the Windows service `CDMS`, `C:\Program Files\CDMS`, `C:\ProgramData\CDMS\cdms.db`, backups `cdms-….db`. The installer copies the records and backups of an earlier install to the new folder (renaming the backups), switches the service, and keeps the old data folder untouched as a backup.
+
+## 14. Record completeness is a fixed list of important fields
+
+**What:** the dashboard's *Record completeness* ring (`api/Endpoints/CompletenessEndpoints.cs`, `web/src/components/Completeness.tsx`) counts filled-in fields over current members (9 fields), current families (6) and the parish profile (8). A field counts only where it applies: Holy Communion date from age 10, confirmation date from age 14, marriage date for married members; with no birth date the age is unknown, so those two are not counted (the missing birth date already is). The overall percentage is the plain average of the three areas, so 2,000 members do not drown out the 8 profile fields. 100% means nothing on the list is missing.
+
+**Why:** the Vicar asked for one figure that shows how well the parish records are kept. A fixed, explained list is honest and easy to act on; the card shows each field and how many entries lack it.
+
+**Not included:** register entries, certificates, photos and anything optional (Malayalam names, house number, pious associations). The list lives in one file and can be changed there.
+
+## 15. No sign-in; only Backups and Data clean-up need the administrator password (23 Dec 2026)
+
+**What:** CDMS opens straight on the dashboard. There are no user accounts or access levels: everyone can look up, add, edit and
+delete records, change parish settings and issue certificates. *Backups* (including restore) and *Data clean-up* sit under
+**Administrator** in the menu and open only with the administrator password, for 30 idle minutes per browser. The dashboard's
+**Download Backup** is open to everyone: it streams a fresh copy of the database and keeps nothing on disk. A forgotten
+password is cleared on the PC with `CDMS.exe reset-admin-password`.
+
+**Why:** the parish asked for it: one office PC, a few trusted people, and sign-ins got in the way. Restore and clean-up can
+replace or remove many records at once, so they stay behind a password. Existing installations keep working: any active
+Vicar-level account's password unlocks the administrator pages, and the old accounts remain in the database unused.
+
+**Trade-off:** the activity log no longer says *who* changed a record (only "Administrator" for the protected pages), and with
+the office-network option ticked anyone on that network can change records. Tick it only on a private, password-protected network.
 
 ## Open decisions
 

@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
-using Matricula.Api.Certificates;
-using Matricula.Api.Data;
+using Cdms.Api.Certificates;
+using Cdms.Api.Data;
 
-namespace Matricula.Api.Import;
+namespace Cdms.Api.Import;
 
 // Legacy certificate_issue → CertificateIssue (docs/legacy/02-registers-certificates.md §3, §4.1; docs/build/certificates.md).
 // Each row is mapped to a certificate type key and linked to the record it was issued from, so it can be reprinted.

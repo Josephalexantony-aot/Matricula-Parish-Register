@@ -1,6 +1,6 @@
 # Technologies used
 
-Versions are the ones in the current build (see `api/Matricula.Api.csproj` and `web/package.json`).
+Versions are the ones in the current build (see `api/Cdms.Api.csproj` and `web/package.json`).
 
 ## Overview
 
@@ -24,7 +24,7 @@ Browser (React app)  ⇄  HTTP/JSON  ⇄  ASP.NET Core backend (Windows service)
 | `dotnet-ef` (tool) | 10.0.16 | Creates migrations during development |
 
 Built into the backend (no extra packages):
-- **Cookie authentication** with roles; **PBKDF2** password hashing (ASP.NET `PasswordHasher`); sign-in lock-out after repeated wrong passwords.
+- **No sign-in** (decided 2026-12-23). Only the administrator pages (Backups, Data clean-up) are protected: the administrator password (PBKDF2 hash, ASP.NET `PasswordHasher`) unlocks them with a 30-minute sliding cookie (`AdminEndpoints`); lock-out after five wrong tries per computer; `CDMS.exe reset-admin-password` clears it on the PC.
 - **Generic module engine** (`api/Modules`): one declaration per register or list (fields, labels, validation, search, filters) drives the API and the screens.
 - **Audit log** written automatically on every save; **GUID v7** record ids; `VACUUM INTO` for consistent online backups.
 - **Database migration as a hosted service** (`DatabaseMigrationService`): schema updates run as the service starts, *after* it has connected to Windows' service manager (which allows 30 seconds) and *before* the web server starts listening.
@@ -54,14 +54,13 @@ Also used, without a library:
 - **Background animation and glass effects:** plain CSS (`backdrop-filter`, gradients, keyframes), switched off when the PC's "reduce motion" setting is on.
 - **Charts** on the Reports page (sacraments by year, members by age, gender) are drawn as SVG by the app itself (`web/src/components/charts.tsx`): no chart library.
 - **Church-season look** (`web/src/liturgy.ts`, `web/src/appearance.tsx`): the season is worked out from the date (Easter by the Meeus/Jones/Butcher algorithm, Advent from Christmas), for the Latin or Syro-Malabar rite; it sets the colours, gentle ornaments, Advent candles and a greeting. Light mode only; dark mode never changes.
-- **Family tree** (`web/src/familyTree.ts`): worked out in the browser from the typed parent and spouse names and the "relation to head" text; nothing is stored.
 - **Colour themes and grayscale (light mode only):** six themes (Champagne, Ocean, Rose, Forest, Sunset, Blue sky) switch the background gradient and accent colour through CSS variables (Blue sky adds drifting clouds, and a night sky with stars in dark mode); *Grayscale* is a CSS `filter: grayscale(1)` on the page (not applied when printing). Dark mode is not changed by them, except that Blue sky becomes a night sky. The choice is kept per browser (`web/src/appearance.tsx`).
 
 ## Packaging and installation
 
 | Technology | Version | What it is used for |
 |---|---|---|
-| **.NET self-contained single-file publish, ReadyToRun** (`win-x64`, `win-x86`) | 10 | One precompiled `Matricula.exe` that includes the .NET runtime, so parish PCs need nothing installed and the program starts quickly |
+| **.NET self-contained single-file publish, ReadyToRun** (`win-x64`, `win-x86`) | 10 | One precompiled `CDMS.exe` that includes the .NET runtime, so parish PCs need nothing installed and the program starts quickly |
 | **Inno Setup** | 7 | Builds the one-file installer (`CDMS-Setup-x.y.z-x64.exe`): imports the old data, creates the Windows service and firewall rule, starts the service (waiting and retrying up to three times), shortcuts, upgrades in place |
 | **PowerShell** | 5.1 | `deploy\build-release.ps1` (build + installer), `dev.ps1` (development server), `deploy\install-service.ps1` (manual install) |
 | **Python** (standard library only) | 3.13 | `deploy\installer\make-icon.py` draws the application icon; not needed on parish PCs |
@@ -79,7 +78,7 @@ Also used, without a library:
 
 | Topic | Approach |
 |---|---|
-| Database | SQLite file `C:\ProgramData\Matricula\matricula.db` (development: `api\App_Data`) |
+| Database | SQLite file `C:\ProgramData\CDMS\cdms.db` (development: `api\App_Data`) |
 | Backups | Daily automatic (last 30 kept) plus manual, download and restore; a safety copy is taken before every restore |
 | Passwords | Salted one-way hashes only; never stored or logged |
 | Access | Three levels (Vicar, Parish Secretary, Trustee) enforced on the server, not just hidden in the screens |

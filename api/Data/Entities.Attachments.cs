@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 /// <summary>
 /// A photo or scanned document attached to any module record (module key + record id).

@@ -1,4 +1,4 @@
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 /// <summary>
 /// Entries of one register (or members) that are copies of each other.

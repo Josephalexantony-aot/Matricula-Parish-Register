@@ -1,7 +1,7 @@
-using Matricula.Api.Data;
-using static Matricula.Api.Modules.FieldType;
+using Cdms.Api.Data;
+using static Cdms.Api.Modules.FieldType;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 // Parish menu: religious members, ward units, foranes, parishioner relations (spec 01-parish-core §6, §7, §12, §17).
 public static partial class Catalog
@@ -15,10 +15,11 @@ public static partial class Catalog
             Key = "religiousMembers", Title = "Religious members", Singular = "Religious member", Menu = "Parish", Order = 40, Icon = "church",
             TitleField = "name", SubtitleField = "congregation", DefaultSort = "name", DefaultSortDesc = false,
             Description = "Priests, sisters and brothers who come from this parish.",
+            ListData = ["feastMonth", "feastDay", "phone", "presentAddress"],   // for the printed list
             Fields =
             [
                 new("name", "Name (religious name)") { Required = true, List = true, Search = true, MaxLength = 100, Section = "Religious member" },
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners", List = true, Help = "The person in the parish directory (family member)." },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners", List = true, Help = "The person in the parish directory (family member)." },
                 new("category", "Member category", Select) { Options = ReligiousCategories, AllowOther = true, List = true, Filter = true },
                 new("congregation", "Congregation / diocese") { List = true, Search = true, MaxLength = 100 },
                 new("ordinationDate", "Date of ordination", Date) { List = true },
@@ -72,13 +73,13 @@ public static partial class Catalog
 
         r.Add<ParishionerRelation>(new ModuleDef
         {
-            Key = "relations", Title = "Parishioner relations", Singular = "Relation", Menu = "Parish", Order = 60, Icon = "people",
+            Key = "relations", Title = "Member relations", Singular = "Relation", Menu = "Parish", Order = 60, Icon = "people",
             TitleField = "relationType", DefaultSort = "createdAt",
-            Description = "Relations between parishioners of different families, e.g. a married-out daughter and her parents.",
+            Description = "Relations between members of different families, e.g. a married-out daughter and her parents.",
             Fields =
             [
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners", Required = true, List = true, Filter = true },
-                new("relationType", "Relation", Select) { Options = FamilyPositions, AllowOther = true, Required = true, List = true, Search = true, Help = "What the relative is to the parishioner, e.g. Daughter." },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners", Required = true, List = true, Filter = true },
+                new("relationType", "Relation", Select) { Options = FamilyPositions, AllowOther = true, Required = true, List = true, Search = true, Help = "What the relative is to the member, e.g. Daughter." },
                 new("relativeId", "Relative", Reference) { Ref = "parishioners", Required = true, List = true, Filter = true },
                 new("notes", "Notes", LongText) { Wide = true },
             ],

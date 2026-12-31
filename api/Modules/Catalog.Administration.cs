@@ -1,7 +1,7 @@
-using Matricula.Api.Data;
-using static Matricula.Api.Modules.FieldType;
+using Cdms.Api.Data;
+using static Cdms.Api.Modules.FieldType;
 
-namespace Matricula.Api.Modules;
+namespace Cdms.Api.Modules;
 
 public static partial class Catalog
 {
@@ -19,7 +19,7 @@ public static partial class Catalog
                 new("officeId", "Office", Reference) { Ref = "offices", List = true, Filter = true },
                 new("title", "Title", Select) { Options = ["Rev. Fr.", "Rev. Sr.", "Bro.", "Mr.", "Mrs.", "Ms.", "Dr."], AllowOther = true, List = true },
                 new("name", "Name") { Required = true, List = true, Search = true, MaxLength = 100 },
-                new("parishionerId", "Parishioner", Reference) { Ref = "parishioners", Help = "Link to the person in the parish directory, if a parishioner." },
+                new("parishionerId", "Member", Reference) { Ref = "parishioners", Help = "Link to the person in the parish directory, if a member." },
                 new("fromDate", "From", Date) { List = true, Section = "Term" },
                 new("toDate", "To", Date) { List = true, Help = "Leave empty while in office." },
                 new("formerMember", "Former member", Bool) { Filter = true },

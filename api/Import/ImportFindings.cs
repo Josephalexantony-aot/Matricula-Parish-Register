@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
 
-namespace Matricula.Api.Import;
+namespace Cdms.Api.Import;
 
 /// <summary>
 /// The import report is a snapshot taken once, when the old data was imported. This works out which of its findings still

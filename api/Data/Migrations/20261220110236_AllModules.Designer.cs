@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Matricula.Api.Data;
+using Cdms.Api.Data;
 
 #nullable disable
 
-namespace Matricula.Api.Data.Migrations
+namespace Cdms.Api.Data.Migrations
 {
     [DbContext(typeof(ParishDbContext))]
     [Migration("20261220110236_AllModules")]
@@ -20,7 +20,7 @@ namespace Matricula.Api.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
-            modelBuilder.Entity("Matricula.Api.Data.AddressBookEntry", b =>
+            modelBuilder.Entity("Cdms.Api.Data.AddressBookEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -73,7 +73,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("AddressBookEntry");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.AppUser", b =>
+            modelBuilder.Entity("Cdms.Api.Data.AppUser", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -113,7 +113,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ArchiveClass", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ArchiveClass", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -145,7 +145,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ArchiveClass");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ArchiveRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ArchiveRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -192,7 +192,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ArchiveRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Attachment", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Attachment", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -236,7 +236,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("Attachments");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.AuditEntry", b =>
+            modelBuilder.Entity("Cdms.Api.Data.AuditEntry", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -273,7 +273,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("AuditLog", (string)null);
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.BaptismRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.BaptismRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -381,7 +381,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("BaptismRecords");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.BetrothalRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.BetrothalRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -539,7 +539,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("BetrothalRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.CertificateIssue", b =>
+            modelBuilder.Entity("Cdms.Api.Data.CertificateIssue", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -618,7 +618,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("Certificates");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ChronicleEntry", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ChronicleEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -656,7 +656,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ChronicleEntry");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ChurchEvent", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ChurchEvent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -696,7 +696,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ChurchEvent");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.CollectionReceipt", b =>
+            modelBuilder.Entity("Cdms.Api.Data.CollectionReceipt", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -768,7 +768,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("CollectionReceipt");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.CollectionType", b =>
+            modelBuilder.Entity("Cdms.Api.Data.CollectionType", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -806,7 +806,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("CollectionType");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ConfirmationRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ConfirmationRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -906,7 +906,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ConfirmationRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ConventMember", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ConventMember", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -962,7 +962,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ConventMember");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.DeathRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.DeathRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1065,7 +1065,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("DeathRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.DiaryEntry", b =>
+            modelBuilder.Entity("Cdms.Api.Data.DiaryEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1117,7 +1117,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("DiaryEntry");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.DocumentClassification", b =>
+            modelBuilder.Entity("Cdms.Api.Data.DocumentClassification", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1154,7 +1154,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("DocumentClassification");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ExpenseHead", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ExpenseHead", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1186,7 +1186,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ExpenseHead");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Family", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Family", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1303,7 +1303,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("Families");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.FamilyEvent", b =>
+            modelBuilder.Entity("Cdms.Api.Data.FamilyEvent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1346,7 +1346,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("FamilyEvent");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.FamilyGroup", b =>
+            modelBuilder.Entity("Cdms.Api.Data.FamilyGroup", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1381,7 +1381,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("FamilyGroup");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.FamilyTombRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.FamilyTombRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1441,7 +1441,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("FamilyTombRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Forane", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Forane", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1482,7 +1482,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("Forane");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.GeneralBodyMeeting", b =>
+            modelBuilder.Entity("Cdms.Api.Data.GeneralBodyMeeting", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1525,7 +1525,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("GeneralBodyMeeting");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.GroupMember", b =>
+            modelBuilder.Entity("Cdms.Api.Data.GroupMember", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1570,7 +1570,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("GroupMember");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.GuideTopic", b =>
+            modelBuilder.Entity("Cdms.Api.Data.GuideTopic", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1611,7 +1611,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("GuideTopic");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.HierarchyEntry", b =>
+            modelBuilder.Entity("Cdms.Api.Data.HierarchyEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1649,7 +1649,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("HierarchyEntry");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.HolyCommunionRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.HolyCommunionRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1743,7 +1743,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("HolyCommunionRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ImportRun", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ImportRun", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1765,7 +1765,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ImportRuns");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.InformationNote", b =>
+            modelBuilder.Entity("Cdms.Api.Data.InformationNote", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1803,7 +1803,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("InformationNote");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.InitiationRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.InitiationRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -1999,7 +1999,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("InitiationRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Institution", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Institution", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2052,7 +2052,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("Institution");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.InstitutionMember", b =>
+            modelBuilder.Entity("Cdms.Api.Data.InstitutionMember", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2107,7 +2107,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("InstitutionMember");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.LetterClass", b =>
+            modelBuilder.Entity("Cdms.Api.Data.LetterClass", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2139,7 +2139,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("LetterClass");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.LetterRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.LetterRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2230,7 +2230,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("LetterRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.MarriageRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.MarriageRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2379,7 +2379,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("MarriageRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.NewsItem", b =>
+            modelBuilder.Entity("Cdms.Api.Data.NewsItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2414,7 +2414,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("NewsItem");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.OfficeBearer", b =>
+            modelBuilder.Entity("Cdms.Api.Data.OfficeBearer", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2470,7 +2470,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("OfficeBearer");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.OfficialVisit", b =>
+            modelBuilder.Entity("Cdms.Api.Data.OfficialVisit", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2510,7 +2510,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("OfficialVisit");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.OrderClass", b =>
+            modelBuilder.Entity("Cdms.Api.Data.OrderClass", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2542,7 +2542,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("OrderClass");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ParishEvent", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ParishEvent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2582,7 +2582,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ParishEvent");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ParishHistoryChapter", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ParishHistoryChapter", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2623,7 +2623,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ParishHistoryChapter");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ParishOffice", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ParishOffice", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2655,7 +2655,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ParishOffice");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ParishOrder", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ParishOrder", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2705,7 +2705,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ParishOrder");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ParishSettings", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ParishSettings", b =>
                 {
                     b.Property<int>("Id")
                         .HasColumnType("INTEGER");
@@ -2761,7 +2761,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ParishSettings", (string)null);
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ParishTask", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ParishTask", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2813,7 +2813,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ParishTask");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Parishioner", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Parishioner", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2946,7 +2946,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("Parishioners");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ParishionerRelation", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ParishionerRelation", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2985,7 +2985,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ParishionerRelation");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.PaymentVoucher", b =>
+            modelBuilder.Entity("Cdms.Api.Data.PaymentVoucher", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3049,7 +3049,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("PaymentVoucher");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.PiousOrgMember", b =>
+            modelBuilder.Entity("Cdms.Api.Data.PiousOrgMember", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3103,7 +3103,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("PiousOrgMember");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.PiousOrganization", b =>
+            modelBuilder.Entity("Cdms.Api.Data.PiousOrganization", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3150,7 +3150,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("PiousOrganization");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ReligiousMember", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ReligiousMember", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3216,7 +3216,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ReligiousMember");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.ScannedDocument", b =>
+            modelBuilder.Entity("Cdms.Api.Data.ScannedDocument", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3260,7 +3260,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("ScannedDocument");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.StatisticEntry", b =>
+            modelBuilder.Entity("Cdms.Api.Data.StatisticEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3301,7 +3301,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("StatisticEntry");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.SundayMassEntry", b =>
+            modelBuilder.Entity("Cdms.Api.Data.SundayMassEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3344,7 +3344,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("SundayMassEntry");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.SundaySchoolStaff", b =>
+            modelBuilder.Entity("Cdms.Api.Data.SundaySchoolStaff", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3406,7 +3406,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("SundaySchoolStaff");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.SundaySchoolStudent", b =>
+            modelBuilder.Entity("Cdms.Api.Data.SundaySchoolStudent", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3470,7 +3470,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("SundaySchoolStudent");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.TransferRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.TransferRecord", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3541,7 +3541,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("TransferRecord");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Ward", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Ward", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3582,7 +3582,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("Wards");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.WardCollectionEntry", b =>
+            modelBuilder.Entity("Cdms.Api.Data.WardCollectionEntry", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3654,7 +3654,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("WardCollectionEntry");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.WardMeeting", b =>
+            modelBuilder.Entity("Cdms.Api.Data.WardMeeting", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3697,7 +3697,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("WardMeeting");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.WardMeetingParticipant", b =>
+            modelBuilder.Entity("Cdms.Api.Data.WardMeetingParticipant", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3737,7 +3737,7 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("WardMeetingParticipant");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.WardUnit", b =>
+            modelBuilder.Entity("Cdms.Api.Data.WardUnit", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3780,9 +3780,9 @@ namespace Matricula.Api.Data.Migrations
                     b.ToTable("WardUnit");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.BaptismRecord", b =>
+            modelBuilder.Entity("Cdms.Api.Data.BaptismRecord", b =>
                 {
-                    b.HasOne("Matricula.Api.Data.Parishioner", "Parishioner")
+                    b.HasOne("Cdms.Api.Data.Parishioner", "Parishioner")
                         .WithMany("BaptismRecords")
                         .HasForeignKey("ParishionerId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -3790,9 +3790,9 @@ namespace Matricula.Api.Data.Migrations
                     b.Navigation("Parishioner");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Family", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Family", b =>
                 {
-                    b.HasOne("Matricula.Api.Data.Ward", "Ward")
+                    b.HasOne("Cdms.Api.Data.Ward", "Ward")
                         .WithMany()
                         .HasForeignKey("WardId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -3800,9 +3800,9 @@ namespace Matricula.Api.Data.Migrations
                     b.Navigation("Ward");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Parishioner", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Parishioner", b =>
                 {
-                    b.HasOne("Matricula.Api.Data.Family", "Family")
+                    b.HasOne("Cdms.Api.Data.Family", "Family")
                         .WithMany("Members")
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.SetNull);
@@ -3810,12 +3810,12 @@ namespace Matricula.Api.Data.Migrations
                     b.Navigation("Family");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Family", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Family", b =>
                 {
                     b.Navigation("Members");
                 });
 
-            modelBuilder.Entity("Matricula.Api.Data.Parishioner", b =>
+            modelBuilder.Entity("Cdms.Api.Data.Parishioner", b =>
                 {
                     b.Navigation("BaptismRecords");
                 });

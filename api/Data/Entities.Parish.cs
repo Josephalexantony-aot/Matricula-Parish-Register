@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Matricula.Api.Data;
+namespace Cdms.Api.Data;
 
 // Parish and institution modules beyond families/parishioners (spec docs/legacy/01-parish-core.md §6-§16).
 // Links to other records are plain Guid? columns shown as Reference fields (no navigation properties).
@@ -131,8 +131,9 @@ public class ConventMember : Record
     public DateOnly? FirstProfessionDate { get; set; }
     public DateOnly? FinalProfessionDate { get; set; }
     public DateOnly? FromDate { get; set; }
-    /// <summary>Free text in the old system (e.g. a date or "till date").</summary>
+    /// <summary>Free text in the old system (e.g. a date or "till date"); kept. The date itself is <see cref="DateTo"/>.</summary>
     public string? ToDate { get; set; }
+    public DateOnly? DateTo { get; set; }
     public string? Phone { get; set; }
     public string? FeastMonth { get; set; }
     public int? FeastDay { get; set; }

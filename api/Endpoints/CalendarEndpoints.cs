@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 /// <summary>
 /// "Parish Today" / calendar: generated per request (the legacy app needed a stored row per day).
@@ -13,7 +13,8 @@ namespace Matricula.Api.Endpoints;
 /// </summary>
 public static class CalendarEndpoints
 {
-    public record CalendarItem(string Kind, string Title, string? Subtitle, int? Years, string Module, Guid Id, string Link);
+    /// <summary>House and Phone (member's mobile, else phone, else the family's phone) are for the printed list.</summary>
+    public record CalendarItem(string Kind, string Title, string? Subtitle, int? Years, string Module, Guid Id, string Link, string? House = null, string? Phone = null);
     public record CalendarDay(DateOnly Date, List<CalendarItem> Items);
 
     /// <summary>Dated records shown on their own day: module key → date property.</summary>
@@ -37,7 +38,7 @@ public static class CalendarEndpoints
         ("profession", ["DateOfProfession", "ProfessionDate"]),
     ];
 
-    private static readonly string[] KindOrder = ["feast", "event", "birthday", "wedding", "death", "ordination", "profession"];
+    private static readonly string[] KindOrder = ["event", "birthday", "wedding", "death", "ordination", "profession"];
 
     public static void MapCalendar(this WebApplication app)
     {
@@ -57,12 +58,13 @@ public static class CalendarEndpoints
             // ---- birthdays and wedding anniversaries of active parishioners
             var people = await db.Parishioners.AsNoTracking()
                 .Where(p => p.Status == PersonStatus.Active && (p.DateOfBirth != null || p.MarriageDate != null))
-                .Select(p => new { p.Id, p.Name, p.SpouseName, p.FamilyId, p.DateOfBirth, p.MarriageDate, House = p.Family != null ? p.Family.Name : null, p.Mobile })
+                .Select(p => new { p.Id, p.Name, p.SpouseName, p.FamilyId, p.DateOfBirth, p.MarriageDate, House = p.Family != null ? p.Family.Name : null, p.Mobile,
+                    Phone = p.Mobile ?? p.Phone ?? (p.Family != null ? p.Family.Phone : null) })
                 .ToListAsync();
 
             foreach (var p in people.Where(p => p.DateOfBirth is not null))
                 foreach (var (day, years) in Anniversaries(p.DateOfBirth!.Value, start, end))
-                    Add(day, new("birthday", p.Name, Join(p.House, p.Mobile), years, "parishioners", p.Id, $"/parishioners/{p.Id}"));
+                    Add(day, new("birthday", p.Name, Join(p.House, p.Mobile), years, "parishioners", p.Id, $"/parishioners/{p.Id}", p.House, p.Phone));
 
             // Both spouses are usually parishioners of the same family with the same date: show the couple once.
             foreach (var couple in people.Where(p => p.MarriageDate is not null).GroupBy(p => (p.FamilyId ?? p.Id, p.MarriageDate)))
@@ -70,7 +72,7 @@ public static class CalendarEndpoints
                 var first = couple.First();
                 var names = couple.Count() > 1 ? string.Join(" & ", couple.Select(c => c.Name)) : first.SpouseName is null ? first.Name : $"{first.Name} & {first.SpouseName}";
                 foreach (var (day, years) in Anniversaries(first.MarriageDate!.Value, start, end))
-                    Add(day, new("wedding", names, first.House, years, "parishioners", first.Id, $"/parishioners/{first.Id}"));
+                    Add(day, new("wedding", names, first.House, years, "parishioners", first.Id, $"/parishioners/{first.Id}", first.House, couple.Select(c => c.Phone).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))));
             }
 
             // ---- death / ordination / profession anniversaries from whichever modules carry those dates
@@ -86,16 +88,6 @@ public static class CalendarEndpoints
                     foreach (var (id, day, years) in hits)
                         Add(day, new(kind, titles.GetValueOrDefault(id) ?? def.Singular, def.Title, years, def.Key, id, PathOf(def, id)));
                 }
-
-            // ---- ward feast days (day and month, every year)
-            var wards = await db.Wards.AsNoTracking().Where(w => w.FeastDay != null && w.FeastDay != "").ToListAsync();
-            foreach (var w in wards)
-                if (FeastDays.TryParse(w.FeastDay, out var fm, out var fd))
-                    for (var y = start.Year; y <= end.Year; y++)
-                    {
-                        var day = fm == 2 && fd == 29 && !DateTime.IsLeapYear(y) ? new DateOnly(y, 2, 28) : new DateOnly(y, fm, fd);
-                        Add(day, new("feast", $"Feast of {w.Name} ward", $"Ward {w.WardNo}", null, "wards", w.Id, $"/m/wards/{w.Id}"));
-                    }
 
             // ---- dated records (events, meetings, visits, diary, tasks)
             foreach (var (key, propName) in EventSources)

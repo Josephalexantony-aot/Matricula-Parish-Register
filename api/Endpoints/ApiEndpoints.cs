@@ -1,15 +1,15 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Import;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
+using Cdms.Api.Data;
+using Cdms.Api.Import;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 public record SettingsInput(
-    string ParishName, string? ChurchName, string? Place, string? Address, string? Forane, string? Diocese, string? Rite,
+    string? ParishName, string? ChurchName, string? Place, string? Address, string? Forane, string? Diocese, string? Rite,
     string? Phone, string? Email, string? VicarName, string? AssistantVicarName,
-    bool PrintLetterhead, int LetterheadTopMarginMm, bool CertificateBorder);
+    bool PrintLetterhead, int LetterheadTopMarginMm, bool CertificateBorder, long? LegacyParishId = null);
 
 public static class ApiEndpoints
 {
@@ -100,22 +100,24 @@ public static class ApiEndpoints
         api.MapPut("/settings", async (ParishDbContext db, SettingsInput input) =>
         {
             var errors = new Dictionary<string, string[]>();
-            if (string.IsNullOrWhiteSpace(input.ParishName)) errors["parishName"] = ["Parish name is required."];
+            // The parish name is no longer typed on the page (24 Dec 2026): it follows "Parish" (or the church name).
+            if (string.IsNullOrWhiteSpace(input.Place) && string.IsNullOrWhiteSpace(input.ChurchName)) errors["place"] = ["Enter the parish (or the church name)."];
             if (input.LetterheadTopMarginMm is < 0 or > 150) errors["letterheadTopMarginMm"] = ["Enter a value between 0 and 150 mm."];
             if (errors.Count > 0) return Results.ValidationProblem(errors);
             var s = await db.Settings.FirstOrDefaultAsync();
             if (s is null) { s = new ParishSettings(); db.Settings.Add(s); }
-            s.ParishName = input.ParishName.Trim();
+            s.ParishName = Clean(input.Place) ?? Clean(input.ChurchName) ?? s.ParishName;
             s.ChurchName = Clean(input.ChurchName); s.Place = Clean(input.Place); s.Address = Clean(input.Address);
             s.Forane = Clean(input.Forane); s.Diocese = Clean(input.Diocese); s.Rite = Clean(input.Rite);
             s.Phone = Clean(input.Phone); s.Email = Clean(input.Email);
+            s.LegacyParishId = input.LegacyParishId;   // the parish ID (from the old system, or entered here)
             s.VicarName = Clean(input.VicarName); s.AssistantVicarName = Clean(input.AssistantVicarName);
             s.PrintLetterhead = input.PrintLetterhead; s.LetterheadTopMarginMm = input.LetterheadTopMarginMm;
             s.CertificateBorder = input.CertificateBorder;
             db.Log("SettingsChanged", "Parish settings updated");
             await db.SaveChangesAsync();
             return Results.Ok(s);
-        }).RequireAuthorization(Policies.Admin);
+        });
 
         api.MapGet("/wards", async (ParishDbContext db) =>
             await db.Wards.AsNoTracking().OrderBy(w => w.WardNo).Select(w => new { w.Id, w.WardNo, w.Name }).ToListAsync());
@@ -137,7 +139,7 @@ public static class ApiEndpoints
                 node["OpenIssues"] = flags.Count(f => f);
             }
             return Results.Text(node.ToJsonString(), "application/json");
-        }).RequireAuthorization(Policies.Admin);
+        });
     }
 
     private static string? Clean(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

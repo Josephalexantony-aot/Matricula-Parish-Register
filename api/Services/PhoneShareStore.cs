@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-namespace Matricula.Api.Services;
+namespace Cdms.Api.Services;
 
 /// <summary>
 /// Holds a certificate PDF in memory for a few minutes so a phone on the same Wi-Fi can download it by scanning a QR code.

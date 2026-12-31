@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 /// <summary>Data-quality checks for administrators. Nothing is changed automatically: the screen links to the records to fix.</summary>
 public static class ReviewEndpoints
@@ -62,6 +62,6 @@ public static class ReviewEndpoints
                 }
             }
             return groups;
-        }).RequireAuthorization(Policies.Admin);
+        });
     }
 }

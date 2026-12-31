@@ -1,12 +1,14 @@
+﻿import { Pager, usePageSize } from '../components/Pager'
 import { useMemo, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Box, Card, CardContent, Link, MenuItem, Table, TableBody, TableCell, TableHead, TablePagination, TableRow, TextField, Typography } from '@mui/material'
+import { Alert, Box, Card, CardContent, Link, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material'
 import { api, type ImportReport } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
+import { fmtDateTime } from '../format'
 
 const tableNames: Record<string, string> = {
-  wards: 'Wards', families: 'Families', parishioners: 'Parishioners', baptism_register: 'Baptism register', certificate_issue: 'Certificates',
+  wards: 'Wards', families: 'Families', parishioners: 'Members', baptism_register: 'Baptism register', certificate_issue: 'Certificates',
 }
 
 export default function ImportReportPage() {
@@ -14,7 +16,7 @@ export default function ImportReportPage() {
   const [kind, setKind] = useState('')
   const [showReviewed, setShowReviewed] = useState(false)
   const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(50)
+  const [pageSize, setPageSize] = usePageSize('import')
   const kinds = useMemo(() => {
     const m = new Map<string, number>()
     r?.Issues.filter((i) => showReviewed || i.Open !== false).forEach((i) => m.set(`${i.Table}: ${i.Kind}`, (m.get(`${i.Table}: ${i.Kind}`) ?? 0) + 1))
@@ -31,7 +33,7 @@ export default function ImportReportPage() {
 
   return (
     <>
-      <PageHeader title="Import report" subtitle={`Imported from ${r.SourcePath} on ${new Date(r.FinishedAt).toLocaleString()}`} />
+      <PageHeader title="Import report" subtitle={`Imported from ${r.SourcePath} on ${fmtDateTime(r.FinishedAt)}`} />
       <Alert severity="info" sx={{ mb: 2 }}>
         Many findings in this list can come from one entry that the old system saved again and again (identical copies). Check{' '}
         <Link component={RouterLink} to="/cleanup">Data clean-up</Link> first: it lists them and removes the extra copies safely, which also shortens the rest of this report.
@@ -92,8 +94,7 @@ export default function ImportReportPage() {
             ))}
           </TableBody>
         </Table>
-        <TablePagination component="div" count={shown.length} page={Math.min(page, Math.max(0, Math.ceil(shown.length / pageSize) - 1))} rowsPerPage={pageSize}
-          rowsPerPageOptions={[25, 50, 100, 200]} onPageChange={(_, p) => setPage(p)} onRowsPerPageChange={(e) => { setPageSize(+e.target.value); setPage(0) }} />
+        <Pager count={shown.length} page={page + 1} size={pageSize} onSize={setPageSize} onPage={(p) => setPage(p - 1)} />
       </Card>
     </>
   )

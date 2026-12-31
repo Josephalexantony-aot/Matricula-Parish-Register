@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react'
 import type { CertificateBundle, Rec } from './types'
 
 // Shared A4 certificate layout (spec: docs/legacy/02-registers-certificates.md §4.2). The sheet always has explicit
@@ -61,7 +61,7 @@ export function Ml({ children }: { children: ReactNode }) {
 function Letterhead({ b }: { b: CertificateBundle }) {
   const p = b.parish
   // Blank space measured from the paper edge: minus the page margin and the frame's own padding.
-  const top = Math.max(0, (p.letterheadTopMarginMm ?? 43) - MARGIN.top - (p.certificateBorder ? FRAME_PAD : 0))
+  const top = Math.max(0, (p.letterheadTopMarginMm ?? 50) - MARGIN.top - (p.certificateBorder ? FRAME_PAD : 0))
   if (!p.printLetterhead) return <div style={{ height: `${top}mm` }} aria-hidden />
   const church = p.churchName || p.parishName
   const line2 = p.churchName && p.parishName && p.parishName !== p.churchName ? p.parishName : ''
@@ -81,20 +81,23 @@ function Letterhead({ b }: { b: CertificateBundle }) {
 /** "Date: dd Mon yyyy" | signed by; then (blank) | Seal | issued by (spec §4.2 rtf_end). */
 function Footer({ b }: { b: CertificateBundle }) {
   const c = b.certificate
-  const signer = c.signedBy || (c.issuedBy === 'Asst. Vicar' ? b.parish.assistantVicarName : b.parish.vicarName) || ''
-  const td: CSSProperties = { padding: '1mm 0', verticalAlign: 'top', width: '33%' }
+  const signer = c.signedBy || ''   // the name typed when issuing; nothing is filled in from Parish settings
+  // date | seal | signature: the signature column is the widest, so most vicars' names stay on one line (long ones still wrap)
+  const td: CSSProperties = { padding: '1mm 0', verticalAlign: 'top' }
+  const cols = ['30%', '22%', '48%']
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '14mm', fontSize: '12pt', breakInside: 'avoid' }}>
+    <table className="cert-footer" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12pt', breakInside: 'avoid' }}>
       <tbody>
         <tr>
-          <td style={td}>Date: {dt(c.issueDate)}</td>
-          <td style={td} />
-          <td style={{ ...td, textAlign: 'right' }}>{signer}</td>
+          <td style={{ ...td, width: cols[0] }}>Date: {dt(c.issueDate)}</td>
+          <td style={{ ...td, width: cols[1] }} />
+          {/* the signature block sits at the right; the name and "Vicar" under it are left-aligned within it */}
+          <td style={{ ...td, width: cols[2], textAlign: 'left', paddingLeft: '6mm' }}>{signer}</td>
         </tr>
         <tr>
           <td style={td} />
           <td style={{ ...td, textAlign: 'center' }}>Seal</td>
-          <td style={{ ...td, textAlign: 'right' }}>{c.issuedBy ?? ''}</td>
+          <td style={{ ...td, textAlign: 'left', paddingLeft: '6mm' }}>{c.issuedBy ?? ''}</td>
         </tr>
       </tbody>
     </table>
@@ -105,7 +108,20 @@ function Footer({ b }: { b: CertificateBundle }) {
  * One certificate: letterhead (or blank top for pre-printed paper), title, certificate number, body and footer,
  * inside an optional border.
  */
-export function Certificate({ b, title, boxedTitle, children }: { b: CertificateBundle; title: ReactNode; boxedTitle?: boolean; children: ReactNode }) {
+/** Registers whose entries have a Remarks field; other certificates (members') carry their own remarks, typed when issuing. */
+const REMARKS_IN_REGISTER = new Set(['baptisms', 'communions', 'confirmations', 'betrothals', 'marriages', 'deaths', 'transfers'])
+
+/**
+ * The Remarks line, on every certificate: from the register entry's Remarks, or (member certificates) the remarks typed
+ * when issuing. Shown in the editor so that it can be filled in; printed only when there is a remark.
+ */
+function RemarksLine({ b }: { b: CertificateBundle }) {
+  const src = b.type?.source ?? b.certificate.sourceModule ?? ''
+  const value = REMARKS_IN_REGISTER.has(src) ? v(b.source, 'remarks') : (b.certificate.remarks ?? '')
+  return <div className="cert-remarks" style={{ marginTop: '2mm' }}><Rows rows={[['Remarks', value]]} /></div>
+}
+
+export function Certificate({ b, title, boxedTitle, remarks = true, children }: { b: CertificateBundle; title: ReactNode; boxedTitle?: boolean; remarks?: boolean; children: ReactNode }) {
   const border = b.parish.certificateBorder
   return (
     <div
@@ -121,14 +137,15 @@ export function Certificate({ b, title, boxedTitle, children }: { b: Certificate
         @media print {
           html, body { background: #fff !important; color: ${INK} !important; }
           .certificate-sheet { width: auto !important; min-height: 0 !important; padding: 0 !important; }
-          .cert-frame { min-height: calc(297mm - ${MARGIN.top + MARGIN.bottom}mm) !important; }
+          .cert-frame { min-height: calc(297mm - ${MARGIN.top + MARGIN.bottom}mm - 1mm) !important; }
         }
         .certificate-sheet table td { color: ${INK}; }
       `}</style>
       <div
         className="cert-frame"
         style={{
-          boxSizing: 'border-box', minHeight: `calc(297mm - ${MARGIN.top + MARGIN.bottom}mm)`,
+          // a column filling the page (so a border, if chosen, frames the whole page)
+          boxSizing: 'border-box', minHeight: `calc(297mm - ${MARGIN.top + MARGIN.bottom}mm)`, display: 'flex', flexDirection: 'column',
           ...(border ? { border: '3px double #222', padding: `${FRAME_PAD}mm 7mm` } : { padding: '0 1mm' }),
         }}
       >
@@ -138,9 +155,14 @@ export function Certificate({ b, title, boxedTitle, children }: { b: Certificate
             {title}
           </span>
         </div>
-        <div style={{ textAlign: 'center', fontSize: '10pt', marginBottom: '5mm' }}>Certificate No: {b.certificate.legacyId ?? b.certificate.serialNo}</div>
+        {/* not shown before the certificate is issued (preview, Athmasthithi book): it has no number yet */}
+        {(b.certificate.legacyId ?? b.certificate.serialNo) ? (
+          <div style={{ textAlign: 'center', fontSize: '10pt', marginBottom: '5mm' }}>Certificate No: {b.certificate.legacyId ?? b.certificate.serialNo}</div>
+        ) : <div style={{ marginBottom: '5mm' }} />}
         {children}
-        <Footer b={b} />
+        {remarks && <RemarksLine b={b} />}
+        {/* the date, seal and signature follow the content (with room to sign), not pushed to the foot of the page */}
+        <div style={{ paddingTop: '16mm', breakInside: 'avoid' }}><Footer b={b} /></div>
       </div>
     </div>
   )
@@ -154,8 +176,17 @@ const labelCell: CSSProperties = { width: '72mm', padding: '0.9mm 2mm 0.9mm 0', 
 const colonCell: CSSProperties = { width: '4mm', padding: '0.9mm 0', verticalAlign: 'top' }
 const valueCell: CSSProperties = { padding: '0.9mm 0', verticalAlign: 'top', whiteSpace: 'pre-line' }
 
+/**
+ * On the certificate's print page (after Save & issue / Issue, and on the printed sheet) only the lines that have a value
+ * are shown. The editor and the Issue window show every line, so that empty ones can be clicked and filled in.
+ */
+export const HideEmptyRows = createContext(false)
+const isEmpty = (x: ReactNode) => x === null || x === undefined || x === false || (typeof x === 'string' && x.trim() === '')
+
 /** Borderless label / value rows. */
-export function Rows({ rows }: { rows: Row[] }) {
+export function Rows({ rows: all }: { rows: Row[] }) {
+  const hide = useContext(HideEmptyRows)
+  const rows = hide ? all.filter(([, value]) => !isEmpty(value)) : all
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', breakInside: 'auto' }}>
       <tbody>
@@ -173,8 +204,13 @@ export function Rows({ rows }: { rows: Row[] }) {
 
 export type PartyRow = [label: ReactNode, groom: ReactNode, bride: ReactNode]
 
-/** Three-column table: label | BRIDEGROOM | BRIDE. */
-export function PartyTable({ rows }: { rows: PartyRow[] }) {
+/**
+ * Three-column table: label | BRIDEGROOM | BRIDE. A two-item row ([label, value]) is one detail for both (e.g. the date of
+ * marriage) and spans the two columns, so such details can sit between the groom / bride lines in one aligned table.
+ */
+export function PartyTable({ rows: all }: { rows: (PartyRow | Row)[] }) {
+  const hide = useContext(HideEmptyRows)
+  const rows = hide ? all.filter((r) => (r.length === 2 ? !isEmpty(r[1]) : !isEmpty(r[1]) || !isEmpty(r[2]))) : all
   const cell: CSSProperties = { padding: '0.9mm 2mm 0.9mm 0', verticalAlign: 'top', whiteSpace: 'pre-line' }
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', margin: '2mm 0', tableLayout: 'fixed' }}>
@@ -187,11 +223,12 @@ export function PartyTable({ rows }: { rows: PartyRow[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map(([label, g, br], i) => (
+        {rows.map((r, i) => (
           <tr key={i} style={{ breakInside: 'avoid' }}>
-            <td style={cell}>{label}</td>
-            <td style={cell}>{g}</td>
-            <td style={cell}>{br}</td>
+            <td style={cell}>{r[0]}</td>
+            {r.length === 2
+              ? <td style={cell} colSpan={2}>{r[1]}</td>
+              : <><td style={cell}>{r[1]}</td><td style={cell}>{r[2]}</td></>}
           </tr>
         ))}
       </tbody>
@@ -207,9 +244,9 @@ export function Para({ children, indent, center }: { children: ReactNode; indent
   )
 }
 
-/** "Certified that above facts are the true copies of the entry in the … Register kept in the Church." */
+/** "Certified that the above facts are the true copies of the entry in the … Register kept in the Church." */
 export function Certified({ register }: { register?: string }) {
-  return <Para>Certified that above facts are the true copies of the entry in the {register ? `${register} ` : ''}Register kept in the Church.</Para>
+  return <Para>Certified that the above facts are the true copies of the entry in the {register ? `${register} ` : ''}Register kept in the Church.</Para>
 }
 
 export function Heading({ children, rule }: { children: ReactNode; rule?: boolean }) {

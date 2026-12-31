@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using Matricula.Api.Data;
-using Matricula.Api.Modules;
-using Matricula.Api.Security;
+using Cdms.Api.Data;
+using Cdms.Api.Modules;
+using Cdms.Api.Security;
 
-namespace Matricula.Api.Endpoints;
+namespace Cdms.Api.Endpoints;
 
 /// <summary>Photos and scanned documents attached to any module record.</summary>
 public static class AttachmentEndpoints
@@ -91,7 +91,7 @@ public static class AttachmentEndpoints
             db.Log("Attach", $"Attached '{a.FileName}' to {handler.Def.Singular.ToLowerInvariant()}", handler.Def.EntityType.Name, recordId);
             await db.SaveChangesAsync();
             return Results.Created($"/api/attachments/{a.Id}", new { a.Id, a.Module, a.RecordId, a.FileName, a.ContentType, a.Size, a.Caption, a.CreatedAt, a.CreatedBy });
-        }).RequireAuthorization(Policies.CanEdit).DisableAntiforgery();
+        }).DisableAntiforgery();
 
         g.MapDelete("/{id:guid}", async (Guid id, ParishDbContext db, ModuleRegistry reg) =>
         {
@@ -102,7 +102,7 @@ public static class AttachmentEndpoints
             db.Log("Detach", $"Removed attachment '{a.FileName}'", entity, a.RecordId);
             await db.SaveChangesAsync();
             return Results.NoContent();
-        }).RequireAuthorization(Policies.CanEdit);
+        });
     }
 
     private static IResult Problem(string field, string message) =>

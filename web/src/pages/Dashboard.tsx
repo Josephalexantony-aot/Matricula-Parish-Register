@@ -23,7 +23,6 @@ interface DashboardStats {
   toReview: number
   reviewedIssues: number
   wards: number
-  wardUnits: number
   certificates: number
   certificatesThisYear: number
   settingsComplete: boolean
@@ -75,7 +74,7 @@ export default function Dashboard() {
         <Kpi loading={isLoading} to="/parishioners" icon={Users} accent="blue" label="Total Members" value={data?.parishioners}
           sub={data && `${data.members.adults.toLocaleString()} adults · ${data.members.youth.toLocaleString()} youth · ${data.members.children.toLocaleString()} children`} />
         <Kpi loading={isLoading} to="/m/wards" icon={MapPinned} accent="teal" label="Active Wards" value={data?.wards}
-          sub={data && (data.wardUnits > 0 ? `${data.wardUnits} BCC units` : 'Ward units not set up yet')} />
+          sub={data && `${data.wardFamilies.filter((w) => w.families > 0).length} with families`} />
         {/* things in the records the vicar can put right (worked out live) */}
         <Kpi loading={attention.isLoading} to="/attention" icon={AlertTriangle} accent="coral" label="Needs Attention" value={attention.data?.total}
           sub={attention.data && (attention.data.total > 0 ? `${attention.data.groups} kinds of things to put right` : 'The records are in good order')} />

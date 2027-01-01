@@ -7,6 +7,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import { api, type Settings } from '../api'
 import { Loading, PageHeader } from '../components/common'
 import { fmtDateOf } from '../format'
+import { usePrinting } from '../components/printing'
 
 export interface WardSummaryRow {
   id: string | null; wardNo: number | null; name: string
@@ -27,6 +28,7 @@ const GROUPS: { key: string; label: string; cols: { key: Num; head: string }[] }
 
 /** A printable list of the parish's wards with their figures: families, members, men and women, age groups, ration card, families without a head, with totals. */
 export default function WardListPrint() {
+  const printing = usePrinting()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const q = useQuery({ queryKey: ['wards-summary'], queryFn: () => api.get<WardsSummary>('/wards/summary') })
   const [title, setTitle] = useState('Ward list')
@@ -69,7 +71,7 @@ export default function WardListPrint() {
           <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheet}</Box>
         </Box>
       </Box>
-      {createPortal(
+      {printing && createPortal(
         <>
           <style>{`
             .ward-list-print { display: none; }

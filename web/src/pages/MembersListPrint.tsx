@@ -8,6 +8,7 @@ import { api, qs, type Settings } from '../api'
 import { ErrorBox, Loading } from '../components/common'
 import { fmtDate, fmtDateOf, statusLabel } from '../format'
 import { useModule } from '../meta'
+import { PreviewNote, previewOf, usePrinting } from '../components/printing'
 
 interface Row {
   id: string; name: string; baptismalName: string | null; gender: string | null; status: string; dateOfBirth: string | null; bloodGroup: string | null
@@ -29,6 +30,7 @@ const CARRIED = ['q', 'education', 'isMarried', 'isFamilyHead', 'needsAttention'
 
 /** The member list, printed: with the Members page's filters, plus wards, blood group, gender and status; the details to print are chosen. */
 export default function MembersListPrint() {
+  const printing = usePrinting()
   const [sp] = useSearchParams()
   const { module } = useModule('parishioners')
   const bloodGroups = module?.fields.find((f) => f.key === 'bloodGroup')?.options ?? []
@@ -66,7 +68,7 @@ export default function MembersListPrint() {
   ].filter(Boolean).join(' · ')
   const cell = { border: '1px solid #555', padding: '1.3mm 1.8mm', fontSize: '9.5pt', verticalAlign: 'top' as const }
 
-  const sheet = (
+  const sheetOf = (list: typeof rows) => (
     <div>
       <div style={{ textAlign: 'center', marginBottom: '4mm' }}>
         {(p?.churchName || p?.parishName) && <div style={{ fontSize: '13pt', fontWeight: 700 }}>{p.churchName || p.parishName}{p.place ? `, ${p.place}` : ''}</div>}
@@ -92,7 +94,7 @@ export default function MembersListPrint() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, n) => (
+          {list.map((r, n) => (
             <tr key={r.id} style={{ breakInside: 'avoid' }}>
               <td style={{ ...cell, textAlign: 'center' }}>{n + 1}</td>
               <td style={{ ...cell, fontWeight: 600 }}>{r.name}{r.baptismalName && r.baptismalName !== r.name ? ` (${r.baptismalName})` : ''}{r.status === 'Deceased' ? ' †' : ''}</td>
@@ -169,10 +171,10 @@ export default function MembersListPrint() {
           {list.isLoading ? <Loading />
             : rows.length === 0
               ? <Alert severity="info">{none ? 'No ward chosen. Choose one or more wards.' : 'No members for this choice.'}</Alert>
-              : <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheet}</Box>}
+              : <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheetOf(previewOf(rows))}<PreviewNote total={rows.length} /></Box>}
         </Box>
       </Box>
-      {rows.length > 0 && createPortal(
+      {printing && rows.length > 0 && createPortal(
         <>
           <style>{`
             .members-print { display: none; }
@@ -183,7 +185,7 @@ export default function MembersListPrint() {
               html, body { background: #fff !important; }
             }
           `}</style>
-          <div className="members-print">{sheet}</div>
+          <div className="members-print">{sheetOf(rows)}</div>
         </>,
         document.body,
       )}

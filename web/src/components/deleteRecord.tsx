@@ -14,10 +14,11 @@ const NOTES: Record<string, string> = {
 }
 
 /**
- * Administrator-only delete with confirmation. The server refuses (with a reason shown here) when other records or
+ * Administrator-only delete with confirmation. Without afterDelete the page stays where it is and every list on it
+ * (Data review, the member's registers …) is refreshed; small draws it as a compact button for a list row. The server refuses (with a reason shown here) when other records or
  * certificates still depend on the record; deleted data stays in the record's history.
  */
-export function DeleteRecordButton({ moduleKey, id, title, afterDelete }: { moduleKey: string; id: string; title: string; afterDelete: string }) {
+export function DeleteRecordButton({ moduleKey, id, title, afterDelete, small }: { moduleKey: string; id: string; title: string; afterDelete?: string; small?: boolean }) {
   const { isAdmin } = useAuth()
   const meta = useMeta()
   const nav = useNavigate()
@@ -27,11 +28,10 @@ export function DeleteRecordButton({ moduleKey, id, title, afterDelete }: { modu
   const del = useMutation({
     mutationFn: () => api.del(`/m/${moduleKey}/${id}`),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['m', moduleKey] })
-      qc.invalidateQueries({ queryKey: ['stats'] })
       setOpen(false)
       window.dispatchEvent(new CustomEvent('app-notify', { detail: [`“${title}” was deleted (a copy is kept in the history)`] }))
-      nav(afterDelete)
+      if (afterDelete) { qc.invalidateQueries({ queryKey: ['m', moduleKey] }); qc.invalidateQueries({ queryKey: ['stats'] }); qc.invalidateQueries({ queryKey: ['review'] }); nav(afterDelete) }
+      else qc.invalidateQueries()   // staying on this page: refresh everything shown on it
     },
   })
   if (!isAdmin || !m?.canDelete) return null
@@ -39,7 +39,8 @@ export function DeleteRecordButton({ moduleKey, id, title, afterDelete }: { modu
 
   return (
     <>
-      <Button color="error" startIcon={<Trash2 size={17} />} onClick={() => { del.reset(); setOpen(true) }}>Delete</Button>
+      <Button color="error" size={small ? 'small' : 'medium'} startIcon={<Trash2 size={small ? 14 : 17} />} onClick={() => { del.reset(); setOpen(true) }}
+        sx={small ? { py: 0, minWidth: 0 } : undefined}>Delete</Button>
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Delete this {singular}?</DialogTitle>
         <DialogContent>

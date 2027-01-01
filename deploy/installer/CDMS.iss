@@ -61,11 +61,13 @@ UninstallDisplayIcon={app}\CDMS.ico
 SetupLogging=yes
 CloseApplications=no
 InfoAfterFile=after-install.txt
-; Installer password (given when the installer is built; never stored in this file): setup asks for it before installing,
-; and the program files inside the installer are encrypted with it, so they cannot be taken out without it.
+; Installer password (given when the installer is built; never stored in this file): setup asks for it on its own page
+; at the start of the wizard, and the program files inside the installer are encrypted with it, so they cannot be taken
+; out without it. ("Encryption=yes", not "full": full encryption cannot show the password page and only takes the password
+; from the /PASSWORD= command line, which a double-clicked setup cannot give.)
 #ifdef InstallerPassword
 Password={#InstallerPassword}
-Encryption=full
+Encryption=yes
 #endif
 
 [Tasks]

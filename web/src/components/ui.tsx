@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import {
-  Archive, BookOpen, Building2, CalendarDays, Church, Cross, Droplets, FileText, Flower2, Gem, GraduationCap, HandCoins,
-  HandHeart, Heart, Home, Landmark, LayoutDashboard, Mail, Map, MapPinned, Newspaper, Notebook, Plane, ScrollText, Settings,
-  Shield, Users, UsersRound, Wallet, Wheat, type LucideIcon,
+  BookOpen, CalendarDays, Church, Cross, Droplets, Flower2, Gem, Heart, Home, Landmark, LayoutDashboard, MapPinned, Plane,
+  ScrollText, Settings, Users, UsersRound, Wheat, type LucideIcon,
 } from 'lucide-react'
 import { gradient, type Accent } from '../theme'
 
@@ -60,7 +59,6 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 export const moduleIcon: Record<string, [LucideIcon, Accent]> = {
   dashboard: [LayoutDashboard, 'blue'],
   wards: [MapPinned, 'teal'],
-  wardUnits: [Map, 'teal'],
   families: [Home, 'gold'],
   parishioners: [Users, 'blue'],
   religiousMembers: [Church, 'purple'],
@@ -75,24 +73,9 @@ export const moduleIcon: Record<string, [LucideIcon, Accent]> = {
   certificates: [ScrollText, 'purple'],
   calendar: [CalendarDays, 'coral'],
   settings: [Settings, 'gold'],
-  documents: [FileText, 'blue'],
-  letters: [Mail, 'teal'],
-  news: [Newspaper, 'coral'],
-  chronicle: [Notebook, 'gold'],
-  archives: [Archive, 'purple'],
-  collections: [HandCoins, 'gold'],
-  payments: [Wallet, 'coral'],
-  institutions: [Building2, 'teal'],
-  sundaySchoolStudents: [GraduationCap, 'blue'],
-  piousOrganizations: [HandHeart, 'coral'],
 }
 
 export const menuIcon: Record<string, [LucideIcon, Accent]> = {
   Parish: [UsersRound, 'blue'],
   Registers: [BookOpen, 'gold'],
-  Institutions: [Building2, 'teal'],
-  Activities: [CalendarDays, 'coral'],
-  Informations: [Newspaper, 'purple'],
-  Administration: [Shield, 'blue'],
-  Accounts: [Wallet, 'gold'],
 }

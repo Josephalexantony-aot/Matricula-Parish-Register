@@ -65,13 +65,6 @@ public static class ApiEndpoints
             }
 
             var yearStart = new DateOnly(today.Year, 1, 1);
-            var wardUnits = 0;
-            if (reg.TryGet("wardUnits", out var wu))
-            {
-                var l = await wu.ListAsync(db, new ListQuery(null, 1, 1, null, null, []));
-                wardUnits = (int)l.GetType().GetProperty("total")!.GetValue(l)!;
-            }
-
             return new
             {
                 families = await db.Families.CountAsync(f => f.Status == FamilyStatus.Active),
@@ -81,7 +74,6 @@ public static class ApiEndpoints
                 recentEntries = recent.OrderByDescending(r => r.Date).Take(8).Select(r => r.Item),
                 toReview, reviewedIssues,
                 wards = await db.Wards.CountAsync(),
-                wardUnits,
                 certificates = await db.Certificates.CountAsync(),
                 certificatesThisYear = await db.Certificates.CountAsync(c => c.IssueDate >= yearStart),
                 settingsComplete = await db.Settings.AnyAsync(s => s.ParishName != ""),

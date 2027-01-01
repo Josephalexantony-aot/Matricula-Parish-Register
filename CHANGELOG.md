@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## [Unreleased]
 
+### Changed
+- **Menu:** *Unauthorized members (UOR)*; long menu names wrap onto a second line instead of being cut off.
+- **Print pages are faster:** the copy sent to the printer is drawn only while printing, and the preview shows the first 200 rows with a note that all rows are printed (members list, family list, marriage, tombs, religious, missing dates, needs attention; UOR and ward lists print-only copy).
+- **Data review:** entries open in the same window; each entry of a duplicate has a **Delete** button, and the list updates straight away after a delete.
+- **Member page:** when the member has more than one entry in the same register, a warning lists them with Open and Delete; the certificate rows say *Entry 1 of 3 · date* so they can be told apart.
+
+### Removed
+- **Menus removed:** Ward units, Foranes and Member relations, and the Institutions, Activities, Informations, Administration and Accounts menus, with their code. Their tables and the data in them stay in the database untouched (the old-system import still fills them). Their events no longer appear in Parish Today, the Home page no longer counts ward units, and Quick record no longer offers a receipt.
+
+### Fixed
+- **Password-protected installer:** double-clicking it showed "Please specify the password using the /PASSWORD= command-line parameter" and stopped. It now asks for the password on a page at the start of the setup wizard (the files inside are still encrypted with it).
+
 ## [1.9.2] - 2026-12-31
 
 ### Added

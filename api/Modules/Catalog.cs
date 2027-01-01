@@ -12,30 +12,42 @@ public static partial class Catalog
         AddParish(r);
         AddParishExtra(r);
         AddRegisters(r);
-        AddInstitutions(r);
-        AddActivities(r);
-        AddInformations(r);
-        AddAdministration(r);
-        AddAccounts(r);
         return r;
     }
 
     // Each area implements its hook in its own file (Catalog.<Area>.cs).
     static partial void AddParishExtra(ModuleRegistry r);
-    static partial void AddInstitutions(ModuleRegistry r);
-    static partial void AddActivities(ModuleRegistry r);
-    static partial void AddInformations(ModuleRegistry r);
-    static partial void AddAdministration(ModuleRegistry r);
-    static partial void AddAccounts(ModuleRegistry r);
 
     /// <summary>Entity types of all modules (used by the DbContext to map them).</summary>
     public static IEnumerable<Type> EntityTypes => Build().All.Select(d => d.EntityType).Concat(Retired);
 
     /// <summary>
-    /// Registers no longer offered in the program whose tables (and any entries in them) stay in the database, untouched:
-    /// the Christian Initiation register (removed 24 Dec 2026). The old-system import still fills it.
+    /// Modules no longer offered in the program whose tables (and any entries in them) stay in the database, untouched;
+    /// the old-system import still fills them. The Christian Initiation register (removed 24 Dec 2026), and the
+    /// Institutions, Activities, Informations, Administration and Accounts menus with the ward units, foranes and
+    /// member relations lists (removed 31 Dec 2026).
     /// </summary>
-    public static readonly Type[] Retired = [typeof(InitiationRecord)];
+    public static readonly Type[] Retired =
+    [
+        typeof(InitiationRecord),
+        typeof(WardUnit), typeof(Forane), typeof(ParishionerRelation),
+        typeof(Institution), typeof(InstitutionMember), typeof(ConventMember), typeof(PiousOrganization), typeof(PiousOrgMember),
+        typeof(SundaySchoolStaff), typeof(SundaySchoolStudent), typeof(FamilyGroup), typeof(GroupMember),
+        typeof(ChurchEvent), typeof(GeneralBodyMeeting), typeof(WardMeeting), typeof(WardMeetingParticipant), typeof(FamilyEvent),
+        typeof(OfficialVisit), typeof(SundayMassEntry),
+        typeof(ScannedDocument), typeof(DocumentClassification), typeof(ParishEvent), typeof(DiaryEntry), typeof(ChronicleEntry),
+        typeof(ParishHistoryChapter), typeof(InformationNote), typeof(NewsItem), typeof(StatisticEntry), typeof(AddressBookEntry), typeof(GuideTopic),
+        typeof(OfficeBearer), typeof(ParishOffice), typeof(LetterRecord), typeof(LetterClass), typeof(ParishOrder), typeof(OrderClass),
+        typeof(ArchiveRecord), typeof(ArchiveClass), typeof(HierarchyEntry), typeof(ParishTask),
+        typeof(CollectionReceipt), typeof(PaymentVoucher), typeof(WardCollectionEntry), typeof(CollectionType), typeof(ExpenseHead),
+    ];
+
+    /// <summary>Indian financial year of a date: April 2026 – March 2027 → "2026-27" (used by the old-system import of receipts).</summary>
+    public static string FinancialYearOf(DateOnly d)
+    {
+        var start = d.Month >= 4 ? d.Year : d.Year - 1;
+        return $"{start}-{(start + 1) % 100:00}";
+    }
 
     // Shared option lists (values as used by the old system, cleaned up).
     public static readonly string[] BloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];

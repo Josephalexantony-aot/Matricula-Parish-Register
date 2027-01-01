@@ -16,19 +16,19 @@ import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Badge, Box, Snackbar, Button, ButtonBase, Collapse, Divider, IconButton, InputBase, Popover, Tooltip, Typography,
+  Alert, Badge, Box, Snackbar, Button, ButtonBase, Divider, IconButton, InputBase, Popover, Tooltip, Typography,
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
 import { ArrowLeft, Compass, Eraser, X,
-  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, ChevronDown, ChevronRight, DatabaseBackup, FileCheck2, History, House, Houses, Lock, LockOpen,
+  BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, DatabaseBackup, FileCheck2, History, House, Houses, Lock, LockOpen,
   AlertTriangle, Church, MapPinned, Moon, ScrollText, Search, Settings as SettingsIcon, Sun, Users, type LucideIcon,
   UserX,
 } from 'lucide-react'
 import { api, qs, type Settings } from './api'
 import { AdminGate, AuthGate, useAdminState } from './auth'
-import { listPath, useMeta } from './meta'
+import { useMeta } from './meta'
 import { SERIF, glassSx, type Accent } from './theme'
-import { IconBadge, menuIcon } from './components/ui'
+import { IconBadge } from './components/ui'
 import { AppearanceButton, MistDecor, SkyClouds } from './appearance'
 import { CdmsIdentity, CdmsLogo } from './components/Identity'
 import { Splash } from './components/Splash'
@@ -218,7 +218,7 @@ function NavLink({ to, label, sub, icon, accent, active, dense }: {
       {icon ? <IconBadge icon={icon} accent={accent} size={dense ? 26 : 32} /> : <Box sx={{ width: 26 }} />}
       {!collapsed && (
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" noWrap sx={{ fontWeight: active ? 700 : 550, fontSize: dense ? 13 : 14 }}>{label}</Typography>
+          <Typography variant="body2" sx={{ fontWeight: active ? 700 : 550, fontSize: dense ? 13 : 14, lineHeight: 1.3 }}>{label}</Typography>
           {sub && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', lineHeight: 1.2 }}>{sub}</Typography>}
         </Box>
       )}
@@ -235,19 +235,13 @@ function Sidebar({ onToggle }: { onToggle: () => void }) {
   const meta = useMeta()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const wards = useQuery({ queryKey: ['m', 'wards', 'count'], queryFn: () => api.get<{ total: number }>('/m/wards?pageSize=1') })
-  const [open, setOpen] = useState<Record<string, boolean>>({})
   const mode = useResolvedMode()
   const { setMode } = useColorScheme()
 
   const active = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/'))
-  const primaryKeys = new Set(['wards', 'families', 'parishioners', 'religiousMembers'])
   // The sacrament registers are reached from the Registers page (like the old system), not from a long menu group.
   const registerKeys = new Set((meta.data?.modules ?? []).filter((m) => m.menu === 'Registers').map((m) => m.key))
   const onRegisters = active('/registers') || [...registerKeys].some((k) => active(`/m/${k}`))
-  const groups = (meta.data?.menus ?? [])
-    .filter((menu) => menu !== 'Registers')
-    .map((menu) => ({ menu, modules: meta.data!.modules.filter((m) => m.menu === menu && !m.hiddenInMenu && !primaryKeys.has(m.key)) }))
-    .filter((g) => g.modules.length > 0)
   const parishName = settings.data?.churchName || settings.data?.parishName || 'Parish'
 
   return (
@@ -278,42 +272,12 @@ function Sidebar({ onToggle }: { onToggle: () => void }) {
         <NavLink to="/families" label="Families" icon={Houses} accent="gold" active={active('/families')} />
         <NavLink to="/parishioners" label="Members" icon={Users} accent="blue" active={active('/parishioners')} />
         <NavLink to="/m/religiousMembers" label="Religious members" icon={Church} accent="purple" active={active('/m/religiousMembers')} />
-        <NavLink to="/uor-members" label="Unauthorized members" icon={UserX} accent="coral" active={active('/uor-members')} />
+        <NavLink to="/uor-members" label="Unauthorized members (UOR)" icon={UserX} accent="coral" active={active('/uor-members')} />
         <NavLink to="/registers" label="Registers" sub={registerKeys.size ? `${(meta.data?.modules ?? []).filter((m) => registerKeys.has(m.key) && !m.hiddenInMenu).length} registers` : undefined} icon={BookOpen} accent="purple" active={onRegisters} />
         <NavLink to="/certificates" label="Certificate Center" icon={ScrollText} accent="coral" active={active('/certificates')} />
         <NavLink to="/reports" label="Reports" icon={BarChart3} accent="teal" active={active('/reports')} />
         <NavLink to="/calendar" label="Parish Today" icon={CalendarDays} accent="gold" active={active('/calendar')} />
         <NavLink to="/settings" label="Parish Settings" icon={SettingsIcon} accent="teal" active={active('/settings')} />
-
-        <Divider sx={{ my: 1.5, mx: 1 }} />
-        {groups.map((g) => {
-          const [Icon, accent] = menuIcon[g.menu] ?? [Users, 'blue']
-          const isOpen = open[g.menu] ?? g.modules.some((m) => active(listPath(m)) || active(`/m/${m.key}`))
-          if (collapsed) return (
-            <Tooltip key={g.menu} title={g.menu} placement="right">
-              <ButtonBase aria-label={g.menu} onClick={() => { setOpen((o) => ({ ...o, [g.menu]: true })); onToggle() }}
-                sx={{ width: '100%', justifyContent: 'center', py: 0.7, borderRadius: '12px', mb: 0.25, '&:hover': { background: 'rgba(var(--accent-rgb),0.08)' } }}>
-                <IconBadge icon={Icon} accent={accent} size={26} />
-              </ButtonBase>
-            </Tooltip>
-          )
-          return (
-            <Box key={g.menu}>
-              <ButtonBase onClick={() => setOpen((o) => ({ ...o, [g.menu]: !isOpen }))}
-                sx={{ width: '100%', justifyContent: 'flex-start', gap: 1.5, px: 1.25, py: 0.7, borderRadius: '12px', color: 'text.secondary',
-                  '&:hover': { color: 'text.primary' } }}>
-                <IconBadge icon={Icon} accent={accent} size={26} />
-                <Typography variant="body2" sx={{ fontWeight: 650, flex: 1, textAlign: 'left' }}>{g.menu}</Typography>
-                {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-              </ButtonBase>
-              <Collapse in={isOpen}>
-                <Box sx={{ pl: 2.5, pb: 0.5 }}>
-                  {g.modules.map((m) => <NavLink key={m.key} to={listPath(m)} label={m.title} active={active(listPath(m)) || active(`/m/${m.key}`)} dense />)}
-                </Box>
-              </Collapse>
-            </Box>
-          )
-        })}
 
         <Divider sx={{ my: 1.5, mx: 1 }} />
         {!collapsed && <Typography variant="overline" color="text.secondary" sx={{ px: 1.5, fontSize: 10.5 }}>System</Typography>}

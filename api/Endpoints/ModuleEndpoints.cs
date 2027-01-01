@@ -86,5 +86,5 @@ public static class ModuleEndpoints
     }
 
     /// <summary>Menu groups in the order of the old system's main menu.</summary>
-    public static readonly string[] MenuOrder = ["Parish", "Registers", "Institutions", "Activities", "Informations", "Administration", "Accounts"];
+    public static readonly string[] MenuOrder = ["Parish", "Registers"];
 }

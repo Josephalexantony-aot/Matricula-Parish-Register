@@ -8,6 +8,7 @@ import { api, type Paged, type Settings } from '../api'
 import { Loading, PageHeader } from '../components/common'
 import { fmtDate, fmtDateOf } from '../format'
 import type { RecordData } from '../meta'
+import { PreviewNote, previewOf, usePrinting } from '../components/printing'
 
 /** The columns that can be switched on or off (No. and Name are always printed). */
 const COLS: { key: string; head: string; value: (r: RecordData) => string }[] = [
@@ -24,6 +25,7 @@ const STORAGE = 'cdms.religiousPrintColumns'
 
 /** A printable list of the parish's religious members: name, category, congregation, family, ordination / profession, feast, phone, address. */
 export default function ReligiousListPrint() {
+  const printing = usePrinting()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const q = useQuery({ queryKey: ['m', 'religiousMembers', 'print'], queryFn: () => api.get<Paged<RecordData>>('/m/religiousMembers?pageSize=100000&sort=name') })
   const [title, setTitle] = useState('Religious members')
@@ -48,7 +50,7 @@ export default function ReligiousListPrint() {
 
   const cell: CSSProperties = { border: '1px solid #555', padding: '1.2mm 1.8mm', fontSize: '9.5pt', verticalAlign: 'top' }
   const p = settings.data
-  const sheet = (
+  const sheetOf = (list: typeof rows) => (
     <div>
       <div style={{ textAlign: 'center', marginBottom: '4mm' }}>
         {(p?.churchName || p?.parishName) && <div style={{ fontSize: '13pt', fontWeight: 700 }}>{p.churchName || p.parishName}{p.place ? `, ${p.place}` : ''}</div>}
@@ -64,7 +66,7 @@ export default function ReligiousListPrint() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, n) => (
+          {list.map((r, n) => (
             <tr key={r.id} style={{ breakInside: 'avoid' }}>
               <td style={{ ...cell, textAlign: 'center' }}>{n + 1}</td>
               <td style={{ ...cell, fontWeight: 600 }}>{String(r.name ?? '')}</td>
@@ -111,10 +113,10 @@ export default function ReligiousListPrint() {
           </CardContent>
         </Card>
         <Box sx={{ overflowX: 'auto', pb: 2 }}>
-          <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheet}</Box>
+          <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheetOf(previewOf(rows))}<PreviewNote total={rows.length} /></Box>
         </Box>
       </Box>
-      {createPortal(
+      {printing && createPortal(
         <>
           <style>{`
             .religious-print { display: none; }
@@ -125,7 +127,7 @@ export default function ReligiousListPrint() {
               html, body { background: #fff !important; }
             }
           `}</style>
-          <div className="religious-print">{sheet}</div>
+          <div className="religious-print">{sheetOf(rows)}</div>
         </>,
         document.body,
       )}

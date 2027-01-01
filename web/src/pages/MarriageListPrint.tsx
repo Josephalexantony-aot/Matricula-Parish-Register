@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, Box, Button, Card, CardContent, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { api, qs, type Settings } from '../api'
+import { PreviewNote, previewOf, usePrinting } from '../components/printing'
 import { ErrorBox, Loading } from '../components/common'
 import { fmtDate, fmtDateOf } from '../format'
 
@@ -20,6 +21,7 @@ const person = (civil: string | null, baptism: string | null) => civil && baptis
 
 /** The Marriage Register (or the couples of a jubilee) as a printed list. */
 export default function MarriageListPrint() {
+  const printing = usePrinting()
   const [sp] = useSearchParams()
   const jubilee = sp.get('jubilee'), jyear = sp.get('jyear')
   const from = sp.get('from'), to = sp.get('to'), q = sp.get('q')
@@ -43,7 +45,7 @@ export default function MarriageListPrint() {
   const range = !jubilee && (from || to) ? ` · married ${from ? fmtDate(from) : '…'} – ${to ? fmtDate(to) : '…'}` : ''
   const cell = { border: '1px solid #555', padding: '1.5mm 2mm', fontSize: '10pt', verticalAlign: 'top' as const }
 
-  const sheet = (
+  const sheetOf = (list: typeof rows) => (
     <div>
       <div style={{ textAlign: 'center', marginBottom: '4mm' }}>
         {(p?.churchName || p?.parishName) && <div style={{ fontSize: '13pt', fontWeight: 700 }}>{p.churchName || p.parishName}{p.place ? `, ${p.place}` : ''}</div>}
@@ -63,7 +65,7 @@ export default function MarriageListPrint() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, n) => (
+          {list.map((r, n) => (
             <tr key={r.id} style={{ breakInside: 'avoid' }}>
               <td style={{ ...cell, textAlign: 'center' }}>{n + 1}</td>
               {c('regno') && <td style={{ ...cell, textAlign: 'center' }}>{r.registrationNo ?? ''}</td>}
@@ -103,10 +105,10 @@ export default function MarriageListPrint() {
         <Box sx={{ overflowX: 'auto', pb: 2 }}>
           {rows.length === 0
             ? <Alert severity="info">No marriages for this choice.</Alert>
-            : <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheet}</Box>}
+            : <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheetOf(previewOf(rows))}<PreviewNote total={rows.length} /></Box>}
         </Box>
       </Box>
-      {rows.length > 0 && createPortal(
+      {printing && rows.length > 0 && createPortal(
         <>
           <style>{`
             .marriage-print { display: none; }
@@ -117,7 +119,7 @@ export default function MarriageListPrint() {
               html, body { background: #fff !important; }
             }
           `}</style>
-          <div className="marriage-print">{sheet}</div>
+          <div className="marriage-print">{sheetOf(rows)}</div>
         </>,
         document.body,
       )}

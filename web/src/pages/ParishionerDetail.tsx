@@ -61,7 +61,9 @@ function certificateRows(modules: ModuleDef[], personId: string, entries: Linked
       for (const e of mine) {
         // Two-party registers (betrothal, marriage): the certificate is for the groom or the bride, whichever this member is.
         const party = t.parties ? (e.role?.toLowerCase().startsWith('bride') ? 'Bride' : 'Groom') : null
-        rows.push({ key: `${key}-${t.key}-${e.id}`, type: t, module: key, recordId: e.id, party, note: mine.length > 1 ? e.title : null, missing: null })
+        // several entries in one register (usually duplicates): tell them apart by their date and position
+        const note = mine.length > 1 ? `Entry ${mine.indexOf(e) + 1} of ${mine.length} · ${e.title}${e.date ? ` · ${fmtDate(e.date)}` : ''}` : null
+        rows.push({ key: `${key}-${t.key}-${e.id}`, type: t, module: key, recordId: e.id, party, note, missing: null })
       }
     }
   }
@@ -102,6 +104,11 @@ export default function ParishionerDetailPage() {
   const keyFields = (module?.fields ?? []).filter((f) => KEY_FIELDS.includes(f.key))
     .sort((a, b) => KEY_FIELDS.indexOf(a.key) - KEY_FIELDS.indexOf(b.key)).map((f) => ({ ...f, section: null }))
   const certRows = certificateRows(meta.data?.modules ?? [], p.id, entries, p.gender === 'F')
+  // the same person more than once in one register (as the same party): most likely duplicates to clear up
+  const dupGroups = Object.values(entries.reduce<Record<string, LinkedRegisterEntry[]>>((acc, e) => {
+    if (e.module === 'tombs' || e.module === 'transfers') return acc
+    const k = `${e.module}|${e.role ?? ''}`; (acc[k] ??= []).push(e); return acc
+  }, {})).filter((g) => g.length > 1)
   const issued = (row: CertRow) => certificates.filter((c) => c.typeKey === row.type.key && (row.recordId === null || c.sourceId === row.recordId)
     && (!row.party || !c.party || c.party === row.party))
 
@@ -171,6 +178,24 @@ export default function ParishionerDetailPage() {
                 once the member has an entry in that register — add one under <i>Sacraments &amp; registers</i>.
               </Typography>
             </CardContent>
+            {dupGroups.map((g) => (
+              <Alert key={`${g[0].module}-${g[0].role}`} severity="warning" sx={{ mx: 2, mb: 1.5 }}>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  {g.length} entries in the {g[0].moduleTitle}{g[0].role ? ` (as ${g[0].role})` : ''}: probably the same record entered more than once
+                </Typography>
+                <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
+                  Open each to compare, keep the correct one and delete the others. An entry a certificate was issued from cannot be deleted.
+                </Typography>
+                {g.map((e, i) => (
+                  <Box key={e.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 30 }}>
+                    <Link component={RouterLink} to={`/m/${e.module}/${e.id}?returnTo=${here}`} underline="hover" sx={{ flex: 1, minWidth: 0 }}>
+                      Entry {i + 1}: {e.title}{e.date ? ` · ${fmtDate(e.date)}` : ' · no date'}
+                    </Link>
+                    <DeleteRecordButton small moduleKey={e.module} id={e.id} title={`${e.moduleTitle}: ${e.title} (entry ${i + 1})`} />
+                  </Box>
+                ))}
+              </Alert>
+            ))}
             <Table size="small">
               <TableHead>
                 <TableRow><TableCell>Certificate</TableCell><TableCell>Issued</TableCell><TableCell align="right">Certificate</TableCell></TableRow>

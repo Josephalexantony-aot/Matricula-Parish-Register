@@ -17,19 +17,6 @@ public static class CalendarEndpoints
     public record CalendarItem(string Kind, string Title, string? Subtitle, int? Years, string Module, Guid Id, string Link, string? House = null, string? Phone = null);
     public record CalendarDay(DateOnly Date, List<CalendarItem> Items);
 
-    /// <summary>Dated records shown on their own day: module key → date property.</summary>
-    private static readonly (string Module, string Property)[] EventSources =
-    [
-        ("parishEvents", nameof(ParishEvent.StartDate)),
-        ("churchEvents", nameof(ChurchEvent.EventDate)),
-        ("poduyogam", nameof(GeneralBodyMeeting.MeetingDate)),
-        ("wardMeetings", nameof(WardMeeting.MeetingDate)),
-        ("familyEvents", nameof(FamilyEvent.EventDate)),
-        ("officialVisits", nameof(OfficialVisit.VisitDate)),
-        ("diary", nameof(DiaryEntry.LogDate)),
-        ("tasks", nameof(ParishTask.TaskDate)),
-    ];
-
     /// <summary>Anniversaries from any module whose entity has one of these date properties (death register, religious members …).</summary>
     private static readonly (string Kind, string[] Properties)[] AnniversarySources =
     [
@@ -88,17 +75,6 @@ public static class CalendarEndpoints
                     foreach (var (id, day, years) in hits)
                         Add(day, new(kind, titles.GetValueOrDefault(id) ?? def.Singular, def.Title, years, def.Key, id, PathOf(def, id)));
                 }
-
-            // ---- dated records (events, meetings, visits, diary, tasks)
-            foreach (var (key, propName) in EventSources)
-            {
-                if (!reg.TryGet(key, out var h)) continue;
-                var rows = await Dates(db, h.Def.EntityType, propName, start, end);
-                if (rows.Count == 0) continue;
-                var titles = await h.TitlesAsync(db, rows.Select(r => r.Id));
-                foreach (var r in rows)
-                    Add(r.Date, new("event", titles.GetValueOrDefault(r.Id) ?? h.Def.Singular, h.Def.Singular, null, key, r.Id, PathOf(h.Def, r.Id)));
-            }
 
             return Results.Ok(new
             {

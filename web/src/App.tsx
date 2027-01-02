@@ -146,9 +146,12 @@ function Shell() {
         <Sidebar onToggle={() => setCollapsed((c) => !c)} />
       </Collapsed.Provider>
       <ProductTour />
-      <Box sx={{ ml: `${width + GAP * 2}px`, mr: `${GAP}px`, pt: `${GAP}px`, pb: 4, minWidth: 0, transition: 'margin-left .28s ease' }}>
+      {/* a full-height column, so the CDMS admin line stays at the bottom even on a short page */}
+      <Box sx={{ ml: `${width + GAP * 2}px`, mr: `${GAP}px`, pt: `${GAP}px`, pb: 2, minWidth: 0, transition: 'margin-left .28s ease',
+        minHeight: '100vh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
         <Header />
-        <Box component="main" sx={{ mt: 3, px: { xs: 0.5, md: 1 } }}>
+        <Box component="main" sx={{ mt: 3, px: { xs: 0.5, md: 1 }, flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <Box sx={{ flex: 1 }}>
           <ErrorBoundary key={pathname} what="This page">
           <Routes>
             <Route path="/" element={<Dashboard />} />
@@ -196,6 +199,7 @@ function Shell() {
             <Route path="*" element={<Typography>Page not found.</Typography>} />
           </Routes>
           </ErrorBoundary>
+          </Box>
           {/* at the bottom of every page: who looks after CDMS, and the version (Administrator → Settings) */}
           <AdminLine />
         </Box>

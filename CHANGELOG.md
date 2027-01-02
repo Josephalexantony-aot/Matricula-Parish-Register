@@ -18,7 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 ### Changed
 - **Backups page:** Restore shows a loader while it works ("Importing the old system's database…" for a parish.sl3, "Restoring the backup…" for a .db), and the window cannot be closed meanwhile; *Back up now* shows a spinner too.
 - **Certificate Center:** the Type drop-down has a fixed width (no longer stretching across the page) and shows *All types*; the issue dates stay on one line.
-- **CDMS admin line:** now at the bottom of every page (not printed), in smaller text on a wide soft band that fades out at both ends (no card edges).
+- **CDMS admin line:** now at the bottom of every page (pinned to the bottom of the window on short pages; not printed), in smaller text on a wide soft band that fades out at both ends (no card edges).
 - **Transfer Certificate:** no longer prints *Aalmasthithi No*, *Aalmasthithi Book/Page* or *Ward/House No.* (the family's other details and the members stay).
 - **Backup window:** the Gmail and WhatsApp messages name the parish (church, place, Parish ID, diocese) and the date, e.g. subject *CDMS backup - St. Sebastian's Church, Purappuzha - 02-01-2027*.
 - **Backup window:** the email button (now **Gmail**) and the admin's address open a new Gmail message in the browser, addressed to the admin with the subject filled in, instead of the computer's mail program.

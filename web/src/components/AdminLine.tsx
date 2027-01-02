@@ -10,7 +10,7 @@ export function AdminLine() {
   const about = useQuery({ queryKey: ['about'], queryFn: () => api.get<About>('/about') })
   if (!about.data?.showCdmsAdmin) return null
   return (
-    <Box className="no-print" sx={{ display: 'flex', justifyContent: 'center', mt: 3, mb: -1 }}>
+    <Box className="no-print" sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
       {/* a soft band that fades out at both ends: no card, no edges */}
       <Box sx={(t) => ({
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 0.75, px: 4, py: 0.4, width: 'min(100%, 900px)',

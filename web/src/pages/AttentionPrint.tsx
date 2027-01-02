@@ -6,6 +6,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import { api, type Settings } from '../api'
 import { ErrorBox, Loading } from '../components/common'
 import { fmtDateOf } from '../format'
+import { PreviewNote, previewOf, usePrinting } from '../components/printing'
 
 interface Item { title: string; detail: string | null; link: string }
 interface Group { key: string; title: string; why: string; area: string; count: number; items: Item[] }
@@ -15,6 +16,7 @@ interface Group { key: string; title: string; why: string; area: string; count: 
  * the page), with what needs doing, and a blank column to tick off or note what was done.
  */
 export default function AttentionPrint() {
+  const printing = usePrinting()
   const [sp] = useSearchParams()
   const key = sp.get('group') ?? ''
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
@@ -29,7 +31,7 @@ export default function AttentionPrint() {
   const parish = settings.data
   const cell = { border: '1px solid #555', padding: '1.2mm 2mm', fontSize: '10pt', verticalAlign: 'top' as const }
 
-  const sheet = g && (
+  const sheetOf = (list: NonNullable<typeof g>['items']) => g && (
     <div>
       <div style={{ textAlign: 'center', marginBottom: '4mm' }}>
         {(parish?.churchName || parish?.parishName) && (
@@ -48,7 +50,7 @@ export default function AttentionPrint() {
           </tr>
         </thead>
         <tbody>
-          {g.items.map((i, n) => (
+          {list.map((i, n) => (
             <tr key={n} style={{ breakInside: 'avoid' }}>
               <td style={{ ...cell, textAlign: 'center' }}>{n + 1}</td>
               <td style={{ ...cell, fontWeight: 600 }}>{i.title}</td>
@@ -73,9 +75,9 @@ export default function AttentionPrint() {
           <Typography variant="h5" sx={{ fontWeight: 800, mb: 0.5 }}>{g.title}</Typography>
           <Typography color="text.secondary" sx={{ mb: 2 }}>{g.count.toLocaleString()} to print · {g.why}</Typography>
           <Box sx={{ overflowX: 'auto', pb: 2 }}>
-            <Box sx={{ width: '210mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheet}</Box>
+            <Box sx={{ width: '210mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheetOf(previewOf(g!.items))}<PreviewNote total={g!.items.length} /></Box>
           </Box>
-          {createPortal(
+          {printing && createPortal(
             <>
               <style>{`
                 .attention-print { display: none; }
@@ -86,7 +88,7 @@ export default function AttentionPrint() {
                   html, body { background: #fff !important; }
                 }
               `}</style>
-              <div className="attention-print">{sheet}</div>
+              <div className="attention-print">{sheetOf(g!.items)}</div>
             </>,
             document.body,
           )}

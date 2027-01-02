@@ -16,7 +16,7 @@ export default function SearchPage() {
   const q = (sp.get('q') ?? '').trim()
   const nav = useNavigate()
   const meta = useMeta()
-  const modules = (meta.data?.modules ?? []).filter((m) => ['Parish', 'Registers', 'Institutions'].includes(m.menu))
+  const modules = (meta.data?.modules ?? []).filter((m) => ['Parish', 'Registers'].includes(m.menu))
   const results = useQueries({
     queries: modules.map((m) => ({
       queryKey: ['search', m.key, q],

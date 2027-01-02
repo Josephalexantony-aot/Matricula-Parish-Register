@@ -25,6 +25,10 @@ public class ParishSettings
     public int LetterheadTopMarginMm { get; set; } = 50;
     /// <summary>Draw a border around the certificate.</summary>
     public bool CertificateBorder { get; set; } = true;
+    /// <summary>Jan 2027: the Home page's line "CDMS Admin - … vX.Y.Z" (Administrator → Settings can hide it).</summary>
+    public bool ShowCdmsAdmin { get; set; } = true;
+    /// <summary>The text of that line (the version is added after it); empty = the usual text.</summary>
+    public string? CdmsAdminText { get; set; }
 }
 
 public class CertificateIssue : Record

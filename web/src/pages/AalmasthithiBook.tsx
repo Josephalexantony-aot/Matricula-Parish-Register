@@ -93,7 +93,7 @@ export default function AalmasthithiBook() {
       if (!print) { if (key === lastPreview.current) setPreview(url); else URL.revokeObjectURL(url); return }
       const a = document.createElement('a')
       a.href = url
-      a.download = kind === 'book' ? `Athmasthithi-book-${new Date().toISOString().slice(0, 10)}.pdf` : `Athmasthithi-booklet-${familyName.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`
+      a.download = kind === 'book' ? `Athmasthithi-book-${new Date().toISOString().slice(0, 10)}.pdf` : `Family-Register-${familyName.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`
       document.body.appendChild(a); a.click(); a.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch (e) { setError((e as Error).message) } finally { setBusy(null) }
@@ -106,7 +106,7 @@ export default function AalmasthithiBook() {
       {familyId
         ? <Button component={RouterLink} to={`/families/${familyId}`} startIcon={<ArrowLeft size={17} />} sx={{ mb: 1, ml: -0.5 }}>Back to the family</Button>
         : <Button component={RouterLink} to={`/families${fromWard ? `?ward=${fromWard}` : ''}`} startIcon={<ArrowLeft size={17} />} sx={{ mb: 1, ml: -0.5 }}>Back to Families</Button>}
-      <PageHeader title={kind === 'book' ? 'Print Athmasthithi book' : `Print Athmasthithi booklet: ${familyName}`}
+      <PageHeader title={kind === 'book' ? 'Print Athmasthithi book' : `Print Family Register: ${familyName}`}
         subtitle="Opens in Adobe Acrobat Reader with its Print window, as in the old system." />
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: panelOpen ? '380px 1fr' : '1fr' }, alignItems: 'start' }}>
         <Card sx={{ display: panelOpen ? undefined : 'none' }}>

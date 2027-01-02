@@ -16,13 +16,15 @@ export default function Death({ b, s }: TemplateProps) {
           ['Name of Father', v(s, 'fatherName')],
           ['Name of Mother', v(s, 'motherName')],
           ['Name of Husband/Wife', v(s, 'spouseName')],
+          ['Parish', v(s, 'parish')],
+          ['Diocese', v(s, 'diocese')],
           ['Date of Birth', dt(s.dateOfBirth)],
           ['Date of Baptism', dt(s.dateOfBaptism)],
+          ['Date of Confirmation', dt(s.dateOfConfirmation)],
+          ['Date of Communion', dt(s.dateOfCommunion)],
           ['Date of Death', dt(s.dateOfDeath)],
           ['Date of Funeral', dt(s.dateOfFuneral)],
           ['Place of Funeral', v(s, 'funeralPlace')],
-          ['Parish', v(s, 'parish')],
-          ['Diocese', v(s, 'diocese')],
           ['Minister', v(s, 'minister')],
           ['Remarks', v(s, 'remarks')],   // printed only when there is a remark
         ]}

@@ -116,12 +116,17 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 
 // ---------------------------------------------------------------------------------------------- mist
 
-/** Banks of white mist: [top %, width vw, height vh, drift seconds, start offset s, opacity, start x vw]. Sunset hugs the horizon; Ocean layers wisps up the screen. */
-type Bank = [number, number, number, number, number, number, number]
+/**
+ * Banks of mist: [top %, width vw, height vh, drift seconds, start offset s, opacity, start x vw, colour "r, g, b"?].
+ * Sunset hugs the horizon, white mixed with golden yellow; Ocean layers white wisps up the screen.
+ */
+type Bank = [number, number, number, number, number, number, number, string?]
+const GOLD = '255, 196, 70'
 const MIST: Record<string, Bank[]> = {
   sunset: [
-    [66, 90, 30, 120, -30, 0.55, -10], [76, 110, 28, 150, -90, 0.6, 20], [56, 70, 22, 100, -55, 0.4, 55],
-    [84, 100, 26, 135, -20, 0.62, 40], [40, 60, 18, 115, -70, 0.3, 10], [70, 80, 24, 160, -110, 0.45, 70],
+    [66, 90, 30, 72, -18, 0.55, -10], [76, 110, 28, 90, -54, 0.6, 20], [56, 70, 22, 60, -33, 0.45, 55, GOLD],
+    [84, 100, 26, 81, -12, 0.62, 40], [40, 60, 18, 69, -42, 0.3, 10, GOLD], [70, 80, 24, 96, -66, 0.45, 70],
+    [60, 85, 24, 64, -25, 0.42, 30, GOLD], [88, 95, 22, 78, -48, 0.5, 80, GOLD],
   ],
   ocean: [
     [10, 80, 20, 130, -40, 0.42, 5], [28, 100, 24, 160, -100, 0.4, 45], [47, 70, 20, 110, -25, 0.45, 70],
@@ -136,9 +141,9 @@ export function MistDecor() {
   if (!banks) return null
   return (
     <div className="mist" aria-hidden="true">
-      {banks.map(([top, w, h, dur, delay, op, x], i) => (
+      {banks.map(([top, w, h, dur, delay, op, x, rgb], i) => (
         <span key={`${effective.key}-${i}`} style={{ top: `${top}%`, width: `${w}vw`, height: `${h}vh`, opacity: op,
-          animationDuration: `${dur}s`, animationDelay: `${delay}s`, ['--x' as string]: `${x}vw` }} />
+          animationDuration: `${dur}s`, animationDelay: `${delay}s`, ['--x' as string]: `${x}vw`, ...(rgb && { ['--mist' as string]: rgb }) }} />
       ))}
     </div>
   )
@@ -159,10 +164,16 @@ const STARS = Array.from({ length: 96 }, (_, i) => {
  * fractal noise and softened, with a faintly blue-grey underside, so no two look alike. They also bob gently as they drift.
  */
 const CLOUDS = [
-  { seed: 3, top: 0, w: 860, dur: 150, delay: -40, op: 0.62, x: 8, bob: 23 },     { seed: 11, top: 14, w: 560, dur: 110, delay: -70, op: 0.5, x: 62, bob: 31 },
-  { seed: 7, top: 27, w: 980, dur: 175, delay: -120, op: 0.5, x: 30, bob: 37 },   { seed: 19, top: 46, w: 620, dur: 125, delay: -15, op: 0.5, x: 78, bob: 27 },
-  { seed: 5, top: 58, w: 900, dur: 160, delay: -90, op: 0.55, x: 12, bob: 41 },   { seed: 23, top: 76, w: 540, dur: 118, delay: -52, op: 0.42, x: 55, bob: 29 },
-  { seed: 13, top: 8, w: 420, dur: 92, delay: -60, op: 0.4, x: 90, bob: 33 },     { seed: 29, top: 84, w: 780, dur: 168, delay: -110, op: 0.42, x: 40, bob: 35 },
+  { seed: 3, top: 0, w: 860, dur: 90, delay: -24, op: 0.62, x: 8, bob: 23 },      { seed: 11, top: 14, w: 560, dur: 66, delay: -42, op: 0.5, x: 62, bob: 31 },
+  { seed: 7, top: 27, w: 980, dur: 105, delay: -72, op: 0.5, x: 30, bob: 37 },    { seed: 19, top: 46, w: 620, dur: 75, delay: -9, op: 0.5, x: 78, bob: 27 },
+  { seed: 5, top: 58, w: 900, dur: 96, delay: -54, op: 0.55, x: 12, bob: 41 },    { seed: 23, top: 76, w: 540, dur: 71, delay: -31, op: 0.42, x: 55, bob: 29 },
+  { seed: 13, top: 8, w: 420, dur: 55, delay: -36, op: 0.4, x: 90, bob: 33 },     { seed: 29, top: 84, w: 780, dur: 101, delay: -66, op: 0.42, x: 40, bob: 35 },
+]
+
+/** The night sky (Blue sky in dark mode): faint pale-blue mist flowing past under the stars, a little faster than the day's. */
+const NIGHT_MIST: Bank[] = [
+  [14, 95, 22, 44, -10, 0.18, 10], [36, 120, 26, 56, -30, 0.16, 60], [58, 85, 20, 40, -18, 0.19, 30],
+  [76, 110, 24, 52, -40, 0.18, 75], [90, 100, 20, 48, -25, 0.2, 45],
 ]
 
 function cloudShape(seed: number) {
@@ -219,6 +230,12 @@ export function SkyClouds() {
     <>
       <div className="sky-clouds" aria-hidden="true">
         {CLOUDS.map((c, i) => <Cloud key={i} c={c} i={i} />)}
+      </div>
+      <div className="mist night-mist" aria-hidden="true">
+        {NIGHT_MIST.map(([top, w, h, dur, delay, op, x], i) => (
+          <span key={i} style={{ top: `${top}%`, width: `${w}vw`, height: `${h}vh`, opacity: op,
+            animationDuration: `${dur}s`, animationDelay: `${delay}s`, ['--x' as string]: `${x}vw`, ['--mist' as string]: '190, 215, 255' }} />
+        ))}
       </div>
       <div className="sky-stars" aria-hidden="true">
         {STARS.map((st, i) => (

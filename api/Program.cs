@@ -64,6 +64,8 @@ app.MapApi();
 app.MapSystem();
 app.MapModules();
 app.MapMemberEntry();
+app.MapMemberDelete();
+app.MapFamilyTransfer();
 app.MapCertificates();
 app.MapPhoneShare();
 app.MapRegisters();

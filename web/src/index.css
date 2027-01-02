@@ -138,7 +138,7 @@ html[data-gray="on"]:not(.dark) { filter: grayscale(1); }
 /* ---------------------------------------------------------------- mist (appearance.tsx › MistDecor): Sunset and Ocean themes */
 .mist { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .mist span { position: absolute; left: 0; display: block; border-radius: 50%; will-change: transform; animation: mist-drift ease-in-out infinite alternate;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0) 100%); }
+  background: radial-gradient(closest-side, rgba(var(--mist, 255, 255, 255), 0.95) 0%, rgba(var(--mist, 255, 255, 255), 0.55) 45%, rgba(var(--mist, 255, 255, 255), 0) 100%); }
 @keyframes mist-drift { from { transform: translateX(-45vw) scaleX(0.9); } to { transform: translateX(75vw) scaleX(1.12); } }
 .dark .mist { display: none; }                              /* dark mode keeps its own look */
 @media print { .mist { display: none !important; } }
@@ -173,6 +173,9 @@ html[data-gray="on"]:not(.dark) { filter: grayscale(1); }
 .dark .sky-clouds { display: none; }
 @media print { .sky-clouds { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .sky-cloud, .sky-cloud-bob { animation: none !important; } .sky-cloud { left: var(--x, 0); } }
+/* …and at night faint pale-blue mist flows past under the stars (same drift as the mist themes) */
+.mist.night-mist { display: none; }
+.dark .mist.night-mist { display: block; }
 
 /* Blue sky in dark mode: a night sky with twinkling stars (the only theme that changes dark mode) */
 html.dark[data-palette="sky"] .mesh-bg {

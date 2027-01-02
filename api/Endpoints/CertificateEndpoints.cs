@@ -117,12 +117,13 @@ public static class CertificateEndpoints
         {
             var x = await db.Certificates.FirstOrDefaultAsync(z => z.Id == id);
             if (x is null) return Results.NotFound();
-            db.CertificateRevisions.RemoveRange(db.CertificateRevisions.Where(r => r.CertificateId == id));
+            // Anyone may delete (Jan 2027); nothing is lost: the update history (revisions) is kept, and the Activity log keeps
+            // what the certificate was (the deletion is recorded with all its details), and when. Its number is not given again.
             db.Certificates.Remove(x);
-            db.Log("CertificateDeleted", $"Deleted {x.CertificateType} No. {x.LegacyId ?? x.SerialNo} ({x.Name})", "CertificateIssue", id);
+            db.Log("CertificateDeleted", $"Deleted {x.CertificateType} No. {x.LegacyId ?? x.SerialNo} ({x.Name}{(x.HouseName is { Length: > 0 } h ? $", {h}" : "")}), issued {x.IssueDate:dd-MM-yyyy}", "CertificateIssue", id);
             await db.SaveChangesAsync();
             return Results.NoContent();
-        }).RequireAuthorization(Policies.Admin);
+        });
 
         c.MapGet("/existing", async (ParishDbContext db, string type, Guid recordId, string? party) =>
         {
@@ -138,9 +139,19 @@ public static class CertificateEndpoints
         c.MapGet("/{id:guid}/history", async (ParishDbContext db, ModuleRegistry reg, Guid id) =>
         {
             var cert = await db.Certificates.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-            if (cert is null) return Results.NotFound();
             var revs = await db.CertificateRevisions.AsNoTracking().Where(r => r.CertificateId == id).OrderBy(r => r.Revision).ToListAsync();
-            var labels = cert.SourceModule is not null && reg.TryGet(cert.SourceModule, out var h)
+            // A deleted certificate: its history is kept; where it came from and when it was deleted are in the Activity log.
+            AuditEntry? deletion = null;
+            string? sourceModule = cert?.SourceModule;
+            if (cert is null)
+            {
+                deletion = await db.AuditLog.AsNoTracking().Where(a => a.EntityId == id && a.Action == "Delete" && a.Entity == nameof(CertificateIssue))
+                    .OrderByDescending(a => a.Id).FirstOrDefaultAsync();
+                if (revs.Count == 0 && deletion is null) return Results.NotFound();
+                if (deletion?.Changes is { } ch && JsonSerializer.Deserialize<Dictionary<string, string?>>(ch) is { } old)
+                    sourceModule = old.GetValueOrDefault("SourceModule");
+            }
+            var labels = sourceModule is not null && reg.TryGet(sourceModule, out var h)
                 ? h.Def.Fields.Where(f => !f.Hidden).ToDictionary(f => f.Key, f => f.Label) : [];
             var lines = new List<object>();
             Dictionary<string, JsonElement>? prev = null;
@@ -158,8 +169,12 @@ public static class CertificateEndpoints
                 lines.Add(new { r.Revision, r.Action, at = r.CreatedAt, r.IssueDate, r.SignedBy, r.IssuedBy, r.Name, r.HouseName, changes, known = snap is not null });
                 if (snap is not null) prev = snap;
             }
+            if (deletion is not null)
+                lines.Add(new { Revision = revs.Count + 1, Action = "Deleted", at = deletion.At, IssueDate = (DateOnly?)null, SignedBy = (string?)null,
+                    IssuedBy = (string?)null, Name = await db.AuditLog.AsNoTracking().Where(x => x.EntityId == id && x.Action == "CertificateDeleted")
+                        .OrderByDescending(x => x.Id).Select(x => x.Summary).FirstOrDefaultAsync() ?? "Deleted", HouseName = (string?)null, changes = new List<object>(), known = true });
             lines.Reverse();
-            return Results.Ok(new { revision = Math.Max(cert.Revision, 1), lines });
+            return Results.Ok(new { revision = Math.Max(cert?.Revision ?? revs.Count, 1), lines, deleted = cert is null });
         });
 
         // Everything a certificate layout needs, read live (a reprint reflects later corrections, as in the old system).
@@ -191,14 +206,19 @@ public static class CertificateEndpoints
     }
 
     /// <summary>Everything a certificate layout needs for <paramref name="cert"/>, read live from the records.</summary>
-    private static async Task<object> Bundle(ParishDbContext db, ModuleRegistry reg, CertificateIssue cert)
+    internal static async Task<object> Bundle(ParishDbContext db, ModuleRegistry reg, CertificateIssue cert, Dictionary<string, object?>? sourceOverride = null)
     {
         var type = CertificateTypes.Find(cert.TypeKey);
         var parish = await db.Settings.AsNoTracking().FirstOrDefaultAsync() ?? new ParishSettings();
 
-        Dictionary<string, object?>? source = null;
-        if (cert.SourceModule is not null && cert.SourceId is Guid sid && reg.TryGet(cert.SourceModule, out var h))
+        Dictionary<string, object?>? source = sourceOverride;
+        if (source is null && cert.SourceModule is not null && cert.SourceId is Guid sid && reg.TryGet(cert.SourceModule, out var h))
             source = await h.GetAsync(db, sid);
+        // The record is gone (e.g. the member was deleted): the certificate still reprints, from what was last printed.
+        if (source is null && cert.SourceId is not null && cert.Id != Guid.Empty
+            && await db.CertificateRevisions.AsNoTracking().Where(r => r.CertificateId == cert.Id && r.Snapshot != null)
+                   .OrderByDescending(r => r.Revision).Select(r => r.Snapshot).FirstOrDefaultAsync() is { } snap)
+            source = JsonSerializer.Deserialize<Dictionary<string, object?>>(snap);
 
         // People and families linked from the source record (e.g. groom and bride), by field key.
         var linked = new Dictionary<string, object?>();
@@ -218,8 +238,10 @@ public static class CertificateEndpoints
         if (familyId is Guid famId && cert.TypeKey is "aalmasthithi" or "transfer")
         {
             var statuses = cert.TypeKey == "transfer" ? new[] { PersonStatus.TransferredOut } : new[] { PersonStatus.Active };
+            // a transfer made from the family page names its members (they may since be in a new family here)
+            var chosen = cert.TypeKey == "transfer" ? IdList(source?.GetValueOrDefault("memberIds")) : null;
             var memberIds = await db.Parishioners.AsNoTracking()
-                .Where(p => p.FamilyId == famId && statuses.Contains(p.Status))
+                .Where(p => chosen != null ? chosen.Contains(p.Id) : p.FamilyId == famId && statuses.Contains(p.Status))
                 .OrderByDescending(p => p.IsFamilyHead).ThenBy(p => p.SortOrder).ThenBy(p => p.DateOfBirth)
                 .Select(p => p.Id).ToListAsync();
             members = [];
@@ -228,6 +250,15 @@ public static class CertificateEndpoints
         }
 
         return new { certificate = cert, type, parish, source, linked, person, family, members };
+    }
+
+    /// <summary>"id,id,…" (or a JSON string of it) → the ids; null when empty.</summary>
+    internal static List<Guid>? IdList(object? value)
+    {
+        var text = value is JsonElement { ValueKind: JsonValueKind.String } je ? je.GetString() : value?.ToString();
+        var ids = (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(x => Guid.TryParse(x, out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).ToList();
+        return ids.Count > 0 ? ids : null;
     }
 
     /// <summary>All register entries (full records) that link to a parishioner, grouped by module key.</summary>

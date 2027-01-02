@@ -77,6 +77,7 @@ public class HolyCommunionRecord : Record, IRegisterEntry
     public string? Diocese { get; set; }
     public DateOnly? DateOfBirth { get; set; }
     public DateOnly? DateOfBaptism { get; set; }
+    public DateOnly? DateOfConfirmation { get; set; }   // Jan 2027: printed on the certificate
     public DateOnly? DateOfCommunion { get; set; }
     /// <summary>Legacy from_other_parish (repurposed as "Place of holy Communion").</summary>
     public string? PlaceOfCommunion { get; set; }
@@ -108,6 +109,8 @@ public class ConfirmationRecord : Record, IRegisterEntry
     public string? MotherName { get; set; }
     public DateOnly? DateOfBirth { get; set; }
     public DateOnly? DateOfBaptism { get; set; }
+    public string? PlaceOfBirth { get; set; }     // Jan 2027: asked on the Confirmation register, in the certificate's order
+    public string? PlaceOfBaptism { get; set; }
     public string? Parish { get; set; }
     /// <summary>Legacy celebrant (repurposed as Diocese).</summary>
     public string? Diocese { get; set; }
@@ -224,6 +227,8 @@ public class BetrothalRecord : Record, IRegisterEntry
     public string? GroomConfirmationDate { get; set; }
     /// <summary>Older rows kept a place of baptism in the repurposed column; the importer puts non-date text here.</summary>
     public string? GroomPlaceOfBaptism { get; set; }
+    public DateOnly? GroomDateOfCommunion { get; set; }   // Jan 2027: printed on Form A
+    public DateOnly? BrideDateOfCommunion { get; set; }
 
     public Guid? BrideParishionerId { get; set; }
     public Guid? BrideFamilyId { get; set; }
@@ -297,6 +302,7 @@ public class MarriageRecord : Record, IRegisterEntry
     public DateOnly? GroomDateOfBaptism { get; set; }
     /// <summary>Printed on Forms D and E; when empty the certificate uses the groom's member record.</summary>
     public DateOnly? GroomDateOfConfirmation { get; set; }
+    public DateOnly? GroomDateOfCommunion { get; set; }   // Jan 2027: printed on Form D
 
     public Guid? BrideParishionerId { get; set; }
     /// <summary>The bride's family before the marriage.</summary>
@@ -312,6 +318,7 @@ public class MarriageRecord : Record, IRegisterEntry
     public DateOnly? BrideDateOfBaptism { get; set; }
     /// <summary>Printed on Forms D and E; when empty the certificate uses the bride's member record.</summary>
     public DateOnly? BrideDateOfConfirmation { get; set; }
+    public DateOnly? BrideDateOfCommunion { get; set; }
 
     public DateOnly? DateOfMarriage { get; set; }
     public string? PlaceOfMarriage { get; set; }
@@ -353,6 +360,8 @@ public class DeathRecord : Record, IRegisterEntry
     public DateOnly? DateOfBirth { get; set; }
     /// <summary>Added 24 Dec 2026.</summary>
     public DateOnly? DateOfBaptism { get; set; }
+    public DateOnly? DateOfConfirmation { get; set; }   // Jan 2027: printed on the certificate
+    public DateOnly? DateOfCommunion { get; set; }
     public DateOnly? DateOfDeath { get; set; }
     public string? CauseOfDeath { get; set; }
     public DateOnly? DateOfFuneral { get; set; }
@@ -399,6 +408,12 @@ public class TransferRecord : Record, IRegisterEntry
     public string? HeadOfFamily { get; set; }
     /// <summary>Free text list "Name (Baptismal name), …" of the members transferred.</summary>
     public string? MembersNames { get; set; }
+    /// <summary>Jan 2027: the members transferred (ids, comma-separated), printed on the certificate; empty for older entries.</summary>
+    public string? MemberIds { get; set; }
+    /// <summary>"Family" (the whole family left), "Members" (some members left the parish) or "NewFamily" (they became a new family here).</summary>
+    public string? Kind { get; set; }
+    /// <summary>For "NewFamily": the new family made in this parish.</summary>
+    public Guid? NewFamilyId { get; set; }
     public string? Ward { get; set; }
     public DateOnly? DateOfTransfer { get; set; }
     public string? FromParish { get; set; }

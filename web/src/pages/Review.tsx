@@ -6,6 +6,7 @@ import { api } from '../api'
 import { ErrorBox, PageHeader } from '../components/common'
 import { IconBadge, Pill } from '../components/ui'
 import { fmtDate } from '../format'
+import { DeleteRecordButton } from '../components/deleteRecord'
 
 interface DuplicateGroup {
   module: string
@@ -21,12 +22,13 @@ interface DuplicateGroup {
  * (administrators only; deletions are kept in the history and blocked when a certificate was issued from the entry).
  */
 export default function ReviewPage() {
-  const dup = useQuery({ queryKey: ['review', 'duplicates'], queryFn: () => api.get<DuplicateGroup[]>('/review/duplicates') })
+  const dup = useQuery({ queryKey: ['review', 'duplicates'], queryFn: () => api.get<DuplicateGroup[]>('/review/duplicates'), refetchOnMount: 'always' })
   return (
     <>
       <PageHeader title="Data review" subtitle="Records that need a human decision. Nothing here is changed automatically." />
       <Alert severity="info" sx={{ mb: 3 }}>
-        To resolve a duplicate, open both entries, keep the correct one (correct it if needed) and delete the other.
+        To resolve a duplicate, open the entries, keep the correct one (correct it if needed) and delete the others with <b>Delete</b> here. The list
+        updates straight away; a member drops off it once only one entry is left.
         Entries that certificates were issued from cannot be deleted. Other import findings are in the{' '}
         <Link component={RouterLink} to="/import">import report</Link>. Entries that were saved many times over (identical copies) can be removed together in{' '}
         <Link component={RouterLink} to="/cleanup">Data clean-up</Link>.
@@ -55,11 +57,14 @@ export default function ReviewPage() {
                   <TableCell>{g.moduleTitle}{g.role !== 'Parishioner' ? ` (${g.role})` : ''}</TableCell>
                   <TableCell>
                     {g.entries.map((e) => (
-                      <Box key={e.id}>
-                        <Link component={RouterLink} to={`/m/${g.module}/${e.id}`} target="_blank">
-                          {e.registrationNo ? `Reg. ${e.registrationNo}` : 'No register number'}
-                        </Link>
-                        <Typography component="span" variant="body2" color="text.secondary"> · {e.date ? fmtDate(e.date) : 'no date'} · {e.title}</Typography>
+                      <Box key={e.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 30 }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Link component={RouterLink} to={`/m/${g.module}/${e.id}`}>
+                            {e.registrationNo ? `Reg. ${e.registrationNo}` : 'No register number'}
+                          </Link>
+                          <Typography component="span" variant="body2" color="text.secondary"> · {e.date ? fmtDate(e.date) : 'no date'} · {e.title}</Typography>
+                        </Box>
+                        {g.entries.length > 1 && <DeleteRecordButton small moduleKey={g.module} id={e.id} title={`${g.moduleTitle}: ${e.title ?? g.person.name}${e.registrationNo ? ` (Reg. ${e.registrationNo})` : ''}`} />}
                       </Box>
                     ))}
                   </TableCell>

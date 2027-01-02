@@ -78,7 +78,7 @@ public static class FamilyBooklet
     private static byte[] Render(Fam f, ParishSettings? parish, double pt, ILookup<Guid, BaptismRecord> baptisms, ILookup<Guid, ConfirmationRecord> confirmations,
         ILookup<Guid, HolyCommunionRecord> communions, List<MarriageRecord> marriages)
     {
-        var doc = NewDocument($"Aalmasthithi — {f.Name}", pt);
+        var doc = NewDocument($"Family Register — {f.Name}", pt);
         var sec = doc.AddSection();
         var ps = sec.PageSetup;
         ps.PageWidth = Unit.FromMillimeter(148); ps.PageHeight = Unit.FromMillimeter(210);
@@ -94,7 +94,7 @@ public static class FamilyBooklet
 
         // ---- cover
         var sp = sec.AddParagraph("\u00A0"); sp.Format.LineSpacingRule = LineSpacingRule.Exactly; sp.Format.LineSpacing = Unit.FromMillimeter(40);
-        Center(sec, "AALMASTHITHI", pt * 0.8, color: Muted, spacing: 4);
+        Center(sec, "FAMILY REGISTER", pt * 0.8, color: Muted, spacing: 4);
         Center(sec, f.Name, pt * 2, serif: true, bold: true);
         // the head of the family, under the family name
         if (!string.IsNullOrWhiteSpace(f.HeadPerson))

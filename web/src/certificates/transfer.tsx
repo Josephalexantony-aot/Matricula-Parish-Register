@@ -29,7 +29,7 @@ export default function Transfer({ b, s }: TemplateProps) {
         request for the same and there is no objection in accepting the family in your parish. The details given below are the extract from the
         register maintained in this church.
       </Para>
-      <FamilyRows f={b.family} ward={v(s, 'ward') || undefined} />
+      <FamilyRows f={b.family} parishRows={false} />
       <MemberBlocks members={b.members} />
     </Certificate>
   )

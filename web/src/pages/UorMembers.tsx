@@ -9,6 +9,7 @@ import { Printer, Search } from 'lucide-react'
 import { api, qs, type Settings } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
 import { fmtDateOf } from '../format'
+import { usePrinting } from '../components/printing'
 
 interface Row {
   id: string; name: string; baptismalName: string | null; status: string; notes: string | null
@@ -22,6 +23,7 @@ const NO_WARD = 0   // "without a ward" in the ward choice
  * current or all members, and search; print the list (No., name, family name, remarks).
  */
 export default function UorMembers() {
+  const printing = usePrinting()
   const nav = useNavigate()
   const [status, setStatus] = useState<'Active' | 'all'>('Active')
   const [q, setQ] = useState('')
@@ -133,7 +135,7 @@ export default function UorMembers() {
           </Card>
         )}
 
-      {rows.length > 0 && createPortal(
+      {printing && rows.length > 0 && createPortal(
         <>
           <style>{`
             .uor-print { display: none; }

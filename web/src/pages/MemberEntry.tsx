@@ -1,9 +1,9 @@
 import { setField } from '../exclusive'
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, Box, Button, Card, CardContent, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
-import { ApiError, api } from '../api'
+import { Alert, Box, Button, Card, CardContent, Checkbox, Chip, FormControlLabel, MenuItem, Stack, Switch, TextField, Typography } from '@mui/material'
+import { ApiError, api, qs, type FamilyDetail } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
 import { FieldInput } from '../components/fields'
 import { useMeta, type FieldDef, type ModuleDef } from '../meta'
@@ -43,9 +43,9 @@ const SPECS: SectionSpec[] = [
   { key: 'baptism', title: 'Baptism', register: 'Baptism Register', module: 'baptisms', memberFields: ['dateOfBirth', 'baptismDate'],
     copied: [...PERSON, 'petName', 'dateOfConfirmation', 'dateOfHolyCommunion'] },
   { key: 'confirmation', title: 'Confirmation', register: 'Confirmation Register', module: 'confirmations', memberFields: ['confirmationDate'],
-    copied: [...PERSON, 'civilName', 'dateOfConfirmation'] },
+    copied: [...PERSON, 'civilName', 'dateOfConfirmation', 'placeOfBirth', 'placeOfBaptism'] },   // places come from the baptism entry
   { key: 'communion', title: 'First Holy Communion', register: 'Holy Communion Register', module: 'communions', memberFields: ['holyCommunionDate'],
-    copied: [...PERSON, 'civilName', 'dateOfCommunion'] },
+    copied: [...PERSON, 'civilName', 'dateOfCommunion', 'dateOfConfirmation'] },
   // Betrothal is not on the member form (31 Dec 2026): betrothals are entered in the Betrothal Register.
   { key: 'marriage', title: 'Marriage', register: 'Marriage Register', module: 'marriages', memberFields: ['isMarried', 'marriageDate', 'spouseName', 'isDivorced'],
     copied: ['dateOfMarriage'], couple: 'marriage' },
@@ -53,11 +53,11 @@ const SPECS: SectionSpec[] = [
   { key: 'religious', title: 'Priest / religious', register: 'Religious members list', module: 'religiousMembers', memberFields: [],
     copied: ['parishionerId', 'sortOrder'], relabel: { name: 'Religious name (if different)' } },
   { key: 'death', title: 'Death', register: 'Death Register', module: 'deaths', memberFields: [],
-    copied: [...PERSON, 'civilName', 'spouseName'] },
+    copied: [...PERSON, 'civilName', 'spouseName', 'dateOfConfirmation', 'dateOfCommunion'] },
 ]
 
 // In a two-party register: the member's own details that come from the member (the rest — e.g. parish — are asked for).
-const SELF_COPIED = ['ParishionerId', 'FamilyId', 'HouseName', 'BaptismName', 'CivilName', 'FatherName', 'MotherName', 'Parish', 'Diocese', 'DateOfBirth', 'DateOfBaptism', 'DateOfConfirmation']
+const SELF_COPIED = ['ParishionerId', 'FamilyId', 'HouseName', 'BaptismName', 'CivilName', 'FatherName', 'MotherName', 'Parish', 'Diocese', 'DateOfBirth', 'DateOfBaptism', 'DateOfConfirmation', 'DateOfCommunion']
 
 /** "Groom house name" → "house name" (the register's groom label, as a template for spouse… / self… fields). */
 const baseLabel = (label: string) => label.replace(/^Groom('s)?\s*/i, '').trim()
@@ -83,7 +83,10 @@ function sectionFields(modules: ModuleDef[], spec: SectionSpec): FieldDef[] {
     .map((f) => ({ ...plain(f), key: `spouse${f.key.slice(5)}`, label: label(partner, f) }))
   const self = sides.filter((f) => !SELF_COPIED.includes(f.key.slice(5)))
     .map((f) => ({ ...plain(f), key: `self${f.key.slice(5)}`, label: label('This member', f) }))
-  return [...own, ...spouse, ...self]
+  // Marriage: the ceremony's place, minister, witnesses and remarks come after the spouse's details, at the end of the section
+  const LAST = ['placeOfMarriage', 'witness1', 'witness2', 'blessedBy', 'remarks']
+  const last = spec.couple === 'marriage' ? own.filter((f) => LAST.includes(f.key)).sort((x, y) => LAST.indexOf(x.key) - LAST.indexOf(y.key)) : []
+  return [...own.filter((f) => !last.includes(f)), ...spouse, ...self, ...last]
 }
 
 const blank = (v: unknown) => v === null || v === undefined || v === '' || v === false
@@ -115,8 +118,8 @@ function MemberEntry({ member, modules, editId, loaded }: { member: ModuleDef; m
   const [sp] = useSearchParams()
   // Not on the New member form (they can still be set on Edit member): name in Malayalam, head of family, represents family,
   // parish duties, death details. The member's ordination date is filled from the Priest / religious section.
-  // On Edit they are shown (head of family, death details …); removed fields (hidden) never are, but are sent back unchanged.
-  const NOT_ON_NEW_FORM = isEdit ? ['ordinationDate'] : ['nameMalayalam', 'isFamilyHead', 'representsFamily', 'parishDuties', 'deathDetails', 'ordinationDate']
+  // On Edit they are shown (head of family …), except death details, which the Death section records; removed fields (hidden) never are, but are sent back unchanged.
+  const NOT_ON_NEW_FORM = isEdit ? ['ordinationDate', 'deathDetails'] : ['nameMalayalam', 'isFamilyHead', 'representsFamily', 'parishDuties', 'deathDetails', 'ordinationDate']
   const sectionMemberKeys = new Set([...SPECS.flatMap((s) => s.memberFields), ...NOT_ON_NEW_FORM])
   const memberFields = member.fields.filter((f) => !f.readOnly && !f.hidden && !sectionMemberKeys.has(f.key))
   const allMemberFields = member.fields.filter((f) => !f.readOnly)
@@ -149,6 +152,62 @@ function MemberEntry({ member, modules, editId, loaded }: { member: ModuleDef; m
     if (!blank(v)) setOn((o) => (o[s] ? o : { ...o, [s]: true }))   // typing a register detail switches the section on
   }
 
+  // Marriage: is the spouse a member of this parish? Then the spouse is chosen as a family, then one of that family's
+  // members (so the two always agree) and their details are filled in; otherwise the family and name are typed.
+  const [spouseInParish, setSpouseInParish] = useState(() => !!(loaded?.marriage?.spouseParishionerId || loaded?.marriage?.spouseFamilyId))
+  const spouseFamilyId = (sec.marriage?.spouseFamilyId as string | null) ?? null
+  const spouseFamily = useQuery({
+    queryKey: ['family', spouseFamilyId],
+    queryFn: () => api.get<FamilyDetail>(`/families/${spouseFamilyId}`),
+    enabled: spouseInParish && !!spouseFamilyId,
+  })
+  const spouseKeys = new Set(fieldsOf.marriage.map((f) => f.key))
+  const spouseFill = useRef(0)   // a later choice (or unticking) wins over an earlier one still loading
+  async function fillSpouse(q: { parishionerId?: string; familyId?: string }) {
+    const ticket = ++spouseFill.current
+    try {
+      const data = await api.get<Record<string, unknown>>(`/prefill/marriages${qs({ ...q, side: 'groom' })}`)
+      if (ticket !== spouseFill.current) return
+      setSec((x) => {
+        const next = { ...(x.marriage ?? {}) }
+        for (const [k, v] of Object.entries(data)) {
+          if (!k.startsWith('groom') || /(ParishionerId|FamilyId|CivilName)$/.test(k)) continue
+          const key = `spouse${k.slice(5)}`
+          if (spouseKeys.has(key) && v !== null && v !== undefined && v !== '') next[key] = v
+        }
+        return { ...x, marriage: next }
+      })
+      if (q.parishionerId && typeof data.groomCivilName === 'string') setM((x) => ({ ...x, spouseName: data.groomCivilName }))
+    } catch { /* the choice alone is kept */ }
+  }
+  /** Empties the spouse's details (all of them, or all but the family and house name), and the spouse's name. */
+  const clearSpouse = (keepFamily: boolean) => {
+    spouseFill.current++
+    setSec((x) => {
+      const next = { ...(x.marriage ?? {}) }
+      for (const k of spouseKeys) if (k.startsWith('spouse') && !(keepFamily && (k === 'spouseFamilyId' || k === 'spouseHouseName'))) next[k] = null
+      return { ...x, marriage: next }
+    })
+    setM((x) => ({ ...x, spouseName: null }))
+  }
+  // A new family (or none) empties what the previous choice filled in; then the new family's house name is filled.
+  const chooseSpouseFamily = (v: unknown) => {
+    const fid = typeof v === 'string' && v ? v : null
+    clearSpouse(false)
+    setSec((x) => ({ ...x, marriage: { ...(x.marriage ?? {}), spouseFamilyId: fid } }))
+    if (fid) { setOn((o) => ({ ...o, marriage: true })); void fillSpouse({ familyId: fid }) }
+  }
+  const chooseSpouse = (pid: string) => {
+    clearSpouse(true)
+    setSecValue('marriage', 'spouseParishionerId', pid || null)
+    if (pid) void fillSpouse({ parishionerId: pid })
+  }
+  // Unticking empties the chosen family, member and everything filled in from them, ready to type another parish's spouse.
+  const toggleSpouseInParish = (yes: boolean) => {
+    setSpouseInParish(yes)
+    if (!yes) clearSpouse(false)
+  }
+
   const save = useMutation({
     mutationFn: () => {
       const body: Record<string, unknown> = {
@@ -170,7 +229,7 @@ function MemberEntry({ member, modules, editId, loaded }: { member: ModuleDef; m
     onSuccess: (res) => {
       for (const k of ['m', 'family', 'families', 'stats', 'lookup', 'completeness', 'calendar', 'parishioner']) qc.invalidateQueries({ queryKey: [k] })
       if (res.notes?.length) window.dispatchEvent(new CustomEvent('app-notify', { detail: res.notes }))
-      const back = sp.get('returnTo')
+  const back = sp.get('returnTo')
       nav(back && back.startsWith('/') ? back : `/parishioners/${res.id}`, { replace: true })
     },
   })
@@ -202,6 +261,81 @@ function MemberEntry({ member, modules, editId, loaded }: { member: ModuleDef; m
           refTitle={m[`${f.key}Title`] as string | null} onChange={(v) => onMemberChange(f, v)} />
       </Box>
     )
+  }
+  /** The marriage section's top row: Married and Divorced together on the left, Registration No. in the middle, the date on the right. */
+  const marriageTop = (own: FieldDef[], fields: FieldDef[]) => {
+    const pick = (k: string) => own.find((f) => f.key === k)
+    const reg = fields.find((f) => f.key === 'registrationNo')
+    const married = pick('isMarried'), divorced = pick('isDivorced'), date = pick('marriageDate')
+    return (
+      <>
+        <Stack direction="row" sx={{ alignItems: 'center', gap: 3, '& > *': { flex: '0 0 auto' } }}>
+          {married && memberInput(married)}
+          {divorced && memberInput(divorced)}
+        </Stack>
+        {reg ? (
+          <Box>
+            <FieldInput field={reg} value={sec.marriage?.registrationNo} error={errors['marriage.registrationNo']?.[0]}
+              onChange={(v) => setSecValue('marriage', 'registrationNo', v)} />
+          </Box>
+        ) : <Box />}
+        {date ? memberInput(date) : <Box />}
+        {own.filter((f) => !['isMarried', 'isDivorced', 'marriageDate', 'spouseName'].includes(f.key)).map((f) => memberInput(f))}
+      </>
+    )
+  }
+  /** The marriage section's register fields, with the spouse's family and name chosen or typed (see spouseInParish). */
+  const marriageLayout = (fields: FieldDef[]): { f?: FieldDef; node?: ReactNode }[] => {
+    const first = fields.findIndex((f) => f.key.startsWith('spouse'))
+    if (first < 0) return fields.map((f) => ({ f }))
+    const before = fields.slice(0, first).filter((f) => !f.key.startsWith('spouse') && f.key !== 'registrationNo')   // the No. is in the top row
+    const rest = fields.slice(first).filter((f) => !['spouseFamilyId', 'spouseParishionerId', 'spouseHouseName'].includes(f.key))   // the house name comes from the chosen family, or is typed in the block
+    const full = { gridColumn: '1 / -1' }
+    const famField = fields.find((f) => f.key === 'spouseFamilyId')
+    const houseField = fields.find((f) => f.key === 'spouseHouseName')
+    const nameField = member.fields.find((f) => f.key === 'spouseName')
+    const familyMembers = (spouseFamily.data?.members ?? []).filter((x) => x.id !== editId)
+    const chosen = (sec.marriage?.spouseParishionerId as string | null) ?? ''
+    const block: { node: ReactNode }[] = [
+      { node: (
+        <Box sx={full}>
+          <FormControlLabel control={<Checkbox checked={spouseInParish} onChange={(e) => toggleSpouseInParish(e.target.checked)} />}
+            label={<Typography variant="body2" sx={{ fontWeight: 600 }}>The spouse is a member of this parish</Typography>} />
+        </Box>
+      ) },
+      ...(spouseInParish
+        ? [
+            { node: famField && (
+              <Box>
+                <FieldInput field={{ ...famField, label: "Spouse's family" }} value={spouseFamilyId}
+                  refTitle={(loaded?.marriage?.spouseFamilyIdTitle as string | null) ?? null}
+                  error={errors['marriage.spouseFamilyId']?.[0]} onChange={chooseSpouseFamily} />
+              </Box>
+            ) },
+            { node: (
+              <Box>
+                <TextField select fullWidth size="small" label="Spouse" value={familyMembers.some((x) => x.id === chosen) ? chosen : ''}
+                  disabled={!spouseFamilyId} onChange={(e) => chooseSpouse(e.target.value)}
+                  helperText={!spouseFamilyId ? 'Choose the family first.' : spouseFamily.isLoading ? 'Loading the family…' : familyMembers.length === 0 ? 'No members in this family.' : 'Their details are filled in below.'}>
+                  <MenuItem value=""><em>—</em></MenuItem>
+                  {familyMembers.map((x) => (
+                    <MenuItem key={x.id} value={x.id}>{x.name}{x.familyPosition ? ` · ${x.familyPosition}` : ''}</MenuItem>
+                  ))}
+                </TextField>
+              </Box>
+            ) },
+          ]
+        : [
+            { node: houseField && (
+              <Box>
+                <FieldInput field={{ ...houseField, label: "Spouse's family (house name)" }} value={sec.marriage?.spouseHouseName}
+                  error={errors['marriage.spouseHouseName']?.[0]} onChange={(v) => setSecValue('marriage', 'spouseHouseName', v)} />
+              </Box>
+            ) },
+            { node: nameField && memberInput({ ...nameField, label: 'Spouse name' }) },
+          ]),
+    ]
+    return [...before.map((f) => ({ f })), ...block, ...rest.map((f) => ({ f }))]
   }
   const back = sp.get('returnTo')
 
@@ -249,13 +383,15 @@ function MemberEntry({ member, modules, editId, loaded }: { member: ModuleDef; m
                     )}
                 </Stack>
                 <Box sx={grid}>
-                  {own.map((f) => memberInput(f))}
-                  {fields.map((f) => (
-                    <Box key={f.key} sx={wide(f)}>
-                      <FieldInput field={f} value={sec[s.key]?.[f.key]} error={errors[`${s.key}.${f.key}`]?.[0]}
-                        onChange={(v) => setSecValue(s.key, f.key, v)} />
-                    </Box>
-                  ))}
+                  {s.key === 'marriage' ? marriageTop(own, fields) : own.map((f) => memberInput(f))}
+                  {(s.key === 'marriage' ? marriageLayout(fields) : fields.map((f): { f?: FieldDef; node?: ReactNode } => ({ f }))).map(({ f, node }, i) => node
+                    ? <Fragment key={`n${i}`}>{node}</Fragment>
+                    : (
+                      <Box key={f!.key} sx={wide(f!)}>
+                        <FieldInput field={f!} value={sec[s.key]?.[f!.key]} error={errors[`${s.key}.${f!.key}`]?.[0]}
+                          onChange={(v) => setSecValue(s.key, f!.key, v)} />
+                      </Box>
+                    ))}
                 </Box>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>
                   {s.key === 'death' && !existing(s.key) && 'Saving a death entry marks this member as deceased. '}

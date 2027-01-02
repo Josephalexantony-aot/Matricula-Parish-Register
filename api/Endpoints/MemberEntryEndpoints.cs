@@ -122,9 +122,12 @@ public static class MemberEntryEndpoints
             }, new() { ["dateOfBaptism"] = "baptismDate", ["dateOfBirth"] = "dateOfBirth", ["baptismName"] = "baptismalName" });
             if (r is not null) return r;
 
-            // 3. Confirmation Register
+            // 3. Confirmation Register (place of birth and of baptism from the member's baptism entry, if there is one)
+            var bapPlaces = await db.Set<BaptismRecord>().AsNoTracking().Where(b => b.ParishionerId == p.Id)
+                .OrderByDescending(b => b.DateOfBaptism).Select(b => new { b.PlaceOfBirth, b.BaptisedAt }).FirstOrDefaultAsync();
             r = await Section("confirmation", "confirmations", new()
             {
+                ["placeOfBirth"] = bapPlaces?.PlaceOfBirth, ["placeOfBaptism"] = bapPlaces?.BaptisedAt,
                 ["parishionerId"] = p.Id, ["familyId"] = p.FamilyId, ["houseName"] = family?.Name,
                 ["baptismName"] = baptismName, ["civilName"] = p.Name, ["gender"] = p.Gender,
                 ["fatherName"] = p.FatherName, ["motherName"] = p.MotherName, ["parish"] = parish, ["diocese"] = diocese,
@@ -139,6 +142,7 @@ public static class MemberEntryEndpoints
                 ["baptismName"] = baptismName, ["civilName"] = p.Name, ["gender"] = p.Gender,
                 ["fatherName"] = p.FatherName, ["motherName"] = p.MotherName, ["parish"] = parish, ["diocese"] = diocese,
                 ["dateOfBirth"] = p.DateOfBirth, ["dateOfBaptism"] = p.BaptismDate, ["dateOfCommunion"] = p.HolyCommunionDate,
+                ["dateOfConfirmation"] = p.ConfirmationDate,
             }, new() { ["dateOfCommunion"] = "holyCommunionDate", ["dateOfBaptism"] = "baptismDate", ["dateOfBirth"] = "dateOfBirth" });
             if (r is not null) return r;
 
@@ -157,6 +161,7 @@ public static class MemberEntryEndpoints
                     [$"{me}FatherName"] = p.FatherName, [$"{me}MotherName"] = p.MotherName,
                     [$"{me}Parish"] = parish, [$"{me}Diocese"] = diocese,
                     [$"{me}DateOfBirth"] = p.DateOfBirth, [$"{me}DateOfBaptism"] = p.BaptismDate, [$"{me}DateOfConfirmation"] = p.ConfirmationDate,
+                    [$"{me}DateOfCommunion"] = p.HolyCommunionDate,
                 };
                 if (marriage) { copied[$"{other}CivilName"] = p.SpouseName; copied["dateOfMarriage"] = p.MarriageDate; }
                 // an existing entry gets only the section's own details (what it shares with the member follows the member)
@@ -187,6 +192,7 @@ public static class MemberEntryEndpoints
                 ["baptismName"] = baptismName, ["civilName"] = p.Name, ["gender"] = p.Gender,
                 ["fatherName"] = p.FatherName, ["motherName"] = p.MotherName, ["spouseName"] = p.SpouseName,
                 ["parish"] = parish, ["diocese"] = diocese, ["dateOfBirth"] = p.DateOfBirth, ["dateOfBaptism"] = p.BaptismDate,
+                ["dateOfConfirmation"] = p.ConfirmationDate, ["dateOfCommunion"] = p.HolyCommunionDate,
             }, new() { ["dateOfBirth"] = "dateOfBirth", ["dateOfBaptism"] = "baptismDate" });
             if (r is not null) return r;
 

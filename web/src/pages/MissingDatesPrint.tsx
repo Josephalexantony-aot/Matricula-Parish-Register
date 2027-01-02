@@ -7,6 +7,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import { api, qs, type Settings } from '../api'
 import { ErrorBox, Loading } from '../components/common'
 import { fmtDateOf } from '../format'
+import { PreviewNote, previewOf, usePrinting } from '../components/printing'
 
 interface Row { id: string; name: string; familyName: string | null; wardNo: number | null; age: number | null; status: string; reason: string }
 interface Result { kind: { key: string; title: string; why: string }; total: number; items: Row[] }
@@ -22,6 +23,7 @@ const NO_WARD = 0   // "families without a ward" in the ward choice
  * if any), their house name, ward and age, why they are listed, and a blank column for the missing date.
  */
 export default function MissingDatesPrint() {
+  const printing = usePrinting()
   const [sp] = useSearchParams()
   const kind = sp.get('kind') ?? 'dob'
   const q = sp.get('q') ?? ''
@@ -50,7 +52,7 @@ export default function MissingDatesPrint() {
   const missing = d.kind.title.replace(/ missing$/i, '')
   const cell = { border: '1px solid #555', padding: '1.4mm 2mm', fontSize: '10pt', verticalAlign: 'top' as const }
 
-  const sheet = (
+  const sheetOf = (list: typeof d.items) => (
     <div>
       <div style={{ textAlign: 'center', marginBottom: '4mm' }}>
         {(p?.churchName || p?.parishName) && <div style={{ fontSize: '13pt', fontWeight: 700 }}>{p.churchName || p.parishName}{p.place ? `, ${p.place}` : ''}</div>}
@@ -72,7 +74,7 @@ export default function MissingDatesPrint() {
           </tr>
         </thead>
         <tbody>
-          {d.items.map((r, n) => (
+          {list.map((r, n) => (
             <tr key={r.id} style={{ breakInside: 'avoid' }}>
               <td style={{ ...cell, textAlign: 'center' }}>{n + 1}</td>
               <td style={{ ...cell, fontWeight: 600 }}>{r.name}{r.status === 'Deceased' ? ' (deceased)' : ''}</td>
@@ -127,12 +129,12 @@ export default function MissingDatesPrint() {
         <Box sx={{ overflowX: 'auto', pb: 2 }}>
           {d.total === 0
             ? <Alert severity={picked.length === 0 ? 'info' : 'success'}>{picked.length === 0 ? 'No ward chosen — choose one or more wards.' : 'Nothing missing here.'}</Alert>
-            : <Box sx={{ width: '210mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheet}</Box>}
+            : <Box sx={{ width: '210mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheetOf(previewOf(d.items))}<PreviewNote total={d.items.length} /></Box>}
         </Box>
       </Box>
       {d.total > 0 && (
         <>
-          {createPortal(
+          {printing && createPortal(
             <>
               <style>{`
                 .missing-dates-print { display: none; }
@@ -143,7 +145,7 @@ export default function MissingDatesPrint() {
                   html, body { background: #fff !important; }
                 }
               `}</style>
-              <div className="missing-dates-print">{sheet}</div>
+              <div className="missing-dates-print">{sheetOf(d.items)}</div>
             </>,
             document.body,
           )}

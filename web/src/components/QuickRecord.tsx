@@ -9,7 +9,7 @@ import { IconBadge, moduleIcon } from './ui'
 
 const ITEMS: [string, string][] = [
   ['families', 'New family'], ['parishioners', 'New member'], ['baptisms', 'Record baptism'], ['communions', 'Record First Holy Communion'],
-  ['confirmations', 'Record confirmation'], ['marriages', 'Record marriage'], ['deaths', 'Record death'], ['collections', 'New receipt'],
+  ['confirmations', 'Record confirmation'], ['marriages', 'Record marriage'], ['deaths', 'Record death'],
 ]
 
 /**

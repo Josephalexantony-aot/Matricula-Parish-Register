@@ -28,65 +28,14 @@ public static partial class Catalog
                 new("feastDay", "Feast day (day of month)", Integer),
                 new("phone", "Phone No.", Phone) { Search = true },
                 new("presentAddress", "Present address", LongText) { Wide = true },
-                new("entryDate", "Entry date", Date) { Section = "Other" },
-                new("sortOrder", "Sort order", Integer),
+                new("entryDate", "Entry date", Date) { Hidden = true, List = false },   // hidden (Jan 2027); stored values kept
+                new("sortOrder", "Sort order", Integer) { Hidden = true, List = false },
                 new("notes", "Notes", LongText) { Wide = true },
             ],
             Validate = (rec, ctx) =>
             {
                 var m = (ReligiousMember)rec;
                 if (m.FeastDay is int d && (d < 1 || d > 31)) ctx.Error("feastDay", "Feast day must be between 1 and 31.");
-                return Task.CompletedTask;
-            },
-        });
-
-        r.Add<WardUnit>(new ModuleDef
-        {
-            Key = "wardUnits", Title = "Ward units", Singular = "Ward unit", Menu = "Parish", Order = 35, Icon = "map",
-            TitleField = "name", DefaultSort = "unitNo", DefaultSortDesc = false,
-            Description = "Sub-divisions of a ward. Families record the unit number.",
-            Fields =
-            [
-                new("wardId", "Ward", Reference) { Ref = "wards", List = true, Filter = true },
-                new("unitNo", "Unit No.", Integer) { List = true, Search = true },
-                new("name", "Unit name") { Required = true, List = true, Search = true, MaxLength = 150 },
-                new("unitLeaders", "Unit leaders", LongText) { Wide = true },
-                new("prayerMeetings", "Prayer meetings", LongText) { Wide = true },
-                new("notes", "Notes", LongText) { Wide = true },
-            ],
-        });
-
-        r.Add<Forane>(new ModuleDef
-        {
-            Key = "foranes", Title = "Foranes", Singular = "Forane", Menu = "Parish", Order = 70, Icon = "church",
-            TitleField = "name", SubtitleField = "place", DefaultSort = "name", DefaultSortDesc = false,
-            Fields =
-            [
-                new("name", "Name") { Required = true, List = true, Search = true, MaxLength = 150 },
-                new("place", "Place") { List = true, Search = true },
-                new("phone", "Phone No.", Phone) { List = true },
-                new("establishedYear", "Established year", Year),
-                new("address", "Address", LongText) { Wide = true },
-                new("notes", "Notes", LongText) { Wide = true },
-            ],
-        });
-
-        r.Add<ParishionerRelation>(new ModuleDef
-        {
-            Key = "relations", Title = "Member relations", Singular = "Relation", Menu = "Parish", Order = 60, Icon = "people",
-            TitleField = "relationType", DefaultSort = "createdAt",
-            Description = "Relations between members of different families, e.g. a married-out daughter and her parents.",
-            Fields =
-            [
-                new("parishionerId", "Member", Reference) { Ref = "parishioners", Required = true, List = true, Filter = true },
-                new("relationType", "Relation", Select) { Options = FamilyPositions, AllowOther = true, Required = true, List = true, Search = true, Help = "What the relative is to the member, e.g. Daughter." },
-                new("relativeId", "Relative", Reference) { Ref = "parishioners", Required = true, List = true, Filter = true },
-                new("notes", "Notes", LongText) { Wide = true },
-            ],
-            Validate = (rec, ctx) =>
-            {
-                var x = (ParishionerRelation)rec;
-                if (x.ParishionerId is not null && x.ParishionerId == x.RelativeId) ctx.Error("relativeId", "A person cannot be their own relative.");
                 return Task.CompletedTask;
             },
         });

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Alert, Box, Button, Card, CardContent, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { api, type Settings } from '../api'
+import { PreviewNote, previewOf, usePrinting } from '../components/printing'
 import { ErrorBox, Loading } from '../components/common'
 import { fmtDate, fmtDateOf } from '../format'
 
@@ -18,6 +19,7 @@ const num = (s: string | null) => { const n = parseInt(s ?? '', 10); return Numb
 
 /** The Family Tomb Register as a printed list: tomb No., family, date, order No., members to be buried, remarks. */
 export default function TombsListPrint() {
+  const printing = usePrinting()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const list = useQuery({ queryKey: ['m', 'tombs', 'print'], queryFn: () => api.get<{ items: Tomb[] }>('/m/tombs?pageSize=100000') })
   const [order, setOrder] = useState<Order>('tomb')
@@ -36,7 +38,7 @@ export default function TombsListPrint() {
   const p = settings.data
   const cell = { border: '1px solid #555', padding: '1.5mm 2mm', fontSize: '10pt', verticalAlign: 'top' as const }
 
-  const sheet = (
+  const sheetOf = (list: typeof rows) => (
     <div>
       <div style={{ textAlign: 'center', marginBottom: '4mm' }}>
         {(p?.churchName || p?.parishName) && <div style={{ fontSize: '13pt', fontWeight: 700 }}>{p.churchName || p.parishName}{p.place ? `, ${p.place}` : ''}</div>}
@@ -56,7 +58,7 @@ export default function TombsListPrint() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, n) => (
+          {list.map((r, n) => (
             <tr key={r.id} style={{ breakInside: 'avoid' }}>
               <td style={{ ...cell, textAlign: 'center' }}>{n + 1}</td>
               <td style={{ ...cell, textAlign: 'center', fontWeight: 600 }}>{r.tombNo ?? ''}</td>
@@ -101,10 +103,10 @@ export default function TombsListPrint() {
         <Box sx={{ overflowX: 'auto', pb: 2 }}>
           {rows.length === 0
             ? <Alert severity="info">No family tombs are registered yet.</Alert>
-            : <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheet}</Box>}
+            : <Box sx={{ width: '297mm', mx: 'auto', bgcolor: '#fff', color: '#111', boxShadow: 3, borderRadius: 1, p: '12mm' }}>{sheetOf(previewOf(rows))}<PreviewNote total={rows.length} /></Box>}
         </Box>
       </Box>
-      {rows.length > 0 && createPortal(
+      {printing && rows.length > 0 && createPortal(
         <>
           <style>{`
             .tombs-print { display: none; }
@@ -115,7 +117,7 @@ export default function TombsListPrint() {
               html, body { background: #fff !important; }
             }
           `}</style>
-          <div className="tombs-print">{sheet}</div>
+          <div className="tombs-print">{sheetOf(rows)}</div>
         </>,
         document.body,
       )}

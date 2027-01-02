@@ -43,6 +43,13 @@ public static class RegisterEndpoints
             if (FamilyModules.Contains(key)) await PrefillFamily(v, key, family, settings, db);
             else if (CoupleModules.Contains(key)) PrefillCouple(v, key, person, family, settings, side);
             else PrefillPerson(v, key, person, family, settings);
+            if (key == "confirmations" && person is not null
+                && await db.Set<BaptismRecord>().AsNoTracking().Where(b => b.ParishionerId == person.Id).OrderByDescending(b => b.DateOfBaptism)
+                       .Select(b => new { b.PlaceOfBirth, b.BaptisedAt }).FirstOrDefaultAsync() is { } bap)
+            {
+                v["placeOfBirth"] = bap.PlaceOfBirth;      // from the member's baptism entry, if there is one
+                v["placeOfBaptism"] = bap.BaptisedAt;
+            }
 
             // Only the module's own fields, without empty values; plus "<key>Title" for links.
             var fields = handler.Def.Fields.ToDictionary(f => f.Key);
@@ -123,12 +130,15 @@ public static class RegisterEndpoints
                 break;
             case "communions":
                 v["dateOfCommunion"] = p.HolyCommunionDate;
+                v["dateOfConfirmation"] = p.ConfirmationDate;
                 break;
             case "confirmations":
                 v["dateOfConfirmation"] = p.ConfirmationDate;
                 break;
             case "deaths":
                 v["spouseName"] = p.SpouseName;
+                v["dateOfConfirmation"] = p.ConfirmationDate;
+                v["dateOfCommunion"] = p.HolyCommunionDate;
                 break;
         }
     }
@@ -145,6 +155,7 @@ public static class RegisterEndpoints
         v[side + "BaptismName"] = p.BaptismalName;
         v[side + "CivilName"] = p.Name;
         if (module == "betrothals") v[side + "Gender"] = p.Gender;
+        v[side + "DateOfCommunion"] = p.HolyCommunionDate;
         v[side + "FatherName"] = p.FatherName;
         v[side + "MotherName"] = p.MotherName;
         v[side + "Parish"] = s?.ParishName;

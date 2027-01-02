@@ -67,6 +67,7 @@ public static partial class Catalog
         yield return new($"{p}DateOfBirth", $"{who} date of birth", Date) { NotFuture = true };
         yield return new($"{p}DateOfBaptism", $"{who} date of baptism", Date) { NotFuture = true };
         yield return new($"{p}DateOfConfirmation", $"{who} confirmation date", Date) { NotFuture = true };
+        yield return new($"{p}DateOfCommunion", $"{who} date of holy communion", Date) { NotFuture = true };
         if (betrothal) yield return new($"{p}PlaceOfBaptism", $"{who} place of baptism");
     }
 
@@ -89,19 +90,19 @@ public static partial class Catalog
             // the same order as the baptism certificate prints them
             new("fatherName", "Name of father") { Search = true },
             new("motherName", "Name of mother") { Search = true },
-            new("placeOfBirth", "Place of birth"),
-            new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
-            new("baptisedAt", "Place of baptism") { Section = "Baptism" },
-            new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true, List = true, Filter = true },
-            new("godfather", "Godfather (parish, house name, name)") { Search = true },
-            new("godmother", "Godmother (parish, house name, name)") { Search = true },
             new("parish", "Parish"),
             new("diocese", "Diocese"),
+            new("dateOfBirth", "Date of birth", Date) { NotFuture = true, Section = "Baptism" },
+            new("placeOfBirth", "Place of birth"),
+            new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true, List = true, Filter = true },
+            new("baptisedAt", "Place of baptism"),
+            new("dateOfConfirmation", "Confirmation date", Date),
+            new("godfather", "Godfather (parish, house name, name)") { Search = true },
+            new("godmother", "Godmother (parish, house name, name)") { Search = true },
             new("baptisedBy", "Baptised by"),
             new("vicar", "Vicar"),
             new("fromOtherParish", "From other parish"),
-            new("dateOfConfirmation", "Confirmation date", Date) { Section = "Later sacraments & remarks" },
-            new("dateOfHolyCommunion", "Holy communion date", Date),
+            new("dateOfHolyCommunion", "Holy communion date", Date) { Hidden = true, List = false },   // not on the forms (Jan 2027); stored values kept
             new("remarks", "Remarks", LongText) { Wide = true, Help = "Marginal notes (e.g. marriage) are kept here." },
         ], "parishionerId", "fromOtherParish", "vicar"),
         Validate = RegisterValidate<BaptismRecord>((x, ctx) =>
@@ -127,17 +128,20 @@ public static partial class Catalog
             new("gender", "Gender", Sex) { Filter = true },
             new("fatherName", "Name of father") { Search = true },
             new("motherName", "Name of mother") { Search = true },
-            new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
-            new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true },
-            new("dateOfCommunion", "Date of holy communion", Date) { NotFuture = true, List = true, Filter = true, Section = "Holy Communion" },
-            new("placeOfCommunion", "Place of holy communion"),
+            // the certificate's order (Jan 2027): parish and diocese after the parents; date of confirmation added
             new("parish", "Parish"),
             new("diocese", "Diocese"),
+            new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
+            new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true },
+            new("dateOfConfirmation", "Date of confirmation", Date) { NotFuture = true },
+            new("dateOfCommunion", "Date of holy communion", Date) { NotFuture = true, List = true, Filter = true, Section = "Holy Communion" },
+            new("placeOfCommunion", "Place of holy communion"),
             new("minister", "Minister"),
-            new("celebrant", "Celebrant"),
-            new("vicar", "Vicar"),
+            // not printed on the certificate (Jan 2027): off the forms; stored values kept
+            new("celebrant", "Celebrant") { Hidden = true, List = false },
+            new("vicar", "Vicar") { Hidden = true, List = false },
             new("remarks", "Remarks", LongText) { Wide = true },
-        ], "parishionerId", "familyId", "vicar", "celebrant"),
+        ], "parishionerId", "vicar", "celebrant"),
         Validate = RegisterValidate<HolyCommunionRecord>((x, ctx) =>
         {
             RequireName(ctx, x.BaptismName, x.CivilName, "civilName");
@@ -163,8 +167,13 @@ public static partial class Catalog
             new("gender", "Gender", Sex) { Filter = true },
             new("fatherName", "Name of father") { Search = true },
             new("motherName", "Name of mother") { Search = true },
+            // the certificate's order (Jan 2027): parish and diocese back after the parents; place of birth and of baptism added
+            new("parish", "Parish"),
+            new("diocese", "Diocese"),
             new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
+            new("placeOfBirth", "Place of birth"),
             new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true },
+            new("placeOfBaptism", "Place of baptism"),
             new("dateOfConfirmation", "Date of confirmation", Date) { NotFuture = true, List = true, Filter = true, Section = "Confirmation" },
             new("placeOfConfirmation", "Place of confirmation"),
             // one "Godfather / Godmother" line, as in the old register and certificate (31 Dec 2026); the separate godfather and
@@ -172,14 +181,12 @@ public static partial class Catalog
             new("godparent", "Godfather / Godmother") { Search = true },
             new("godfather", "Godfather (parish, house name, name)") { Hidden = true, List = false },
             new("godmother", "Godmother (parish, house name, name)") { Hidden = true, List = false },
-            // removed (31 Dec 2026): parish and diocese — the columns and values stay in the database
-            new("parish", "Parish") { Hidden = true, List = false },
-            new("diocese", "Diocese") { Hidden = true, List = false },
             new("minister", "Minister"),
-            new("vicar", "Vicar"),
-            new("fromOtherParish", "From other parish"),
+            // not printed on the certificate (Jan 2027): off the forms; stored values kept
+            new("vicar", "Vicar") { Hidden = true, List = false },
+            new("fromOtherParish", "From other parish") { Hidden = true, List = false },
             new("remarks", "Remarks", LongText) { Wide = true },
-        ], "parishionerId", "familyId", "vicar", "fromOtherParish"),
+        ], "parishionerId", "vicar", "fromOtherParish"),
         Validate = RegisterValidate<ConfirmationRecord>((x, ctx) =>
         {
             RequireName(ctx, x.BaptismName, x.CivilName, "civilName");
@@ -205,7 +212,7 @@ public static partial class Catalog
             .. PartyBlock("Groom", "Bridegroom", betrothal: true),
             .. PartyBlock("Bride", "Bride", betrothal: true),
             new("dateOfBetrothal", "Date of betrothal", Date) { List = true, Filter = true, Section = "Betrothal", Help = "For a Form A NOC entry: the proposed date." },
-            new("placeOfBetrothal", "Place of betrothal"),
+            new("placeOfBetrothal", "Place of betrothal") { Help = "For a Form A NOC entry: the proposed place." },
             new("minister", "Minister"),
             new("witness1", "Witness 1", LongText) { Help = "Diocese, parish, house name, name of father, name." },
             new("witness2", "Witness 2", LongText) { Help = "Diocese, parish, house name, name of father, name." },
@@ -214,7 +221,7 @@ public static partial class Catalog
             new("bannsDate3", "Third Sunday", Date),
             new("proposedMarriagePlace", "Proposed marriage place") { Section = "Proposed marriage" },
             new("dateOfProposedMarriage", "Proposed marriage date", Date),
-            new("permissionDetails", "Details of permission / dispensation", LongText) { Wide = true },
+            new("permissionDetails", "Details of permission / dispensation", LongText) { Wide = true, Hidden = true, List = false },   // printed on no form (Jan 2027); stored values kept
             new("vicar", "Vicar"),
             new("remarks", "Remarks", LongText) { Wide = true },
         ], "groomParishionerId", "brideParishionerId", "vicar"),
@@ -235,7 +242,7 @@ public static partial class Catalog
     {
         Key = "marriages", Title = "Marriage Register", Singular = "Marriage record", Menu = "Registers", AllowDelete = true, Order = 160, Icon = "marriage",
         // sent with the list rows for the printed list (jubilees)
-        ListData = ["groomCivilName", "groomBaptismName", "groomHouseName", "brideCivilName", "brideBaptismName", "brideHouseName", "placeOfMarriage"],
+        ListData = ["groomCivilName", "groomBaptismName", "groomHouseName", "brideCivilName", "brideBaptismName", "brideHouseName", "placeOfMarriage", "blessedBy", "witness1", "witness2"],
         TitleField = "title", SubtitleField = "placeOfMarriage", DefaultSort = "dateOfMarriage",
         // Not on the new Marriage form (24 Dec 2026): celebrants, vicar, date of betrothal, from other parish, conversion — they stay
         // on Edit, and no marriage certificate prints them. (Book/page No. were removed from all registers; this form never had
@@ -243,7 +250,7 @@ public static partial class Catalog
         Fields = HideOnNew(
         [
             .. RegisterBlock(),
-            new("familySlNo", "Family Sl. No.", Integer),
+            new("familySlNo", "Family Sl. No.", Integer),   // hidden (Jan 2027): the family comes from the member; stored values kept
             new("title", "Couple") { ReadOnly = true, Help = "Groom & bride, filled in on save." },
             .. PartyBlock("Groom", "Bridegroom", betrothal: false),
             .. PartyBlock("Bride", "Bride", betrothal: false),
@@ -258,7 +265,7 @@ public static partial class Catalog
             new("fromOtherParish", "From other parish"),
             new("conversion", "Conversion"),
             new("remarks", "Remarks", LongText) { Wide = true },
-        ], "celebrants", "vicar", "dateOfBetrothal", "fromOtherParish", "conversion"),
+        ], "celebrants", "vicar", "dateOfBetrothal", "fromOtherParish", "conversion", "familySlNo"),
         Validate = RegisterValidate<MarriageRecord>((x, ctx) =>
         {
             if (ctx.IsNew && Blank(x.GroomBaptismName, x.GroomCivilName, x.BrideBaptismName, x.BrideCivilName))
@@ -291,19 +298,23 @@ public static partial class Catalog
             new("fatherName", "Name of father") { Search = true },
             new("motherName", "Name of mother") { Search = true },
             new("spouseName", "Name of husband or wife") { Search = true },
-            new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
-            new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true },
-            new("fromOtherParish", "From other parish", Bool),
-            new("dateOfDeath", "Date of death", Date) { NotFuture = true, List = true, Filter = true, Section = "Death & funeral" },
-            new("causeOfDeath", "Cause of death"),
-            new("dateOfFuneral", "Date of funeral", Date) { NotFuture = true, List = true },
-            new("funeralPlace", "Place of funeral"),
+            // the certificate's order (Jan 2027): parish and diocese after the spouse; confirmation and communion dates added
             new("parish", "Parish"),
             new("diocese", "Diocese"),
+            new("dateOfBirth", "Date of birth", Date) { NotFuture = true },
+            new("dateOfBaptism", "Date of baptism", Date) { NotFuture = true },
+            new("dateOfConfirmation", "Date of confirmation", Date) { NotFuture = true },
+            new("dateOfCommunion", "Date of holy communion", Date) { NotFuture = true },
+            new("dateOfDeath", "Date of death", Date) { NotFuture = true, List = true, Filter = true, Section = "Death & funeral" },
+            new("dateOfFuneral", "Date of funeral", Date) { NotFuture = true, List = true },
+            new("funeralPlace", "Place of funeral"),
             new("minister", "Minister"),
-            new("vicar", "Vicar"),
+            // not printed on the certificate (Jan 2027): off the forms; stored values kept
+            new("causeOfDeath", "Cause of death") { Hidden = true, List = false },
+            new("fromOtherParish", "From other parish", Bool) { Hidden = true, List = false },
+            new("vicar", "Vicar") { Hidden = true, List = false },
             new("remarks", "Remarks", LongText) { Wide = true },
-        ], "fromOtherParish", "vicar", "parishionerId", "familyId"),
+        ], "fromOtherParish", "vicar", "parishionerId"),
         Validate = RegisterValidate<DeathRecord>((x, ctx) =>
         {
             RequireName(ctx, x.BaptismName, x.CivilName, "civilName");
@@ -374,6 +385,10 @@ public static partial class Catalog
             new("toParish", "To parish") { List = true, Search = true },
             new("toDiocese", "To diocese"),
             new("remarks", "Remarks", LongText) { Wide = true },
+            // set by the family page's Transfer family (Jan 2027); not on the forms
+            new("memberIds", "Members transferred (ids)") { Hidden = true, List = false },
+            new("kind", "Kind of transfer") { Hidden = true, List = false },
+            new("newFamilyId", "New family", Reference) { Ref = "families", Hidden = true, List = false },
         ],
         Validate = RegisterValidate<TransferRecord>(null),
         BeforeSave = RegisterBeforeSave<TransferRecord>(x => x.DateOfTransfer, null),

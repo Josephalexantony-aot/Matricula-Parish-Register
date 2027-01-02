@@ -155,6 +155,38 @@ public static class ReportEndpoints
 
         // Members marked "Needs attention (UOR)": name, family, ward, age and the notes saying what needs attention.
         // status: current members (default) or "all". Filtering by ward and searching is done on the page.
+        // Religious members list: each member's family and its head (the "Member" link repeated the name) — religious member id → family.
+        app.MapGet("/api/reports/religious-families", async (ParishDbContext db) =>
+        {
+            var rows = await (from r in db.Set<ReligiousMember>().AsNoTracking()
+                              join p in db.Parishioners.AsNoTracking() on r.ParishionerId equals p.Id
+                              where p.Family != null
+                              select new { r.Id, familyId = p.FamilyId, familyName = p.Family!.Name, headPerson = p.Family.HeadPerson }).ToListAsync();
+            return Results.Ok(rows.GroupBy(x => x.Id).ToDictionary(g => g.Key.ToString(), g => g.First()));
+        });
+
+        // Marriage Register list and print: each couple's phone numbers — the groom's and the bride's mobile (or phone), else their
+        // family's phone; one number shown once. Marriage id → "number, number".
+        app.MapGet("/api/reports/marriage-phones", async (ParishDbContext db) =>
+        {
+            var people = await db.Parishioners.AsNoTracking()
+                .Select(p => new { p.Id, n = p.Mobile ?? p.Phone, fam = p.Family != null ? p.Family.Phone : null }).ToDictionaryAsync(p => p.Id);
+            var families = await db.Families.AsNoTracking().Where(f => f.Phone != null).ToDictionaryAsync(f => f.Id, f => f.Phone);
+            var rows = await db.Set<MarriageRecord>().AsNoTracking()
+                .Select(m => new { m.Id, m.GroomParishionerId, m.GroomFamilyId, m.BrideParishionerId, m.BrideFamilyId }).ToListAsync();
+            string? Of(Guid? pid, Guid? fid) =>
+                pid is { } a && people.TryGetValue(a, out var x) && !string.IsNullOrWhiteSpace(x.n ?? x.fam) ? (x.n ?? x.fam)!.Trim()
+                : fid is { } f && families.TryGetValue(f, out var fp) && !string.IsNullOrWhiteSpace(fp) ? fp!.Trim() : null;
+            var result = new Dictionary<string, string>();
+            foreach (var m in rows)
+            {
+                var nums = new[] { Of(m.GroomParishionerId, m.GroomFamilyId), Of(m.BrideParishionerId, m.BrideFamilyId) }
+                    .Where(n => n != null).Distinct().ToList();
+                if (nums.Count > 0) result[m.Id.ToString()] = string.Join(", ", nums);
+            }
+            return Results.Ok(result);
+        });
+
         app.MapGet("/api/reports/uor-members", async (ParishDbContext db, string? status) =>
         {
             var query = db.Parishioners.AsNoTracking().Where(p => p.NeedsAttention);
@@ -195,7 +227,7 @@ public static class ReportEndpoints
             var rows = await query
                 .Select(f => new
                 {
-                    f.Id, f.FamilyNo, f.Name, f.NameMalayalam, f.HeadPerson, f.HouseNo, f.Place, f.Phone, f.Address, f.Status,
+                    f.Id, f.FamilyNo, f.Name, f.NameMalayalam, f.HeadPerson, f.HouseNo, f.Place, f.Phone, f.Address, f.Status, f.AadhaarNo,
                     wardId = f.WardId,
                     wardNo = f.Ward == null ? (int?)null : f.Ward.WardNo,
                     wardName = f.Ward == null ? null : f.Ward.Name,
@@ -233,7 +265,7 @@ public static class ReportEndpoints
             bool noWard = true, int font = 16, bool print = true, bool hideEmpty = false) =>
         {
             var pdf = await FamilyBooklet.PdfAsync(db, wardIds, status, ids, noWard, Math.Clamp(font, 12, 24), print, hideEmpty);
-            return print ? Results.File(pdf, "application/pdf", $"Family-booklets-{DateTime.Now:yyyy-MM-dd}.pdf") : Results.File(pdf, "application/pdf");
+            return print ? Results.File(pdf, "application/pdf", $"Family-Register-{DateTime.Now:yyyy-MM-dd}.pdf") : Results.File(pdf, "application/pdf");
         });
     }
 }

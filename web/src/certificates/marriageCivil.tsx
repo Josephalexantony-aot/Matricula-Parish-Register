@@ -12,10 +12,10 @@ export default function MarriageCivil({ b, s }: TemplateProps) {
         rows={[
           ['Date of Marriage', dt(s.dateOfMarriage)],
           ['Place of Marriage', v(s, 'placeOfMarriage')],
-          ['Minister', v(s, 'blessedBy')],
-          ['Remarks', v(s, 'remarks')],   // right under the minister; printed only when there is a remark
           ['Witnesses 1', v(s, 'witness1')],
           ['Witnesses 2', v(s, 'witness2')],
+          ['Minister', v(s, 'blessedBy')],
+          ['Remarks', v(s, 'remarks')],   // right under the minister; printed only when there is a remark
         ]}
       />
       <Certified register="Marriage" />

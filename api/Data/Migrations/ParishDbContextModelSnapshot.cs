@@ -417,6 +417,9 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<DateOnly?>("BrideDateOfBirth")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("BrideDateOfCommunion")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("BrideDateOfConfirmation")
                         .HasColumnType("TEXT");
 
@@ -472,6 +475,9 @@ namespace Cdms.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("GroomDateOfBirth")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("GroomDateOfCommunion")
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("GroomDateOfConfirmation")
@@ -959,6 +965,12 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<Guid?>("ParishionerId")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PlaceOfBaptism")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PlaceOfBirth")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PlaceOfConfirmation")
                         .HasColumnType("TEXT");
 
@@ -1077,6 +1089,12 @@ namespace Cdms.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("DateOfCommunion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("DateOfConfirmation")
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("DateOfDeath")
@@ -1778,6 +1796,9 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<DateOnly?>("DateOfCommunion")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("DateOfConfirmation")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Diocese")
                         .HasColumnType("TEXT");
 
@@ -2356,6 +2377,9 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<DateOnly?>("BrideDateOfBirth")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateOnly?>("BrideDateOfCommunion")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateOnly?>("BrideDateOfConfirmation")
                         .HasColumnType("TEXT");
 
@@ -2411,6 +2435,9 @@ namespace Cdms.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("GroomDateOfBirth")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("GroomDateOfCommunion")
                         .HasColumnType("TEXT");
 
                     b.Property<DateOnly?>("GroomDateOfConfirmation")
@@ -2824,6 +2851,9 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<string>("AssistantVicarName")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("CdmsAdminText")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("CertificateBorder")
                         .HasColumnType("INTEGER");
 
@@ -2860,6 +2890,9 @@ namespace Cdms.Api.Data.Migrations
 
                     b.Property<string>("Rite")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("ShowCdmsAdmin")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("VicarName")
                         .HasColumnType("TEXT");
@@ -3612,10 +3645,19 @@ namespace Cdms.Api.Data.Migrations
                     b.Property<string>("HeadOfFamily")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Kind")
+                        .HasColumnType("TEXT");
+
                     b.Property<long?>("LegacyId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("MemberIds")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("MembersNames")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("NewFamilyId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PageNo")

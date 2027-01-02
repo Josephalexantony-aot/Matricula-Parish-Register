@@ -14,21 +14,21 @@ export default function NocBetrothal({ b, s }: TemplateProps) {
       <div data-party={side}>
         <Rows
           rows={[
-            ['Registration No', v(s, 'registrationNo')],
+            ['Registration No.', v(s, 'registrationNo')],
             ['Family Name', pv(s, side, 'houseName')],
             ['Baptismal Name', pv(s, side, 'baptismName')],
             ['Civil Name', pv(s, side, 'civilName')],
             ['Gender', sexLabel(s[`${side}Gender`])],
             ['Name of Father', pv(s, side, 'fatherName')],
             ['Name of Mother', pv(s, side, 'motherName')],
-            ['Date of Birth', pd(s, side, 'dateOfBirth')],
-            ['Date of Baptism', pd(s, side, 'dateOfBaptism')],
-            ['Confirmation Date', pd(s, side, 'dateOfConfirmation')],
-            ['Proposed Date of Betrothal', dt(s.dateOfBetrothal)],
-            ['Place of Betrothal', v(s, 'placeOfBetrothal')],
-            ['Dispensation/Permission if any', v(s, 'permissionDetails')],
             ['Parish', pv(s, side, 'parish')],
             ['Diocese', pv(s, side, 'diocese')],
+            ['Date of Birth', pd(s, side, 'dateOfBirth')],
+            ['Date of Baptism', pd(s, side, 'dateOfBaptism')],
+            ['Date of Confirmation', pd(s, side, 'dateOfConfirmation')],
+            ['Date of Communion', pd(s, side, 'dateOfCommunion')],
+            ['Proposed Date of Betrothal', dt(s.dateOfBetrothal)],
+            ['Proposed Place of Betrothal', v(s, 'placeOfBetrothal')],
             ['Remarks', v(s, 'remarks')],   // printed only when there is a remark
           ]}
         />

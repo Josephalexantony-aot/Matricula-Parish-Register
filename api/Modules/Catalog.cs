@@ -206,7 +206,7 @@ public static partial class Catalog
                 new("piousAssociations", "Pious association membership", Select) { Options = PiousAssociationNames, AllowOther = true, Search = true, Section = "Parish life", Help = "Several can be entered, separated by commas." },
                 new("religiousStudy", "Religious study (catechism class)", Select) { Options = CatechismClasses, AllowOther = true },
                 new("parishDuties", "Parish duties"),
-                new("representsFamily", "Represents family", Bool),
+                new("representsFamily", "Represents family", Bool) { Hidden = true, List = false },   // removed (Jan 2027); stored values kept
                 new("needsAttention", "Needs attention (UOR)", Bool) { Filter = true },
                 new("marriedAndResiding", "Married & residing here", Bool) { Hidden = true, Help = "Removed from the forms (29 Dec 2026); the stored values are kept. " + "Old-system flag, labelled \"Divorced\" in one old screen and \"Married and reside\" in another. Meaning to be confirmed." },
 

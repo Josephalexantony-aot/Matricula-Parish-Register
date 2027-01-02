@@ -15,7 +15,7 @@ import { PREVIEW_ROWS, PreviewNote, usePrinting } from '../components/printing'
 
 interface FamilyRow {
   id: string; familyNo: number | null; name: string; nameMalayalam: string | null; headPerson: string | null
-  houseNo: string | null; place: string | null; phone: string | null; address: string | null; status: string
+  houseNo: string | null; place: string | null; phone: string | null; address: string | null; status: string; aadhaarNo: string | null
   wardId: string | null; wardNo: number | null; wardName: string | null; members: number
 }
 interface WardRow { id: string; wardNo: number; name: string }
@@ -31,6 +31,7 @@ const SOURCES = {
   houseNo: { label: 'House No.', weight: 1.5, value: (f: FamilyRow) => f.houseNo ?? '' },
   place: { label: 'Place', weight: 3, value: (f: FamilyRow) => f.place ?? '' },
   phone: { label: 'Phone', weight: 2.5, value: (f: FamilyRow) => f.phone ?? '' },
+  aadhaar: { label: 'Aadhaar No.', weight: 2.8, value: (f: FamilyRow) => f.aadhaarNo ?? '' },
   members: { label: 'Members', weight: 1.5, value: (f: FamilyRow) => String(f.members) },
   address: { label: 'Address', weight: 5, value: (f: FamilyRow) => (f.address ?? '').replace(/\s*\n\s*/g, ', ') },
 } as const
@@ -55,6 +56,8 @@ interface Config {
   rowHeight: 'compact' | 'normal' | 'writing'
   fontSize: number
   columns: Column[]
+  /** the one-time swap of a saved Place column for Aadhaar No. is done */
+  aadhaarDefault?: boolean
 }
 
 const uid = () => Math.random().toString(36).slice(2, 9)
@@ -74,7 +77,8 @@ const DEFAULTS: Config = {
   orientation: 'portrait',
   rowHeight: 'writing',
   fontSize: 10,
-  columns: [col('sl'), col('familyNo'), col('name'), col('headPerson'), { id: uid(), source: 'blank', label: 'Amount', weight: 2.5 }],
+  columns: [col('sl'), col('familyNo'), col('name'), col('headPerson'), col('aadhaar'), { id: uid(), source: 'blank', label: 'Amount', weight: 2.5 }],
+  aadhaarDefault: true,
 }
 
 const STORAGE = 'cdms.familyList.v1'
@@ -89,7 +93,18 @@ function wardLabel(f: { wardNo: number | null; wardName: string | null }) {
 function loadConfig(): Config {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE) ?? 'null') as Partial<Config> | null
-    return saved ? { ...DEFAULTS, ...saved, columns: saved.columns?.length ? saved.columns : DEFAULTS.columns } : DEFAULTS
+    if (!saved) return DEFAULTS
+    let columns = saved.columns?.length ? saved.columns : DEFAULTS.columns
+    // Once (Jan 2027): Aadhaar No. becomes a default column. A saved Place column is swapped for it in the same
+    // position; otherwise it is put after the head of family (or the family name). Place stays under "Add a column".
+    if (!saved.aadhaarDefault && !columns.some((c) => c.source === 'aadhaar')) {
+      if (columns.some((c) => c.source === 'place')) columns = columns.map((c) => (c.source === 'place' ? col('aadhaar') : c))
+      else {
+        const after = ['headPerson', 'name', 'familyNo', 'sl'].map((k) => columns.findIndex((c) => c.source === k)).find((i) => i >= 0) ?? columns.length - 1
+        columns = [...columns.slice(0, after + 1), col('aadhaar'), ...columns.slice(after + 1)]
+      }
+    }
+    return { ...DEFAULTS, ...saved, columns, aadhaarDefault: true }
   } catch { return DEFAULTS }
 }
 
@@ -289,8 +304,8 @@ function Options({ cfg, set, setCfg, wards, count, onPrint, onDownload, loading 
   return (
     <Card sx={{ p: 2.5, position: { lg: 'sticky' }, top: { lg: 96 } }}>
       <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
-        <Button variant="contained" startIcon={<Printer size={18} />} onClick={onPrint} disabled={loading || !count || cfg.columns.length === 0} fullWidth>Print</Button>
-        <Button variant="outlined" startIcon={<Download size={18} />} onClick={onDownload} disabled={loading || !count || cfg.columns.length === 0} fullWidth>Download</Button>
+        <Button variant="contained" startIcon={<Printer size={18} />} onClick={onPrint} disabled={loading || !count || cfg.columns.length === 0} sx={{ flex: 1, minWidth: 0 }}>Print</Button>
+        <Button variant="outlined" startIcon={<Download size={18} />} onClick={onDownload} disabled={loading || !count || cfg.columns.length === 0} sx={{ flex: 1, minWidth: 0 }}>Download</Button>
       </Stack>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
         {loading ? 'Loading families…' : `${count ?? 0} families`} · Download opens in Excel (CSV).

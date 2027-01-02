@@ -112,6 +112,20 @@ public partial class BackupService(string dbPath, ILogger<BackupService> log)
         catch (SqliteException) { return "This file is not a valid database."; }
     }
 
+    /// <summary>The old system's database (parish.sl3): it has the old "family" and "parishioner" tables.</summary>
+    public static bool IsOldSystemFile(string file)
+    {
+        try
+        {
+            using var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = file, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT count(*) FROM sqlite_master WHERE type='table' AND lower(name) IN ('family','parishioner')";
+            return Convert.ToInt64(cmd.ExecuteScalar()) == 2;
+        }
+        catch (SqliteException) { return false; }
+    }
+
     /// <summary>Replaces the live database with a backup. A "before-restore" backup of the current data is taken first.</summary>
     public async Task<BackupInfo> RestoreAsync(string sourceFile)
     {

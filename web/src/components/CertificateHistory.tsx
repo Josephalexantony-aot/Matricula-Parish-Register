@@ -35,9 +35,11 @@ export function CertificateHistory({ id, title, onClose }: { id: string; title: 
                         <Typography variant="body2" sx={{ fontWeight: 700 }}>{l.action}</Typography>
                         <Typography variant="caption" color="text.secondary">{fmtDateTime(l.at)}</Typography>
                       </Stack>
-                      <Typography variant="body2" sx={{ mt: 0.75 }}>
+                      {l.action === 'Deleted'
+                        ? <Typography variant="body2" color="error" sx={{ mt: 0.75 }}>{l.name}</Typography>
+                        : <Typography variant="body2" sx={{ mt: 0.75 }}>
                         Date of issue {fmtDate(l.issueDate)} · signed by {l.signedBy || '—'}{l.issuedBy ? ` (${l.issuedBy})` : ''} · for {l.name}{l.houseName ? `, ${l.houseName}` : ''}
-                      </Typography>
+                      </Typography>}
                       {l.changes.length > 0 && (
                         <Box component="ul" sx={{ m: 0, mt: 0.75, pl: 2.5 }}>
                           {l.changes.map((c, i) => (

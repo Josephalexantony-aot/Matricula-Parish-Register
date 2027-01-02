@@ -143,8 +143,9 @@ export function CertificatePreview({ type, module, recordId, party: initialParty
   )
   // ---- the editor on the certificate, and the side panel with every detail (closed by default; remembered)
   const [edit, setEdit] = useState<{ anchor: HTMLElement; keys: string[]; snapshot: { draft: RecordData | null; issueDate: string; issuedBy: 'Vicar' | 'Asst. Vicar'; signer: string | null; certRemarks: string | null } } | null>(null)
-  const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem('cdms.certPanel') === 'open')
-  const togglePanel = () => setPanelOpen((o) => { localStorage.setItem('cdms.certPanel', o ? 'closed' : 'open'); return !o })
+  // the fields panel is open whenever the page opens ("Hide all fields" closes it for now)
+  const [panelOpen, setPanelOpen] = useState(true)
+  const togglePanel = () => setPanelOpen((o) => !o)
   function cancelEdit() {
     if (edit) { setDraft(edit.snapshot.draft); setIssueDate(edit.snapshot.issueDate); setIssuedBy(edit.snapshot.issuedBy); setSigner(edit.snapshot.signer); setCertRemarks(edit.snapshot.certRemarks) }
     setEdit(null)
@@ -269,6 +270,11 @@ const weight = (w: string) => (w === 'date' ? 0.5 : 1)
 const sidePart = (el: HTMLElement) => (el.closest('[data-party]')?.getAttribute('data-party') as 'groom' | 'bride' | null) ?? null
 
 /** The field a certificate row's label stands for (in a bride | groom table, on the side clicked). */
+/** Certificate lines that print several fields together (e.g. the three banns Sundays on one "Date of Banns" line). */
+const LINE_FIELDS: Record<string, string[]> = { 'date of banns': ['bannsDate1', 'bannsDate2', 'bannsDate3'] }
+const lineFields = (label: string, fields: FieldDef[]) =>
+  (LINE_FIELDS[label.replace(/[:\s]+$/, '').trim().toLowerCase()] ?? []).filter((k) => fields.some((f) => f.key === k))
+
 export function matchLabel(label: string, fields: FieldDef[], party: 'groom' | 'bride' | null): string | null {
   // a party's line: that party's fields, and the shared ones (registration No., dates of the betrothal …)
   const pool = party ? fields.filter((f) => f.key.startsWith(party) || !/^(groom|bride)[A-Z]/.test(f.key)) : fields
@@ -315,6 +321,8 @@ export function fieldsFor(el: HTMLElement, fields: FieldDef[], r: RecordData): s
     const party = cells.length === 3 && cells[1]?.innerText.trim() !== ':' && cell
       ? (cell.cellIndex === 1 ? 'groom' : cell.cellIndex === 2 ? 'bride' : null)
       : sidePart(el)
+    const many = lineFields(cells[0]?.innerText ?? '', fields)
+    if (many.length) return many
     const key = matchLabel(cells[0]?.innerText ?? '', fields, party)
     if (key) return [key]
   }
@@ -345,6 +353,7 @@ export function useSheetOrder(sheet: RefObject<HTMLElement | null>, fields: Fiel
         const cells = [...(el as HTMLTableRowElement).cells]
         const label = cells[0]?.innerText ?? ''
         if (cells.length === 3 && cells[1]?.innerText.trim() !== ':') { add(matchLabel(label, pool, 'groom')); add(matchLabel(label, pool, 'bride')) }
+        else if (lineFields(label, pool).length) lineFields(label, pool).forEach(add)
         else { const side = sidePart(el); const k = matchLabel(label, pool, side); if (k) add(k); else fieldsFor(cells[cells.length - 1] ?? el, pool, record).forEach(add) }
       } else if (!el.closest('tr')) fieldsFor(el, pool, record).forEach(add)
     }

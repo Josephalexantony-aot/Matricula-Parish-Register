@@ -26,21 +26,21 @@ import { Printer } from 'lucide-react'
  */
 /** `sortKey`: a sort order the server knows for this column (ModuleDef.ExtraSorts), shown as the usual sort arrow. */
 export interface ExtraColumn { key: string; label: string; after: string; render: (r: RecordData) => ReactNode; align?: 'left' | 'center' | 'right'; sortKey?: string }
-export default function ModuleList({ moduleKey, extraActions, onNew, rowAction, firstColumns, plainReferences, extraColumns }: {
+export default function ModuleList({ moduleKey, extraActions, onNew, rowAction, firstColumns, plainReferences, extraColumns, hideColumns }: {
   moduleKey?: string; extraActions?: ReactNode; onNew?: () => void; rowAction?: (r: RecordData) => ReactNode
-  firstColumns?: string[]; plainReferences?: boolean; extraColumns?: ExtraColumn[]
+  firstColumns?: string[]; plainReferences?: boolean; extraColumns?: ExtraColumn[]; hideColumns?: string[]
 }) {
   const params = useParams()
   const key = moduleKey ?? params.module
   const { module, isLoading, error } = useModule(key)
   if (isLoading) return <Loading />
   if (error || !module) return <ErrorBox error={error ?? new Error('Unknown module.')} />
-  return <ListView key={module.key} m={module} extraActions={extraActions} onNew={onNew} rowAction={rowAction} firstColumns={firstColumns} plainReferences={plainReferences} extraColumns={extraColumns} />
+  return <ListView key={module.key} m={module} extraActions={extraActions} onNew={onNew} rowAction={rowAction} firstColumns={firstColumns} plainReferences={plainReferences} extraColumns={extraColumns} hideColumns={hideColumns} />
 }
 
-function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainReferences, extraColumns }: {
+function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainReferences, extraColumns, hideColumns }: {
   m: ModuleDef; extraActions?: ReactNode; onNew?: () => void; rowAction?: (r: RecordData) => ReactNode; firstColumns?: string[]; plainReferences?: boolean
-  extraColumns?: ExtraColumn[]
+  extraColumns?: ExtraColumn[]; hideColumns?: string[]
 }) {
   const nav = useNavigate()
   // Passed to the record page, so it can lead back here (e.g. Members › name rather than Families › family › name).
@@ -62,12 +62,12 @@ function ListView({ m, extraActions, onNew, rowAction, firstColumns, plainRefere
   useEffect(() => { if (debounced !== q) update({ q: debounced }) }, [debounced]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const columns = useMemo(() => {
-    const cols = m.fields.filter((f) => f.list)
+    const cols = m.fields.filter((f) => f.list && !hideColumns?.includes(f.key))
     const all = cols.some((f) => f.key === m.titleField) ? cols : [m.fields.find((f) => f.key === m.titleField)!, ...cols]
     if (!firstColumns?.length) return all
     const first = firstColumns.map((k) => all.find((c) => c.key === k)).filter((c): c is FieldDef => !!c)
     return [...first, ...all.filter((c) => !firstColumns.includes(c.key))]
-  }, [m, firstColumns])
+  }, [m, firstColumns, hideColumns])
   const filterFields = m.fields.filter((f) => f.filter && !f.hidden)
   // a date filter is a range: <key>From / <key>To (this year, this month, one date, between dates)
   const filters = Object.fromEntries(filterFields.flatMap((f) => f.type === 'Date'

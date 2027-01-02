@@ -63,7 +63,8 @@ export default function Certificates() {
       {exportNote && <Alert severity="success" onClose={() => setExportNote(null)} sx={{ mb: 2 }}>{exportNote}</Alert>}
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
         <SearchBox value={text} onChange={setText} placeholder="Search by name, house, certificate no. or original no…" />
-        <TextField select label="Type" value={type} onChange={(e) => { setType(e.target.value); set({ page: 1 }) }} sx={{ minWidth: 260 }}>
+        <TextField select label="Type" value={type} onChange={(e) => { setType(e.target.value); set({ page: 1 }) }} sx={{ width: { xs: '100%', md: 300 }, flexShrink: 0 }}
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
           <MenuItem value="">All types</MenuItem>
           {list.data?.types.map((t) => <MenuItem key={t.key} value={t.key}>{t.name}</MenuItem>)}
         </TextField>
@@ -87,7 +88,7 @@ export default function Certificates() {
                     <TableCell>{c.certificateType}</TableCell>
                     <TableCell>{c.name}</TableCell>
                     <TableCell>{c.houseName}</TableCell>
-                    <TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {fmtDate(c.issueDate)}
                       {(c.revision ?? 1) > 1 && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>updated · rev. {c.revision}</Typography>}
                     </TableCell>

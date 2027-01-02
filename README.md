@@ -107,7 +107,7 @@ After adding or changing entity fields: `dotnet ef migrations add <Name> -o Data
 ## Build a release and install in a parish
 
 ```powershell
-.\deploy\build-release.ps1 -Version 1.9.2   # → deploy\output\CDMS-Setup-1.9.2-x64.exe
+.\deploy\build-release.ps1 -Version 2.0.0   # → deploy\output\CDMS-Setup-2.0.0-x64.exe
 ```
 
 The installer is **password protected**: the build asks for the password (typed twice, not shown), or takes it from

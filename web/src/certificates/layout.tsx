@@ -66,7 +66,7 @@ function Letterhead({ b }: { b: CertificateBundle }) {
   const church = p.churchName || p.parishName
   const line2 = p.churchName && p.parishName && p.parishName !== p.churchName ? p.parishName : ''
   const line3 = [p.place, p.address].filter(Boolean).join(', ')
-  const line4 = [p.forane && `Forane: ${p.forane}`, p.diocese && `Diocese: ${p.diocese}`].filter(Boolean).join('     ')
+  const line4 = p.diocese ? `Diocese: ${p.diocese}` : ''   // the forane is not printed (Jan 2027)
   return (
     <div style={{ textAlign: 'center', borderBottom: '1.5px solid #333', paddingBottom: '3mm', marginBottom: '2mm' }}>
       <div style={{ fontSize: '19pt', fontWeight: 700, letterSpacing: '0.5px' }}>{church}</div>

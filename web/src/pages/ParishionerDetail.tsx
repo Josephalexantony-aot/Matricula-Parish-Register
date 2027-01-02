@@ -3,10 +3,13 @@ import { useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { DeleteRecordButton } from '../components/deleteRecord'
+import { DeleteMemberButton } from '../components/DeleteMember'
 import EditIcon from '@mui/icons-material/EditOutlined'
 import AddIcon from '@mui/icons-material/Add'
 import { Alert, Box, Button, Card, CardContent, Chip, Divider, Link, List, ListItemButton, ListItemText, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material'
-import { ChevronDown, ChevronUp, Cross, Printer } from 'lucide-react'
+import { BadgeCheck, ChevronDown, ChevronUp, Cross, Droplets, Flame, Gem, HandHeart, Heart, HeartHandshake, Printer, UserCheck, UsersRound, Wheat, type LucideIcon } from 'lucide-react'
+import { IconBadge } from '../components/ui'
+import type { Accent } from '../theme'
 import { useAuth } from '../auth'
 import { api, type LinkedRegisterEntry, type ParishionerDetail } from '../api'
 import { ErrorBox, Loading, PageHeader } from '../components/common'
@@ -30,7 +33,20 @@ type Extra = Pick<ParishionerDetail, 'certificates' | 'religious'> & { person: O
 /** Shown at once on the member page; the rest open with "Show more". */
 const KEY_FIELDS = ['familyId', 'familyPosition', 'gender', 'dateOfBirth', 'baptismalName', 'fatherName', 'motherName', 'spouseName', 'baptismDate', 'mobile', 'phone', 'status']
 
-/** Registers whose certificates can be issued to a person, in the order they are listed. */
+/** The order certificates are listed in on the member page (the parish's order, Jan 2027); the Death Certificate always last. */
+const CERT_ORDER = ['godparent', 'conduct', 'community', 'parishioner', 'preMarriage', 'baptism', 'confirmation', 'communion',
+  'nocBetrothal', 'betrothal', 'nocMarriage', 'marriage', 'marriageConfirmed', 'marriageCivil', 'death']
+const certRank = (k: string) => (k === 'death' ? 1_000 : CERT_ORDER.indexOf(k) < 0 ? 900 : CERT_ORDER.indexOf(k))
+
+/** An icon (and its colour) for each certificate. */
+const CERT_ICON: Record<string, [LucideIcon, Accent]> = {
+  godparent: [HandHeart, 'teal'], conduct: [BadgeCheck, 'blue'], community: [UsersRound, 'gold'], parishioner: [UserCheck, 'teal'],
+  preMarriage: [HeartHandshake, 'coral'], baptism: [Droplets, 'blue'], confirmation: [Flame, 'coral'], communion: [Wheat, 'gold'],
+  nocBetrothal: [Gem, 'purple'], betrothal: [Gem, 'purple'], nocMarriage: [Gem, 'purple'],
+  marriage: [Heart, 'coral'], marriageConfirmed: [Heart, 'coral'], marriageCivil: [Heart, 'coral'], death: [Cross, 'purple'],
+}
+
+/** Registers whose certificates can be issued to a person. */
 const CERT_REGISTERS = ['baptisms', 'communions', 'confirmations', 'betrothals', 'marriages', 'deaths']
 
 interface CertRow {
@@ -75,7 +91,8 @@ function certificateRows(modules: ModuleDef[], personId: string, entries: Linked
     rows.push({ key: 'betrothals-nocBetrothal-new', type: noc, module: 'betrothals', recordId: null, party, note: 'No betrothal entry yet: Issue starts one from this member.', missing: null,
       newEntry: `/m/betrothals/new?fromParishioner=${personId}&cert=nocBetrothal&party=${party}&returnTo=${encodeURIComponent(`/parishioners/${personId}`)}` })
   }
-  return rows
+  // the parish's order; a register's several entries keep their order
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => certRank(a.r.type.key) - certRank(b.r.type.key) || a.i - b.i).map((x) => x.r)
 }
 
 export default function ParishionerDetailPage() {
@@ -144,7 +161,7 @@ export default function ParishionerDetailPage() {
         actions={canEdit && (
           <>
             <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/parishioners/${p.id}/edit?returnTo=${here}`}>Edit</Button>
-            <DeleteRecordButton moduleKey="parishioners" id={p.id} title={p.name} afterDelete={p.family ? `/families/${p.family.id}` : '/parishioners'} />
+            <DeleteMemberButton id={p.id} name={p.name} afterDelete={p.family ? `/families/${p.family.id}` : '/parishioners'} />
           </>
         )}
       />
@@ -206,8 +223,13 @@ export default function ParishionerDetailPage() {
                   return (
                     <TableRow key={row.key} sx={{ opacity: row.missing ? 0.55 : 1 }}>
                       <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.type.name}{row.party ? ` (${row.party})` : ''}</Typography>
-                        {(row.note || row.missing) && <Typography variant="caption" color="text.secondary">{row.missing ?? row.note}</Typography>}
+                        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+                          {CERT_ICON[row.type.key] && <IconBadge icon={CERT_ICON[row.type.key][0]} accent={CERT_ICON[row.type.key][1]} size={30} />}
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{row.type.name}{row.party ? ` (${row.party})` : ''}</Typography>
+                            {(row.note || row.missing) && <Typography variant="caption" color="text.secondary">{row.missing ?? row.note}</Typography>}
+                          </Box>
+                        </Stack>
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         {done.length === 0

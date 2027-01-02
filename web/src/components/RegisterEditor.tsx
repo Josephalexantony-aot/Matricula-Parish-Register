@@ -85,12 +85,26 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
   // Removed fields (hidden) are never shown; a field left off new entries only shows there if the certificate prints it.
   // (an old confirmation entry with only the combined sponsor: that value in place of the godfather and godmother)
   const visible = withLegacyGodparent(m.fields, record ?? {}).filter((f) => !f.hidden && (!isNew || !f.hideOnNew || usedKeys.includes(f.key)))
+  // Family drop-down and house name both shown: keep one box (choose a parish family, or type a family name not in the list)
+  // (also the groom's and the bride's family in Betrothal / Marriage): house name key → family drop-down key
+  const familyBoxes: Record<string, string> = Object.fromEntries((['', 'groom', 'bride'] as const)
+    .map((side) => [side ? `${side}HouseName` : 'houseName', side ? `${side}FamilyId` : 'familyId'])
+    .filter(([h, fk]) => visible.some((f) => f.key === h) && visible.some((f) => f.key === fk)))
+  const boxedFamily = new Set(Object.values(familyBoxes))
+  const oneFamilyBox = 'houseName' in familyBoxes
   const [flash, setFlash] = useState<string[]>([])
   const fieldBox = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const sheetOrder = useSheetOrder(sheetRef, visible, form as RecordData, usedKeys)
+  // with one family box, the Family drop-down stands where the family name prints
   const onSheet = visible.filter((f) => usedKeys.includes(f.key)).sort((x, y) => rank(sheetOrder, x.key) - rank(sheetOrder, y.key))
-  const offSheet = visible.filter((f) => !usedKeys.includes(f.key))
+    .map((f) => (familyBoxes[f.key] ? visible.find((x) => x.key === familyBoxes[f.key])! : f))
+  // A register with several certificates (Betrothal Forms A–C, Marriage Forms D/E …): the panel shows only the chosen
+  // certificate's fields; the others appear when that certificate is chosen (kept as they are meanwhile). A field with an
+  // error is still shown so it can be corrected.
+  const oneFormOnly = m.certificates.length > 1
+  const offSheetAll = visible.filter((f) => !usedKeys.includes(f.key) && !f.readOnly && !boxedFamily.has(f.key))
+    .map((f) => (familyBoxes[f.key] ? visible.find((x) => x.key === familyBoxes[f.key])! : f))   // the family box where the house name would be   // read-only (filled in on save) boxes are not listed
   function onSheetClick(e: MouseEvent) {
     const el = (e.target as HTMLElement).closest('td, p, div') as HTMLElement | null
     if (!el) return
@@ -107,8 +121,9 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
   }
   // ---- the editor on the certificate, and the side panel with every field (closed by default; remembered)
   const [edit, setEdit] = useState<{ anchor: HTMLElement; keys: string[]; snapshot: { form: Record<string, unknown>; issueDate: string; issuedBy: 'Vicar' | 'Asst. Vicar'; signer: string | null } } | null>(null)
-  const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem('cdms.certPanel') === 'open')
-  const togglePanel = () => setPanelOpen((o) => { localStorage.setItem('cdms.certPanel', o ? 'closed' : 'open'); return !o })
+  // the fields panel is open whenever the page opens ("Hide all fields" closes it for now)
+  const [panelOpen, setPanelOpen] = useState(true)
+  const togglePanel = () => setPanelOpen((o) => !o)
   function cancelEdit() {
     if (edit) { setForm(edit.snapshot.form); setIssueDate(edit.snapshot.issueDate); setIssuedBy(edit.snapshot.issuedBy); setSigner(edit.snapshot.signer) }
     setEdit(null)
@@ -135,6 +150,7 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
     },
   })
   const errors = save.error instanceof ApiError ? save.error.fieldErrors : {}
+  const offSheet = offSheetAll.filter((f) => !oneFormOnly || !!errors[f.key])
   // The Registration No. is never filled in by itself, and may be left empty.
   function trySave(issue: boolean) {
     save.mutate(issue)
@@ -155,10 +171,11 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
   // started from the member's page, so they print on the certificate. Groom / Bride: only that side is filled.
   // The groom's / bride's family may be from another parish: a family name typed that is not in the list goes into
   // that side's house name (printed on the certificate) and the link stays empty.
+  // The same for a single person's register (Baptism …): the Family drop-down and the house name are one box.
   function outsideFamily(f: FieldDef) {
-    const side = /^(groom|bride)FamilyId$/.exec(f.key)?.[1]
-    if (!side) return undefined
-    const houseKey = `${side}HouseName`
+    const mm = /^(groom|bride)?(FamilyId|familyId)$/.exec(f.key)
+    if (!mm || (!mm[1] && !oneFamilyBox)) return undefined
+    const houseKey = mm[1] ? `${mm[1]}HouseName` : 'houseName'
     return {
       value: form[f.key] ? null : (form[houseKey] as string | null) ?? null,
       onChange: (text: string | null) => setForm((x) => ({ ...x, [f.key]: null, [`${f.key}Title`]: null, [houseKey]: text })),
@@ -194,13 +211,13 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
       <SignerInput label={issuedBy === 'Vicar' ? "Vicar's name" : "Asst. Vicar's name"} value={signedBy} onChange={setSigner} />
     </>
   )
-  const fieldInput = (f: FieldDef, printed: boolean) => (
+  const fieldInput = (f: FieldDef, printed: boolean) => familyBoxes[f.key] ? null : (
     <Box key={f.key} data-field={f.key} sx={{
       position: 'relative', borderRadius: '12px', transition: 'box-shadow .25s ease, background-color .25s ease',
       ...(printed && { '&::before': { content: '""', position: 'absolute', left: -10, top: 10, bottom: 10, width: 3, borderRadius: 2, bgcolor: 'rgba(var(--accent-rgb), 0.7)' } }),
       ...(flash.includes(f.key) && { backgroundColor: 'rgba(var(--accent-rgb), 0.12)', boxShadow: '0 0 0 3px rgb(var(--accent-rgb))' }),
     }}>
-      <FieldInput field={f} value={form[f.key]} error={errors[f.key]?.[0]} record={form}
+      <FieldInput field={boxedFamily.has(f.key) ? { ...f, label: f.key === 'familyId' ? 'Family Name' : f.label.replace(/'s family$/, "'s family name") } : f} value={form[f.key]} error={errors[f.key]?.[0]} record={form}
         refTitle={form[`${f.key}Title`] as string | null}
         onChange={(v) => { setForm((x) => setField(x, f.key, v)); void fillFromLink(f, v) }}
         freeText={outsideFamily(f)} />
@@ -302,7 +319,7 @@ export function RegisterEditor({ m, record, initial }: { m: ModuleDef; record?: 
       <SheetEditPopover anchor={edit?.anchor ?? null} onDone={() => setEdit(null)} onCancel={cancelEdit}
         title={edit?.keys[0] === '_signature' ? 'Date and signature' : edit && edit.keys.length > 1 ? 'Edit these details' : undefined}>
         {edit && (edit.keys[0] === '_signature' ? issueInputs
-            : edit.keys.map((k) => { const f = visible.find((x) => x.key === k); return f ? <Fragment key={k}>{fieldInput(f, false)}</Fragment> : null }))}
+            : edit.keys.map((k) => familyBoxes[k] ?? k).map((k) => { const f = visible.find((x) => x.key === k); return f ? <Fragment key={k}>{fieldInput(f, false)}</Fragment> : null }))}
       </SheetEditPopover>
       <Snackbar open={saved} autoHideDuration={2500} onClose={() => setSaved(false)} message="Saved" />
       {issueFor && (

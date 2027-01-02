@@ -28,8 +28,8 @@ public static partial class Catalog
                 new("feastDay", "Feast day (day of month)", Integer),
                 new("phone", "Phone No.", Phone) { Search = true },
                 new("presentAddress", "Present address", LongText) { Wide = true },
-                new("entryDate", "Entry date", Date) { Section = "Other" },
-                new("sortOrder", "Sort order", Integer),
+                new("entryDate", "Entry date", Date) { Hidden = true, List = false },   // hidden (Jan 2027); stored values kept
+                new("sortOrder", "Sort order", Integer) { Hidden = true, List = false },
                 new("notes", "Notes", LongText) { Wide = true },
             ],
             Validate = (rec, ctx) =>

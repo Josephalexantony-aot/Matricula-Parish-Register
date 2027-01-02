@@ -8,12 +8,15 @@ import type { MemberBundle, Rec } from './types'
 const join = (sep: string, ...parts: string[]) => parts.filter(Boolean).join(sep)
 
 /** Family rows. `ward` overrides the ward text (the Transfer certificate shows the ward recorded on the transfer). */
-export function FamilyRows({ f, ward }: { f: Rec | null; ward?: string }) {
+/** The family's details; `parishRows` false leaves out this parish's own numbers (Aalmasthithi No., book/page, ward) — the Transfer Certificate. */
+export function FamilyRows({ f, ward, parishRows = true }: { f: Rec | null; ward?: string; parishRows?: boolean }) {
   const book = join('/', v(f, 'registerBookNo'), v(f, 'registerPageNo'))
   const rows: Row[] = [
-    ['Aalmasthithi No', v(f, 'familyNo')],
-    ['Aalmasthithi Book/Page', book],
-    ['Ward/House No.', join('/', ward ?? join('. ', v(f, 'wardNo'), v(f, 'wardIdTitle')), v(f, 'houseNo'))],
+    ...(parishRows ? [
+      ['Aalmasthithi No', v(f, 'familyNo')],
+      ['Aalmasthithi Book/Page', book],
+      ['Ward/House No.', join('/', ward ?? join('. ', v(f, 'wardNo'), v(f, 'wardIdTitle')), v(f, 'houseNo'))],
+    ] as Row[] : []),
     ['Family Name', v(f, 'name')],
     ['Head of Family', v(f, 'headPerson')],
     ['Address', v(f, 'address')],
@@ -40,8 +43,8 @@ function BaptismRecords({ r }: { r: Rec }) {
           ['Date of Birth', dt(r.dateOfBirth)],
           ['Place of Baptism', v(r, 'baptisedAt')],
           ['Date of Baptism', dt(r.dateOfBaptism)],
-          ['Godfather :Name, Parish, Family', v(r, 'godfather')],
-          ['Godmother :Name, Parish, Family', v(r, 'godmother')],
+          ['Godfather : Parish, House Name, Name', v(r, 'godfather')],
+          ['Godmother : Parish, House Name, Name', v(r, 'godmother')],
           ['Parish', v(r, 'parish')],
           ['Diocese', v(r, 'diocese')],
           ['Baptised By', v(r, 'baptisedBy')],

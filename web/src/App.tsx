@@ -1,6 +1,9 @@
 import { ErrorBoundary } from './components/ErrorBoundary'
 import WardListPrint from './pages/WardListPrint'
 import ReligiousMembersPage from './pages/ReligiousMembers'
+import MarriagesPage from './pages/Marriages'
+import { BackupButton } from './components/BackupDialog'
+import { AdminLine } from './components/AdminLine'
 import ReligiousListPrint from './pages/ReligiousListPrint'
 import UorMembers from './pages/UorMembers'
 import { resumeAdminKeep } from './components/DeleteCertificate'
@@ -16,10 +19,10 @@ import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState
 import { Link as RouterLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Badge, Box, Snackbar, Button, ButtonBase, Divider, IconButton, InputBase, Popover, Tooltip, Typography,
+  Alert, Badge, Box, Chip, Snackbar, Button, ButtonBase, Divider, IconButton, InputBase, Popover, Tooltip, Typography,
 } from '@mui/material'
 import { useColorScheme } from '@mui/material/styles'
-import { ArrowLeft, Compass, Eraser, X,
+import { ArrowLeft, Compass, Eraser, SlidersHorizontal, X,
   BarChart3, Bell, BookOpen, CalendarDays, CopyCheck, DatabaseBackup, FileCheck2, History, House, Houses, Lock, LockOpen,
   AlertTriangle, Church, MapPinned, Moon, ScrollText, Search, Settings as SettingsIcon, Sun, Users, type LucideIcon,
   UserX,
@@ -56,7 +59,7 @@ import WardsPage from './pages/Wards'
 import FamilyListPrint from './pages/FamilyListPrint'
 import RegistersPage from './pages/Registers'
 import ReportsPage from './pages/Reports'
-import { AuditLogPage, BackupsPage } from './pages/Admin'
+import { AdminSettingsPage, AuditLogPage, BackupsPage } from './pages/Admin'
 
 const SIDEBAR = 284
 const SIDEBAR_COLLAPSED = 84
@@ -129,7 +132,7 @@ function Shell() {
   const qcShell = useQueryClient()
   const lastPath = useRef(pathname)
   useEffect(() => {
-    const adminPage = (p: string) => p === '/backups' || p.startsWith('/backups/') || p === '/cleanup' || p.startsWith('/cleanup/')
+    const adminPage = (p: string) => p === '/backups' || p.startsWith('/backups/') || p === '/cleanup' || p.startsWith('/cleanup/') || p === '/admin-settings'
     if (adminPage(lastPath.current) && !adminPage(pathname))
       void api.post('/admin/lock', {}).catch(() => undefined).then(() => qcShell.invalidateQueries({ queryKey: ['admin-state'] }))
     lastPath.current = pathname
@@ -162,6 +165,7 @@ function Shell() {
             <Route path="/parishioners/:id" element={<ParishionerDetailPage />} />
             <Route path="/m/wards" element={<WardsPage />} />
             <Route path="/m/religiousMembers" element={<ReligiousMembersPage />} />
+            <Route path="/m/marriages" element={<MarriagesPage />} />
             <Route path="/reports/religious-list" element={<ReligiousListPrint />} />
             <Route path="/uor-members" element={<UorMembers />} />
             <Route path="/reports/tombs-list" element={<TombsListPrint />} />
@@ -180,6 +184,7 @@ function Shell() {
             <Route path="/baptisms/:id" element={<OldBaptismRedirect />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/backups" element={<AdminGate title="Backups"><BackupsPage /></AdminGate>} />
+            <Route path="/admin-settings" element={<AdminGate title="Settings"><AdminSettingsPage /></AdminGate>} />
             <Route path="/activity" element={<AuditLogPage />} />
             <Route path="/import" element={<ImportReportPage />} />
             <Route path="/review" element={<ReviewPage />} />
@@ -191,6 +196,8 @@ function Shell() {
             <Route path="*" element={<Typography>Page not found.</Typography>} />
           </Routes>
           </ErrorBoundary>
+          {/* at the bottom of every page: who looks after CDMS, and the version (Administrator → Settings) */}
+          <AdminLine />
         </Box>
       </Box>
     </Box>
@@ -199,8 +206,10 @@ function Shell() {
 
 // ============================================================================ sidebar
 
-function NavLink({ to, label, sub, icon, accent, active, dense }: {
+function NavLink({ to, label, sub, icon, accent, active, dense, badge }: {
   to: string; label: string; sub?: string; icon?: LucideIcon; accent?: Accent; active: boolean; dense?: boolean
+  /** a small red count badge after the name (e.g. "UOR 15") */
+  badge?: string
 }) {
   const collapsed = useContext(Collapsed)
   const link = (
@@ -218,13 +227,17 @@ function NavLink({ to, label, sub, icon, accent, active, dense }: {
       {icon ? <IconBadge icon={icon} accent={accent} size={dense ? 26 : 32} /> : <Box sx={{ width: 26 }} />}
       {!collapsed && (
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="body2" sx={{ fontWeight: active ? 700 : 550, fontSize: dense ? 13 : 14, lineHeight: 1.3 }}>{label}</Typography>
+          <Typography variant="body2" sx={{ fontWeight: active ? 700 : 550, fontSize: dense ? 13 : 14, lineHeight: 1.3 }}>
+            {label}
+            {badge && <Chip component="span" size="small" color="error" label={badge}
+              sx={{ ml: 0.75, height: 20, fontSize: 11.5, fontWeight: 700, verticalAlign: 'text-bottom', '& .MuiChip-label': { px: 0.8 } }} />}
+          </Typography>
           {sub && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', lineHeight: 1.2 }}>{sub}</Typography>}
         </Box>
       )}
     </ButtonBase>
   )
-  return collapsed ? <Tooltip title={label} placement="right">{link}</Tooltip> : link
+  return collapsed ? <Tooltip title={badge ? `${label} (${badge})` : label} placement="right">{link}</Tooltip> : link
 }
 
 function Sidebar({ onToggle }: { onToggle: () => void }) {
@@ -235,6 +248,8 @@ function Sidebar({ onToggle }: { onToggle: () => void }) {
   const meta = useMeta()
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/settings') })
   const wards = useQuery({ queryKey: ['m', 'wards', 'count'], queryFn: () => api.get<{ total: number }>('/m/wards?pageSize=1') })
+  // current UOR members, for the red count badge (same list the UOR page shows first)
+  const uor = useQuery({ queryKey: ['uor-members', 'Active'], queryFn: () => api.get<unknown[]>('/reports/uor-members?status=Active') })
   const mode = useResolvedMode()
   const { setMode } = useColorScheme()
 
@@ -272,7 +287,9 @@ function Sidebar({ onToggle }: { onToggle: () => void }) {
         <NavLink to="/families" label="Families" icon={Houses} accent="gold" active={active('/families')} />
         <NavLink to="/parishioners" label="Members" icon={Users} accent="blue" active={active('/parishioners')} />
         <NavLink to="/m/religiousMembers" label="Religious members" icon={Church} accent="purple" active={active('/m/religiousMembers')} />
-        <NavLink to="/uor-members" label="Unauthorized members (UOR)" icon={UserX} accent="coral" active={active('/uor-members')} />
+        <NavLink to="/uor-members" label="Unauthorized members" badge={uor.data ? `UOR ${uor.data.length}` : 'UOR'} icon={UserX} accent="coral" active={active('/uor-members')} />
+        {/* registers, certificates, reports and settings: a section of their own, below the people pages */}
+        <Divider sx={{ my: 1.5, mx: 1 }} />
         <NavLink to="/registers" label="Registers" sub={registerKeys.size ? `${(meta.data?.modules ?? []).filter((m) => registerKeys.has(m.key) && !m.hiddenInMenu).length} registers` : undefined} icon={BookOpen} accent="purple" active={onRegisters} />
         <NavLink to="/certificates" label="Certificate Center" icon={ScrollText} accent="coral" active={active('/certificates')} />
         <NavLink to="/reports" label="Reports" icon={BarChart3} accent="teal" active={active('/reports')} />
@@ -296,6 +313,7 @@ function Sidebar({ onToggle }: { onToggle: () => void }) {
         </Box>
         <NavLink to="/backups" label="Backups" icon={DatabaseBackup} accent="teal" active={active('/backups')} dense />
         <NavLink to="/cleanup" label="Data clean-up" icon={Eraser} accent="purple" active={active('/cleanup')} dense />
+        <NavLink to="/admin-settings" label="Settings" icon={SlidersHorizontal} accent="gold" active={active('/admin-settings')} dense />
       </Box>
 
       {/* Light / dark */}
@@ -427,14 +445,8 @@ function Header() {
       </Popover>
 
       {/* A fresh copy of all the records, taken now and downloaded (to keep on a USB drive) */}
-      <Tooltip title="Downloads a copy of all the records as they are now. Keep it on a USB drive or another computer.">
-        {/* same look as the old dashboard call-to-action: blue gradient, icon in a circle with light waves spreading from it */}
-        <Button component="a" href="/api/backup/download" download className="cta-wave" data-tour="backup"
-          sx={{ ...bigButtonSx(CTA.issue), height: 42, fontSize: 13.5, pl: 0.75, pr: 2, display: { xs: 'none', md: 'inline-flex' } }}>
-          <CtaIcon icon={DatabaseBackup} />
-          Download Backup
-        </Button>
-      </Tooltip>
+      <BackupButton icon={<CtaIcon icon={DatabaseBackup} />}
+        sx={{ ...bigButtonSx(CTA.issue), height: 42, fontSize: 13.5, pl: 0.75, pr: 2 }} />
     </Box>
   )
 }

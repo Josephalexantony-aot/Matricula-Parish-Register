@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react'
+import { TransferFamilyDialog } from '../components/TransferFamily'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { DeleteRecordButton } from '../components/deleteRecord'
@@ -96,6 +97,7 @@ const FAMILY_KEY_FIELDS = ['familyNo', 'name', 'wardId', 'houseNo', 'headPerson'
 
 export default function FamilyDetailPage() {
   const [more, setMore] = useState(false)
+  const [transferOpen, setTransferOpen] = useState(false)
   const { id } = useParams()
   const nav = useNavigate()
   const { canEdit } = useAuth()
@@ -127,7 +129,7 @@ export default function FamilyDetailPage() {
         actions={(
           <>
             <Button variant="outlined" startIcon={<BookOpen size={18} />} component={RouterLink}
-              to={`/reports/aalmasthithi-book?family=${f.id}&name=${encodeURIComponent(f.name)}`}>Print Athmasthithi booklet</Button>
+              to={`/reports/aalmasthithi-book?family=${f.id}&name=${encodeURIComponent(f.name)}`}>Print Family Register</Button>
             {canEdit && <>
             {module && r && <IssueCertificateButton types={module.certificates} record={r} module="families" />}
             <Button variant="outlined" startIcon={<EditIcon />} component={RouterLink} to={`/m/families/${f.id}/edit?returnTo=${here}`}>Edit family</Button>
@@ -163,7 +165,8 @@ export default function FamilyDetailPage() {
               <CardContent>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Family actions</Typography>
                 <Stack spacing={1}>
-                  <Button variant="outlined" component={RouterLink} to={`/m/transfers/new?fromFamily=${f.id}&returnTo=${here}`}>Transfer family</Button>
+                  <Button variant="outlined" onClick={() => setTransferOpen(true)}>Transfer family</Button>
+                  {transferOpen && <TransferFamilyDialog family={f} open onClose={() => setTransferOpen(false)} />}
                   {(() => {
                     const list = tombs.data?.items ?? []
                     if (tombs.isLoading) return <Button variant="outlined" disabled>Family tomb</Button>
